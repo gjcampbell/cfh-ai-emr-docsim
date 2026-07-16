@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-f076fed1ab51",
+  "artifactType": "research-source",
+  "createdAt": "2026-07-16T15:30:00.000Z",
+  "contentHash": "1800fed39636dff068b75857866040e510f5cffbb5be7f6b190488168470775e",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": [],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-generic-profile-authority-2026-07-16"
+  },
+  "dataClassification": "public-evidence",
+  "data": {
+    "schemaVersion": "1.0",
+    "sourceId": "source-agent-implementation-guide-2026-07-16",
+    "canonicalUrl": "repository://repository-local/docs/agent-implementation-guide.md",
+    "publisher": "Synthetic EMR Factory repository",
+    "sourceType": "repository-design-authority",
+    "officialDomain": "repository-local",
+    "retrievedAt": "2026-07-16T15:30:00.000Z",
+    "licenseNote": "Repository-authored implementation guidance.",
+    "redistributionPolicy": "metadata-and-hash-only",
+    "accessStatus": "captured",
+    "snapshot": {
+      "snapshotId": "snapshot-6fcc8c8d3cec5842",
+      "contentHash": "6fcc8c8d3cec5842b04c9f6e007b921c7fca74aea8af6008a3648b54651cfa67",
+      "mediaType": "text/markdown",
+      "byteLength": 78844,
+      "contentStored": false
+    }
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/structured-export-set-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "exportSetId",
+    "scenarioId",
+    "variantId",
+    "generatedAt",
+    "synthetic",
+    "watermark",
+    "fhirR4Documents",
+    "ccdaDocuments",
+    "validation",
+    "proprietaryExport",
+    "resourceCoverage"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "exportSetId": { "type": "string", "pattern": "^syn-structured-export-set-" },
+    "scenarioId": { "type": "string", "minLength": 1 },
+    "variantId": { "type": "string", "pattern": "^syn-variant-" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "synthetic": { "const": true },
+    "watermark": { "const": "SYNTHETIC - NOT FOR CLINICAL USE" },
+    "fhirR4Documents": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "https://synthetic-emr.example/schemas/fhir-r4-document-bundle-1.0.json" }
+    },
+    "ccdaDocuments": {
+      "type": "array",
+      "items": { "$ref": "https://synthetic-emr.example/schemas/ccda-document-export-1.0.json" }
+    },
+    "validation": {
+      "$ref": "https://synthetic-emr.example/schemas/structured-export-validation-1.0.json"
+    },
+    "proprietaryExport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "acceptedAuthorityTypes", "reason"],
+      "properties": {
+        "status": { "const": "blocked-awaiting-authorization" },
+        "acceptedAuthorityTypes": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "customer-authorized-export-and-dictionary",
+              "licensed-sdk-or-specification",
+              "public-api-specification",
+              "public-ehi-export-specification"
+            ]
+          }
+        },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "resourceCoverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["emitted", "explicitGaps"],
+      "properties": {
+        "emitted": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "CarePlan",
+              "Composition",
+              "Condition",
+              "DocumentReference",
+              "Encounter",
+              "EpisodeOfCare",
+              "Goal",
+              "Medication",
+              "MedicationStatement",
+              "Observation",
+              "Patient",
+              "Practitioner",
+              "PractitionerRole",
+              "Procedure",
+              "Provenance",
+              "ServiceRequest"
+            ]
+          }
+        },
+        "explicitGaps": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

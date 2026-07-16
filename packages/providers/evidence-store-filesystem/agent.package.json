@@ -1,0 +1,17 @@
+{
+  "purpose": "Persist immutable, content-checked research metadata separately from synthetic generation output.",
+  "boundedContext": "evidence-store-provider",
+  "ownedAggregates": [],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": ["@synthetic-emr/domain-kernel", "@synthetic-emr/provider-contracts"],
+  "forbiddenDependencies": ["generation output store", "source interpretation"],
+  "configurationSections": ["Research"],
+  "schemasOwned": [],
+  "providersImplemented": ["EvidenceStore"],
+  "testCommands": ["pnpm --filter @synthetic-emr/evidence-store-filesystem test"],
+  "knownDecisionsAndLimitations": [
+    "Existing paths are immutable unless the incoming canonical content is identical."
+  ]
+}

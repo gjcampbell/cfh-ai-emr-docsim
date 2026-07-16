@@ -1,0 +1,22 @@
+{
+  "purpose": "Atomic local filesystem persistence for deterministic self-contained run bundles.",
+  "boundedContext": "provider-management",
+  "ownedAggregates": [],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": [
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/provider-contracts",
+    "node:fs",
+    "node:path"
+  ],
+  "forbiddenDependencies": ["clinical state mutation"],
+  "configurationSections": ["Output.RootDirectory"],
+  "schemasOwned": [],
+  "providersImplemented": ["ArtifactStore"],
+  "testCommands": ["pnpm --filter @synthetic-emr/artifact-store-filesystem test"],
+  "knownDecisionsAndLimitations": [
+    "Writes use same-directory temporary files followed by atomic rename."
+  ]
+}

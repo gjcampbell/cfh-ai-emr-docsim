@@ -1,0 +1,28 @@
+{
+  "purpose": "Own the industry document taxonomy, versioned definition validation, controlled fixtures, and Phase 4 coverage matrix.",
+  "boundedContext": "industry-document-catalog",
+  "ownedAggregates": [
+    "IndustryDocumentTaxonomy",
+    "IndustryDocumentDefinitionSet",
+    "IndustryDocumentFixturePlan",
+    "IndustryCoverageMatrix"
+  ],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": ["@synthetic-emr/contracts", "@synthetic-emr/domain-kernel"],
+  "forbiddenDependencies": [
+    "packages/providers",
+    "patient-world mutation",
+    "vendor-profile claims",
+    "network access"
+  ],
+  "configurationSections": [],
+  "schemasOwned": ["schemas/catalog", "schemas/document-ast", "schemas/evaluation"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/industry-documents test"],
+  "knownDecisionsAndLimitations": [
+    "Phase 4 definitions and fixtures exercise the shared DocumentAst and renderer without expanding the post-acute patient-world model.",
+    "FHIR R4 and C-CDA mappings are metadata for Phase 5 and are not export conformance claims."
+  ]
+}

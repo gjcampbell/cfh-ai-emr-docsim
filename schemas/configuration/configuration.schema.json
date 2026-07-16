@@ -1,0 +1,273 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/configuration-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "environment",
+    "ai",
+    "rendering",
+    "output",
+    "generation",
+    "structuredExport",
+    "imageArtifacts",
+    "service",
+    "research"
+  ],
+  "properties": {
+    "environment": { "type": "string", "minLength": 1 },
+    "ai": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "codexCli"],
+      "properties": {
+        "provider": { "enum": ["recorded", "codex-cli"] },
+        "codexCli": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["executable", "model", "timeoutMs"],
+          "properties": {
+            "executable": { "type": "string", "minLength": 1 },
+            "model": { "type": ["string", "null"] },
+            "timeoutMs": { "type": "integer", "minimum": 1000 }
+          }
+        }
+      }
+    },
+    "rendering": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "timeoutMs"],
+      "properties": {
+        "provider": { "const": "playwright" },
+        "timeoutMs": { "type": "integer", "minimum": 1000 }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rootDirectory", "watermarkEnabled"],
+      "properties": {
+        "rootDirectory": { "type": "string", "minLength": 1 },
+        "watermarkEnabled": { "const": true }
+      }
+    },
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["networkPolicy"],
+      "properties": { "networkPolicy": { "const": "offline" } }
+    },
+    "structuredExport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fhirRelease", "ccdaRelease", "externalCcdaSchematron", "proprietaryAdapters"],
+      "properties": {
+        "fhirRelease": { "const": "R4" },
+        "ccdaRelease": { "const": "C-CDA R2.1" },
+        "externalCcdaSchematron": { "const": "not-configured" },
+        "proprietaryAdapters": { "const": "disabled-without-authorization" }
+      }
+    },
+    "imageArtifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "rasterDpi", "overlay", "scanner", "dicom"],
+      "properties": {
+        "enabled": { "const": true },
+        "rasterDpi": { "const": 96 },
+        "overlay": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stampEnabled", "handwritingEnabled"],
+          "properties": {
+            "stampEnabled": { "const": true },
+            "handwritingEnabled": { "const": true }
+          }
+        },
+        "scanner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "skewDegrees",
+            "jpegQuality",
+            "scannerBandOpacity",
+            "edgeShadowOpacity",
+            "edgeClipPixels"
+          ],
+          "properties": {
+            "skewDegrees": { "type": "number", "minimum": -3, "maximum": 3 },
+            "jpegQuality": { "type": "integer", "minimum": 20, "maximum": 95 },
+            "scannerBandOpacity": { "type": "number", "minimum": 0, "maximum": 0.25 },
+            "edgeShadowOpacity": { "type": "number", "minimum": 0, "maximum": 0.25 },
+            "edgeClipPixels": { "type": "integer", "minimum": 0, "maximum": 24 }
+          }
+        },
+        "dicom": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sopClass", "transferSyntax", "rows", "columns"],
+          "properties": {
+            "sopClass": { "const": "secondary-capture-image-storage" },
+            "transferSyntax": { "const": "explicit-vr-little-endian" },
+            "rows": { "const": 256 },
+            "columns": { "const": 256 }
+          }
+        }
+      }
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "persistence",
+        "bundlePublication",
+        "api",
+        "worker",
+        "tenancy",
+        "retention",
+        "telemetry"
+      ],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "persistence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider", "connectionStringSecretFile"],
+          "properties": {
+            "provider": { "enum": ["memory", "postgres"] },
+            "connectionStringSecretFile": { "type": ["string", "null"] }
+          }
+        },
+        "bundlePublication": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "endpoint",
+            "bucket",
+            "accessKeySecretFile",
+            "secretKeySecretFile"
+          ],
+          "properties": {
+            "provider": { "enum": ["filesystem", "minio"] },
+            "endpoint": { "type": ["string", "null"] },
+            "bucket": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]+$" },
+            "accessKeySecretFile": { "type": ["string", "null"] },
+            "secretKeySecretFile": { "type": ["string", "null"] }
+          }
+        },
+        "api": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "host",
+            "port",
+            "bodyLimitBytes",
+            "authentication",
+            "tokenSecretFile",
+            "oidc"
+          ],
+          "properties": {
+            "host": { "type": "string", "minLength": 1 },
+            "port": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+            "bodyLimitBytes": { "type": "integer", "minimum": 1024, "maximum": 10485760 },
+            "authentication": { "enum": ["local-bearer", "oidc-jwt"] },
+            "tokenSecretFile": { "type": ["string", "null"] },
+            "oidc": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["issuer", "audience", "jwksUri", "tenantClaim", "workspaceClaim"],
+              "properties": {
+                "issuer": { "type": ["string", "null"] },
+                "audience": { "type": ["string", "null"] },
+                "jwksUri": { "type": ["string", "null"] },
+                "tenantClaim": { "type": "string", "minLength": 1 },
+                "workspaceClaim": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        },
+        "worker": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pollingIntervalMs",
+            "leaseSeconds",
+            "heartbeatSeconds",
+            "maximumAttempts",
+            "concurrency",
+            "scratchRootDirectory"
+          ],
+          "properties": {
+            "pollingIntervalMs": { "type": "integer", "minimum": 100, "maximum": 60000 },
+            "leaseSeconds": { "type": "integer", "minimum": 10, "maximum": 3600 },
+            "heartbeatSeconds": { "type": "integer", "minimum": 1, "maximum": 1200 },
+            "maximumAttempts": { "type": "integer", "minimum": 1, "maximum": 20 },
+            "concurrency": { "type": "integer", "minimum": 1, "maximum": 64 },
+            "scratchRootDirectory": { "type": "string", "minLength": 1 }
+          }
+        },
+        "tenancy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "defaultTenantId",
+            "defaultWorkspaceId",
+            "maximumScenariosPerCampaign",
+            "maximumConcurrentJobs",
+            "artifactRetentionDays"
+          ],
+          "properties": {
+            "defaultTenantId": { "type": "string", "pattern": "^syn-tenant-[a-z0-9-]+$" },
+            "defaultWorkspaceId": { "type": "string", "pattern": "^syn-workspace-[a-z0-9-]+$" },
+            "maximumScenariosPerCampaign": { "type": "integer", "minimum": 1, "maximum": 10000 },
+            "maximumConcurrentJobs": { "type": "integer", "minimum": 1, "maximum": 256 },
+            "artifactRetentionDays": { "type": "integer", "minimum": 1, "maximum": 3650 }
+          }
+        },
+        "retention": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dryRun"],
+          "properties": { "dryRun": { "const": true } }
+        },
+        "telemetry": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider", "otlpEndpoint"],
+          "properties": {
+            "provider": { "enum": ["recorded", "opentelemetry"] },
+            "otlpEndpoint": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "research": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "networkPolicy",
+        "evidenceRootDirectory",
+        "allowedDomains",
+        "timeoutMs",
+        "maximumBytes"
+      ],
+      "properties": {
+        "enabled": { "const": false },
+        "networkPolicy": { "const": "research-allowlist" },
+        "evidenceRootDirectory": { "type": "string", "minLength": 1 },
+        "allowedDomains": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9.-]+$" }
+        },
+        "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 120000 },
+        "maximumBytes": { "type": "integer", "minimum": 1024, "maximum": 10485760 }
+      }
+    }
+  }
+}

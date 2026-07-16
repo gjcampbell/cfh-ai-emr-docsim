@@ -1,0 +1,19 @@
+{
+  "purpose": "Export service operational telemetry as OpenTelemetry spans without including scenario or generated clinical content.",
+  "boundedContext": "platform-observability",
+  "ownedAggregates": [],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["OpenTelemetrySpanExported"],
+  "eventsConsumed": ["ServiceTelemetryEvent"],
+  "allowedDependencies": ["@synthetic-emr/contracts", "@synthetic-emr/provider-contracts"],
+  "forbiddenDependencies": ["clinical content", "rendering libraries", "database clients"],
+  "configurationSections": ["Service.Telemetry"],
+  "schemasOwned": [],
+  "providersImplemented": ["TelemetryProvider"],
+  "testCommands": ["pnpm --filter @synthetic-emr/observability-opentelemetry test"],
+  "knownDecisionsAndLimitations": [
+    "Only contract-approved operational metadata is added to spans; scenario bodies and generated artifacts are excluded.",
+    "Events use the OpenTelemetry OTLP/HTTP JSON encoding, avoiding a native or generated-code runtime dependency.",
+    "Collector availability is an external deployment concern and is surfaced when an event export fails."
+  ]
+}

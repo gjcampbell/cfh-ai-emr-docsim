@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-606a8fbb1569",
+  "artifactType": "research-source",
+  "createdAt": "2026-07-16T15:30:00.000Z",
+  "contentHash": "31cbe2d0939a2bfaee83e0e54ff1c088b7164e4c09c4efe9793325c69ee5138d",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": [],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-post-acute-public-profiles-2026-07-16"
+  },
+  "dataClassification": "public-evidence",
+  "data": {
+    "schemaVersion": "1.0",
+    "sourceId": "source-alayacare-platform-functionality-2026-07-16",
+    "canonicalUrl": "https://alayacare.com/platform-functionality/",
+    "publisher": "AlayaCare",
+    "sourceType": "official-product-documentation",
+    "officialDomain": "alayacare.com",
+    "retrievedAt": "2026-07-16T15:30:00.000Z",
+    "licenseNote": "Official public product page; retain metadata, hash, and paraphrased claims only.",
+    "redistributionPolicy": "metadata-and-hash-only",
+    "accessStatus": "captured",
+    "snapshot": {
+      "snapshotId": "snapshot-ae3b75ef2b018b48",
+      "contentHash": "ae3b75ef2b018b485c9f0866c2a6c8ce8f1cf831b68106d2fd571d8022020d16",
+      "mediaType": "text/html",
+      "byteLength": 438565,
+      "contentStored": false
+    }
+  }
+}

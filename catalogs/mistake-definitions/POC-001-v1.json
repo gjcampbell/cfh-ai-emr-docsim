@@ -1,0 +1,31 @@
+{
+  "catalogType": "mistake-definition",
+  "id": "POC-001-omit-record-fact-v1",
+  "version": "1.0.0",
+  "targetRuleId": "POC-001",
+  "operator": "OmitRecordFact",
+  "sourceObjectType": "care-plan-problem",
+  "targetSurface": "care-plan",
+  "preconditions": [
+    "symptom-is-documented",
+    "care-plan-update-is-expected",
+    "care-plan-source-expected"
+  ],
+  "invariants": [
+    "narrative-trigger-remains",
+    "clinical-reality-unchanged",
+    "no-other-facts-change"
+  ],
+  "reversible": true,
+  "correctionOperator": "RestoreRecordFactPlusAddendum",
+  "expectedSeverity": "medium",
+  "sourceProvenance": [
+    {
+      "sourceId": "careficient-generator-target-from-guide",
+      "sourceType": "repository-design-authority",
+      "location": "docs/agent-implementation-guide.md",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Rule identifier and acceptance intent supplied in repository guidance; no external rule content copied."
+    }
+  ]
+}

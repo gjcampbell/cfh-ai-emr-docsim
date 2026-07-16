@@ -1,0 +1,23 @@
+{
+  "catalogType": "mistake-definition",
+  "id": "DIS-001-omit-record-fact-v1",
+  "version": "1.0.0",
+  "targetRuleId": "DIS-001",
+  "operator": "OmitRecordFact",
+  "sourceObjectType": "quality-obligation",
+  "targetSurface": "discharge-summary",
+  "preconditions": ["unresolved-goal-active", "transition-summary-expected"],
+  "invariants": ["trigger-remains", "clinical-reality-unchanged", "no-other-facts-change"],
+  "reversible": true,
+  "correctionOperator": "RestoreRecordFactPlusAddendum",
+  "expectedSeverity": "medium",
+  "sourceProvenance": [
+    {
+      "sourceId": "phase-2-controlled-rule-family",
+      "sourceType": "repository-design-authority",
+      "location": "docs/agent-implementation-guide.md#14-mistake-and-correction-system",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Synthetic local rule ID; not represented as an external proprietary rule."
+    }
+  ]
+}

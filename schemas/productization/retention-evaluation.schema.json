@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/retention-evaluation-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "evaluationId",
+    "tenantId",
+    "workspaceId",
+    "evaluatedAt",
+    "policyRetentionDays",
+    "dryRun",
+    "decisions"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "evaluationId": { "type": "string", "pattern": "^syn-retention-evaluation-" },
+    "tenantId": { "type": "string", "pattern": "^syn-tenant-[a-z0-9-]+$" },
+    "workspaceId": { "type": "string", "pattern": "^syn-workspace-[a-z0-9-]+$" },
+    "evaluatedAt": { "type": "string", "format": "date-time" },
+    "policyRetentionDays": { "type": "integer", "minimum": 1, "maximum": 3650 },
+    "dryRun": { "const": true },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["artifactId", "action", "reason"],
+        "properties": {
+          "artifactId": { "type": "string", "pattern": "^syn-artifact-" },
+          "action": { "enum": ["delete-eligible", "retain"] },
+          "reason": {
+            "enum": [
+              "approved-retention-expired",
+              "legal-hold",
+              "pending-human-review",
+              "retention-period-active"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

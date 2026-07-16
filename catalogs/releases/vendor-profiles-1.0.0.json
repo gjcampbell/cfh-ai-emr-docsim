@@ -1,0 +1,22 @@
+{
+  "catalogType": "release",
+  "catalogReleaseId": "catalog-vendor-profiles-1.0.0",
+  "version": "1.0.0",
+  "status": "controlled-fixture",
+  "effectiveDate": "2026-07-16",
+  "dataClassification": "synthetic",
+  "members": [
+    "generic-post-acute-v1",
+    "wellsky-inspired-public-v1",
+    "alayacare-inspired-public-v1"
+  ],
+  "sourceProvenance": [
+    {
+      "sourceId": "research-task-post-acute-public-profiles-2026-07-16",
+      "sourceType": "reviewed-public-evidence-release",
+      "location": "vendor-evidence/profile-locks",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Release contains profile metadata and evidence references only; no captured source bytes."
+    }
+  ]
+}

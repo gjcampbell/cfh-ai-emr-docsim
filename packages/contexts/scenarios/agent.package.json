@@ -1,0 +1,21 @@
+{
+  "purpose": "Validate declarative scenarios and compile deterministic, catalog-locked execution plans.",
+  "boundedContext": "scenario-design",
+  "ownedAggregates": ["ScenarioSpecification", "CompiledScenarioPlan", "DocumentObligation"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["ScenarioCompiled"],
+  "eventsConsumed": [],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/schema-registry"
+  ],
+  "forbiddenDependencies": ["packages/providers", "playwright", "AI SDKs"],
+  "configurationSections": [],
+  "schemasOwned": ["schemas/scenario"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/scenarios test"],
+  "knownDecisionsAndLimitations": [
+    "The initial compiler supports the controlled home-health heart-failure family only."
+  ]
+}

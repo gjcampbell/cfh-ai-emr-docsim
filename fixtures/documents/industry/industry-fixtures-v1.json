@@ -1,0 +1,438 @@
+{
+  "schemaVersion": "1.0",
+  "fixtureSetId": "industry-fixtures-phase4-v1",
+  "definitionSetId": "document-set-industry-phase4-v1",
+  "dataClassification": "synthetic",
+  "baseAuthoredAt": "2026-01-15T10:00:00-06:00",
+  "documents": [
+    {
+      "documentType": "ambulatory-progress-note",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-ambulatory-progress-note-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-ambulatory-progress-note-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-ambulatory-progress-note-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-ambulatory-progress-note-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    },
+    {
+      "documentType": "ambulatory-consult-note",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-ambulatory-consult-note-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-ambulatory-consult-note-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-ambulatory-consult-note-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-ambulatory-consult-note-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    },
+    {
+      "documentType": "inpatient-admission-history-physical",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-inpatient-admission-history-physical-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-inpatient-admission-history-physical-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-inpatient-admission-history-physical-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-inpatient-admission-history-physical-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    },
+    {
+      "documentType": "inpatient-progress-note",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-inpatient-progress-note-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-inpatient-progress-note-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-inpatient-progress-note-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-inpatient-progress-note-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    },
+    {
+      "documentType": "emergency-department-note",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-emergency-department-note-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-emergency-department-note-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-emergency-department-note-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-emergency-department-note-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    },
+    {
+      "documentType": "procedure-note",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-procedure-note-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-procedure-note-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-procedure-note-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-procedure-note-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    },
+    {
+      "documentType": "operative-note",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-operative-note-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-operative-note-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-operative-note-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-operative-note-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    },
+    {
+      "documentType": "laboratory-report",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-laboratory-report-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-laboratory-report-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-laboratory-report-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-laboratory-report-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    },
+    {
+      "documentType": "diagnostic-imaging-report",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-diagnostic-imaging-report-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-diagnostic-imaging-report-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-diagnostic-imaging-report-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-diagnostic-imaging-report-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    },
+    {
+      "documentType": "physical-therapy-evaluation",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-physical-therapy-evaluation-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-physical-therapy-evaluation-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-physical-therapy-evaluation-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-physical-therapy-evaluation-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    },
+    {
+      "documentType": "physical-therapy-progress-note",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-physical-therapy-progress-note-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-physical-therapy-progress-note-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-physical-therapy-progress-note-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-physical-therapy-progress-note-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    },
+    {
+      "documentType": "psychiatry-initial-evaluation",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-psychiatry-initial-evaluation-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-psychiatry-initial-evaluation-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-psychiatry-initial-evaluation-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-psychiatry-initial-evaluation-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    },
+    {
+      "documentType": "mental-health-progress-note",
+      "cases": [
+        {
+          "fixtureId": "industry-fixture-mental-health-progress-note-positive",
+          "caseType": "positive",
+          "mutation": "none",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        },
+        {
+          "fixtureId": "industry-fixture-mental-health-progress-note-negative",
+          "caseType": "negative",
+          "mutation": "blank-first-required-field",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-field-not-populated"]
+        },
+        {
+          "fixtureId": "industry-fixture-mental-health-progress-note-incomplete",
+          "caseType": "incomplete",
+          "mutation": "omit-first-required-section",
+          "expectedValid": false,
+          "expectedErrorCodes": ["required-section-missing"]
+        },
+        {
+          "fixtureId": "industry-fixture-mental-health-progress-note-edge-case",
+          "caseType": "edge-case",
+          "mutation": "append-addendum",
+          "expectedValid": true,
+          "expectedErrorCodes": []
+        }
+      ]
+    }
+  ]
+}

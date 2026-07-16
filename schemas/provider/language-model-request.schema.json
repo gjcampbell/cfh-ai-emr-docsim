@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/language-model-request-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "taskType",
+    "promptTemplateId",
+    "promptTemplateVersion",
+    "prompt",
+    "structuredInput",
+    "inputArtifactHashes",
+    "outputSchema",
+    "timeoutMs",
+    "networkPolicy",
+    "dataClassification"
+  ],
+  "properties": {
+    "taskType": { "enum": ["health-check", "narrative-realization"] },
+    "promptTemplateId": { "type": "string", "minLength": 1 },
+    "promptTemplateVersion": { "type": "string", "minLength": 1 },
+    "prompt": { "type": "string", "minLength": 1 },
+    "structuredInput": {},
+    "inputArtifactHashes": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+    },
+    "outputSchema": { "type": "object" },
+    "timeoutMs": { "type": "integer", "minimum": 1000 },
+    "networkPolicy": { "const": "offline" },
+    "dataClassification": { "const": "synthetic" }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "purpose": "Provide deterministic in-memory campaign, run, review, queue, and telemetry state for offline service tests and local development.",
+  "boundedContext": "service-state-infrastructure",
+  "ownedAggregates": ["InMemoryServiceState"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": ["@synthetic-emr/contracts", "@synthetic-emr/provider-contracts"],
+  "forbiddenDependencies": ["database clients", "network access", "clinical mutation logic"],
+  "configurationSections": ["Service.Persistence=memory"],
+  "schemasOwned": [],
+  "providersImplemented": [
+    "CampaignRepository",
+    "CampaignSubmissionProvider",
+    "RunRepository",
+    "HumanReviewRepository",
+    "RetentionEvaluationRepository",
+    "WorkQueue",
+    "TelemetryProvider"
+  ],
+  "testCommands": ["pnpm --filter @synthetic-emr/service-state-memory test"],
+  "knownDecisionsAndLimitations": [
+    "State is process-local and must not be used as a production persistence claim."
+  ]
+}

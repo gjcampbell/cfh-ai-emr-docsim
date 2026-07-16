@@ -1,0 +1,147 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import { parse as parseYaml } from 'yaml';
+import { describe, expect, it } from 'vitest';
+
+import { RecordedLanguageModelProvider } from '@synthetic-emr/ai-recorded';
+import type { ScenarioSpecification } from '@synthetic-emr/contracts';
+import { DocumentComposer, NarrativeRealizer } from '@synthetic-emr/document-composition';
+import { buildCoverageReport, validateVariant } from '@synthetic-emr/evaluation';
+import { composeExpectedQa, materializeVariant } from '@synthetic-emr/mistakes';
+import { ScenarioCompiler } from '@synthetic-emr/scenarios';
+import { SchemaRegistry } from '@synthetic-emr/schema-registry';
+import { materializeControlledCase } from '@synthetic-emr/simulation';
+
+const repositoryRoot = path.resolve(import.meta.dirname, '../../..');
+const phaseTwoFixtures = [
+  'hh-heart-failure-longitudinal.yaml',
+  'hh-post-stroke-longitudinal.yaml',
+  'hospice-lung-cancer-longitudinal.yaml',
+  'hospice-dementia-longitudinal.yaml',
+] as const;
+
+describe('Phase 2 longitudinal episode sets', () => {
+  it('controls eight rule families across two home-health and two hospice archetypes', async () => {
+    const schemas = await SchemaRegistry.load(repositoryRoot);
+    const prompt = await readFile(
+      path.join(repositoryRoot, 'prompts/narrative-realization/v1.md'),
+      'utf8',
+    );
+    const composer = new DocumentComposer(
+      new NarrativeRealizer(
+        new RecordedLanguageModelProvider(),
+        { id: 'narrative-realization', version: '1.0.0', content: prompt },
+        30_000,
+      ),
+    );
+    const programs: string[] = [];
+    const archetypes: string[] = [];
+    const scenarios: ScenarioSpecification[] = [];
+
+    for (const fixture of phaseTwoFixtures) {
+      const scenario = parseYaml(
+        await readFile(path.join(repositoryRoot, 'fixtures/cases', fixture), 'utf8'),
+      ) as ScenarioSpecification;
+      const plan = new ScenarioCompiler(schemas).compile(scenario);
+      scenarios.push(scenario);
+      const ledger = materializeControlledCase(plan);
+      programs.push(ledger.episode.program);
+      archetypes.push(scenario.patient.archetype);
+
+      expect(plan.documentObligations.length).toBeGreaterThanOrEqual(16);
+      expect(ledger.actorKnowledge.length).toBe(scenario.staff.length);
+      expect(ledger.actorKnowledge.some((snapshot) => snapshot.unreadFactIds.length > 0)).toBe(
+        true,
+      );
+
+      for (const variant of plan.variants) {
+        const record = materializeVariant(ledger, variant, scenario.mistakes);
+        const documents = await composer.compose(plan, ledger, record, variant);
+        const qa = composeExpectedQa(ledger, record, variant);
+        const validation = validateVariant(
+          ledger,
+          record,
+          documents,
+          qa,
+          variant,
+          documents.map((document) => ({
+            outputPath: `${document.documentId}.pdf`,
+            pageCount: 1,
+            contentHash: document.documentId,
+            extractedText: document.title,
+            requiredLabelsPresent: true,
+            layoutWithinBounds: true,
+          })),
+        );
+
+        expect(qa.findings).toHaveLength(8);
+        expect(Object.values(validation).every(Boolean)).toBe(true);
+        expect(
+          documents.every((document) =>
+            ledger.encounters.some((encounter) => encounter.encounterId === document.encounterId),
+          ),
+        ).toBe(true);
+        if (variant === 'positive') {
+          expect(record.mistakes).toHaveLength(8);
+          const ruleTiming = new Map(
+            record.mistakes.map((mistake) => [mistake.targetRuleIds[0], mistake.introducedAt]),
+          );
+          expect(ruleTiming.get('IDT-001')).toBe(
+            plan.documentObligations.find(
+              (obligation) => obligation.documentType === 'idt-care-plan',
+            )?.dueAt,
+          );
+          expect(ruleTiming.get('TMP-001')).toBe(
+            plan.documentObligations.find(
+              (obligation) => obligation.documentType === 'recertification',
+            )?.dueAt,
+          );
+          expect(ruleTiming.get('DIS-001')).toBe(
+            plan.documentObligations.find(
+              (obligation) => obligation.documentType === 'discharge-summary',
+            )?.dueAt,
+          );
+          const triggerTypeByRule = {
+            'DIS-001': 'plan-of-care',
+            'IDT-001': 'medical-social-work-note',
+            'TMP-001': 'start-of-care-assessment',
+          } as const;
+          for (const [ruleId, documentType] of Object.entries(triggerTypeByRule)) {
+            const finding = qa.findings.find((candidate) => candidate.ruleId === ruleId);
+            const trigger = finding?.evidence.find((evidence) => evidence.role === 'trigger');
+            expect(trigger?.documentId).toBe(
+              documents.find((document) => document.documentType === documentType)?.documentId,
+            );
+          }
+        }
+        if (variant === 'matched-negative') expect(record.mistakes).toHaveLength(0);
+        if (variant === 'repaired') {
+          expect(record.corrections).toHaveLength(8);
+          expect(
+            record.corrections.every(
+              (correction) =>
+                Date.parse(correction.occurredAt) <=
+                Date.parse(record.actualRecordState.effectiveAt),
+            ),
+          ).toBe(true);
+        }
+        if (variant === 'incomplete-packet') {
+          expect(
+            qa.findings.every((finding) => finding.disposition === 'insufficient-evidence'),
+          ).toBe(true);
+        }
+      }
+    }
+
+    expect(programs.filter((program) => program === 'home-health')).toHaveLength(2);
+    expect(programs.filter((program) => program === 'hospice')).toHaveLength(2);
+    expect(new Set(archetypes).size).toBe(4);
+    const coverage = buildCoverageReport(scenarios);
+    expect(coverage.axes.documentTypes).toHaveLength(21);
+    expect(coverage.axes.ruleIds).toHaveLength(8);
+    expect(coverage.gaps).not.toContain('output-format:fhir-r4');
+    expect(coverage.gaps).not.toContain('output-format:c-cda');
+    expect(coverage.releaseGates.clinicalReview).toBe('blocked-pending-human-review');
+  });
+});

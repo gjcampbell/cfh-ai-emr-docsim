@@ -1,0 +1,22 @@
+{
+  "purpose": "Materialize the controlled patient world, episode, staff knowledge, and clean expected record.",
+  "boundedContext": "patient-world;episode-and-timeline;staff-simulation;record-state",
+  "ownedAggregates": [
+    "CaseLedger",
+    "ClinicalReality",
+    "ActorKnowledgeSnapshot",
+    "ExpectedRecordState"
+  ],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["CleanLedgerMaterialized"],
+  "eventsConsumed": ["ScenarioCompiled"],
+  "allowedDependencies": ["@synthetic-emr/contracts", "@synthetic-emr/domain-kernel"],
+  "forbiddenDependencies": ["packages/providers", "playwright", "AI SDKs", "database clients"],
+  "configurationSections": [],
+  "schemasOwned": ["schemas/canonical/case-ledger.schema.json"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/simulation test"],
+  "knownDecisionsAndLimitations": [
+    "Initial package groups four closely coupled contexts for one working family; split when a second family needs independent lifecycle."
+  ]
+}

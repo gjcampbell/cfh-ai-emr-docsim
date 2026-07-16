@@ -1,0 +1,13 @@
+schemaVersion: '1.0'
+rules:
+  - from: 'packages/platform'
+    forbid:
+      - 'packages/providers'
+  - from: 'packages/contexts'
+    forbid:
+      - 'packages/providers'
+      - 'playwright'
+      - 'child_process'
+  - from: 'packages/provider-sdk'
+    forbid:
+      - 'packages/providers'

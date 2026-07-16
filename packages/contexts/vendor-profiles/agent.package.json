@@ -1,0 +1,26 @@
+{
+  "purpose": "Validate, lock, and apply evidence-gated presentation profiles without altering clinical semantics.",
+  "boundedContext": "vendor-profiles",
+  "ownedAggregates": ["VendorProfile", "VendorProfileLock", "VendorDocumentPresentation"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["VendorProfileLocked", "VendorProfileApplied"],
+  "eventsConsumed": ["ProfileEvidenceSetValidated", "DocumentComposed"],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/research-evidence",
+    "@synthetic-emr/schema-registry"
+  ],
+  "forbiddenDependencies": [
+    "clinical state mutation",
+    "packages/providers",
+    "arbitrary CSS or HTML"
+  ],
+  "configurationSections": [],
+  "schemasOwned": ["schemas/vendor-profile"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/vendor-profiles test"],
+  "knownDecisionsAndLimitations": [
+    "Candidate public-evidence profiles remain explicitly vendor-inspired and cannot claim compatibility or pixel accuracy."
+  ]
+}

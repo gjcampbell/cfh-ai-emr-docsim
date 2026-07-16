@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/evidence-index-1.0.json",
+  "title": "EvidenceIndex",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "evidenceSetId", "sourceSnapshots", "claims"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "evidenceSetId": { "type": "string", "pattern": "^evidence-set-" },
+    "sourceSnapshots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sourceId", "snapshotId", "contentHash"],
+        "properties": {
+          "sourceId": { "type": "string", "pattern": "^source-" },
+          "snapshotId": { "type": "string", "pattern": "^snapshot-" },
+          "contentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claimId", "propertyPath", "sourceIds"],
+        "properties": {
+          "claimId": { "type": "string", "pattern": "^claim-" },
+          "propertyPath": { "type": "string", "pattern": "^/" },
+          "sourceIds": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^source-" }
+          }
+        }
+      }
+    }
+  }
+}

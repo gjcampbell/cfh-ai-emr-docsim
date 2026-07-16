@@ -1,0 +1,179 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/record-fact-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "factId",
+    "value",
+    "truthStatus",
+    "knowledgeStatus",
+    "recordStatus",
+    "authorityType",
+    "confidence",
+    "evidenceReferences",
+    "occurrenceAt",
+    "authoredAt",
+    "effectiveStart",
+    "effectiveEnd"
+  ],
+  "properties": {
+    "factId": { "type": "string" },
+    "value": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "medicationId",
+            "name",
+            "dose",
+            "route",
+            "frequency",
+            "prn",
+            "reason"
+          ],
+          "properties": {
+            "kind": { "const": "medication" },
+            "medicationId": { "type": "string" },
+            "name": { "type": "string" },
+            "dose": { "$ref": "#/definitions/mgQuantity" },
+            "route": { "const": "oral" },
+            "frequency": { "const": "once-daily-as-needed" },
+            "prn": { "const": true },
+            "reason": { "const": "edema-or-dyspnea" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "orderId", "treatment", "flowRate", "indication", "effectiveStart"],
+          "properties": {
+            "kind": { "const": "order" },
+            "orderId": { "type": "string" },
+            "treatment": { "const": "oxygen-via-nasal-cannula" },
+            "flowRate": { "$ref": "#/definitions/flowQuantity" },
+            "indication": { "const": "worsening-dyspnea" },
+            "effectiveStart": { "type": "string", "format": "date-time" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "symptomId", "name", "severity", "observedAt"],
+          "properties": {
+            "kind": { "const": "symptom" },
+            "symptomId": { "type": "string" },
+            "name": { "const": "dyspnea" },
+            "severity": { "const": "worsening" },
+            "observedAt": { "type": "string", "format": "date-time" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "problemId", "problem", "goal", "intervention"],
+          "properties": {
+            "kind": { "const": "care-plan-problem" },
+            "problemId": { "type": "string" },
+            "problem": { "const": "worsening-dyspnea" },
+            "goal": { "const": "patient-reports-improved-breathing" },
+            "intervention": { "const": "assess-respiratory-status-and-escalate" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "interventionId",
+            "treatment",
+            "flowRate",
+            "performedAt",
+            "response"
+          ],
+          "properties": {
+            "kind": { "const": "intervention" },
+            "interventionId": { "type": "string" },
+            "treatment": { "const": "oxygen-via-nasal-cannula" },
+            "flowRate": { "$ref": "#/definitions/flowQuantity" },
+            "performedAt": { "type": "string", "format": "date-time" },
+            "response": { "const": "dyspnea-improved" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "obligationId",
+            "ruleId",
+            "category",
+            "triggerStatement",
+            "expectedRecordStatement"
+          ],
+          "properties": {
+            "kind": { "const": "quality-obligation" },
+            "obligationId": { "type": "string", "pattern": "^syn-quality-obligation-" },
+            "ruleId": { "enum": ["ALL-001", "DIS-001", "IDT-001", "SIG-001", "TMP-001"] },
+            "category": {
+              "enum": [
+                "allergy-reconciliation",
+                "cross-discipline-alignment",
+                "discharge-continuity",
+                "signature-authentication",
+                "timely-recertification"
+              ]
+            },
+            "triggerStatement": { "type": "string", "minLength": 1 },
+            "expectedRecordStatement": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "truthStatus": { "enum": ["false", "simulated-not-observable", "true", "uncertain"] },
+    "knowledgeStatus": { "enum": ["communicated", "known", "suspected", "unknown", "unread"] },
+    "recordStatus": {
+      "enum": ["conflicting", "corrected", "documented", "omitted", "stale", "superseded"]
+    },
+    "authorityType": {
+      "enum": [
+        "assessment",
+        "caregiver-report",
+        "imported-record",
+        "inference",
+        "narrative",
+        "order",
+        "patient-report",
+        "profile"
+      ]
+    },
+    "confidence": { "enum": ["deterministic", "high", "low", "medium"] },
+    "evidenceReferences": { "type": "array", "items": { "type": "string" } },
+    "occurrenceAt": { "type": "string", "format": "date-time" },
+    "authoredAt": { "type": "string", "format": "date-time" },
+    "effectiveStart": { "type": "string", "format": "date-time" },
+    "effectiveEnd": { "type": ["string", "null"], "format": "date-time" }
+  },
+  "definitions": {
+    "mgQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "exclusiveMinimum": 0 },
+        "unit": { "const": "mg" }
+      }
+    },
+    "flowQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 0, "maximum": 15 },
+        "unit": { "const": "L/min" }
+      }
+    }
+  }
+}

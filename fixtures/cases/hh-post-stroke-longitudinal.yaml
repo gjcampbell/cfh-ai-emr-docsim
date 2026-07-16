@@ -1,0 +1,116 @@
+schemaVersion: '1.0'
+scenarioId: 'HH-LONG-STROKE-001'
+seed: 20260716003
+purpose: 'qa-evaluation'
+dataClassification: 'synthetic'
+patient:
+  archetype: 'post-stroke-home-health-rehabilitation'
+  ageRange: [68, 78]
+  sexAtBirth: 'male'
+  complexity: 'high'
+episode: { program: 'home-health', careSetting: 'home', startDate: '2026-07-15', durationDays: 60 }
+staff:
+  - {
+      actorId: 'rn-case-manager',
+      role: 'registered-nurse',
+      documentationStyle: 'concise',
+      correctionBehavior: 'responds-after-qa-query',
+    }
+  - { actorId: 'ordering-provider', role: 'physician', documentationStyle: 'brief' }
+  - { actorId: 'physical-therapist', role: 'physical-therapist', documentationStyle: 'concise' }
+  - { actorId: 'social-worker', role: 'medical-social-worker', documentationStyle: 'concise' }
+  - { actorId: 'home-health-aide', role: 'aide', documentationStyle: 'brief' }
+documents:
+  vendorProfile: 'generic-post-acute-v1'
+  include:
+    [
+      'referral-intake',
+      'start-of-care-assessment',
+      'oasis-e2-assessment',
+      'rn-visit-note',
+      'prn-visit-note',
+      'therapy-visit-note',
+      'medical-social-work-note',
+      'aide-visit-note',
+      'active-orders',
+      'medication-profile',
+      'allergy-profile',
+      'plan-of-care',
+      'idt-care-plan',
+      'visit-signature-log',
+      'recertification',
+      'discharge-summary',
+    ]
+mistakes:
+  - {
+      targetRule: 'MED-001',
+      mutation: 'omit-active-medication-from-profile',
+      introducedAt: '2026-07-24T10:00:00-05:00',
+      repairAfterHours: 30,
+    }
+  - {
+      targetRule: 'ORD-001',
+      mutation: 'document-treatment-without-active-order',
+      introducedAt: '2026-07-24T10:00:00-05:00',
+      repairAfterHours: 30,
+    }
+  - {
+      targetRule: 'POC-001',
+      mutation: 'omit-new-symptom-from-care-plan',
+      introducedAt: '2026-07-24T10:00:00-05:00',
+      repairAfterHours: 30,
+    }
+  - {
+      targetRule: 'ALL-001',
+      mutation: 'omit-allergy-status-from-profile',
+      introducedAt: '2026-07-24T10:00:00-05:00',
+      repairAfterHours: 24,
+    }
+  - {
+      targetRule: 'SIG-001',
+      mutation: 'omit-visit-authentication',
+      introducedAt: '2026-07-24T10:00:00-05:00',
+      repairAfterHours: 12,
+    }
+  - {
+      targetRule: 'IDT-001',
+      mutation: 'omit-discipline-concern-from-idt-plan',
+      introducedAt: '2026-07-29T10:00:00-05:00',
+      repairAfterHours: 48,
+    }
+  - {
+      targetRule: 'TMP-001',
+      mutation: 'omit-timely-recertification',
+      introducedAt: '2026-09-06T10:00:00-05:00',
+      repairAfterHours: 72,
+    }
+  - {
+      targetRule: 'DIS-001',
+      mutation: 'omit-unresolved-goal-from-discharge-summary',
+      introducedAt: '2026-09-13T10:00:00-05:00',
+      repairAfterHours: 48,
+    }
+variants:
+  [
+    'positive',
+    'matched-negative',
+    'repaired',
+    'incomplete-packet',
+    'historical-distractor',
+    'source-authority',
+  ]
+outputs:
+  {
+    formats:
+      [
+        'canonical-json',
+        'fhir-r4',
+        'c-cda',
+        'page-images',
+        'scanner-artifacts',
+        'dicom',
+        'pdf',
+        'expected-qa-ledger',
+      ],
+    pdf: { watermark: 'SYNTHETIC - NOT FOR CLINICAL USE' },
+  }

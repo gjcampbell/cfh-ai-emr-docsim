@@ -1,0 +1,446 @@
+import { timingSafeEqual } from 'node:crypto';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+
+import type {
+  HumanReviewRole,
+  HumanReviewTargetType,
+  RetentionArtifactDescriptor,
+  ScenarioSpecification,
+  ServiceOutputFormat,
+  TenantWorkspacePolicy,
+} from '@synthetic-emr/contracts';
+import type { CoverageReport } from '@synthetic-emr/evaluation';
+import {
+  CampaignPlanningService,
+  coverageDashboardHtml,
+  generationRunRecordId,
+  HumanReviewService,
+  queuedGenerationRunRecord,
+  RetentionPlanningService,
+} from '@synthetic-emr/productization';
+import type {
+  CampaignRepository,
+  CampaignSubmissionProvider,
+  HumanReviewRepository,
+  RunRepository,
+  RetentionEvaluationRepository,
+  TelemetryProvider,
+  WorkQueue,
+} from '@synthetic-emr/provider-contracts';
+import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
+
+const outputFormats: readonly ServiceOutputFormat[] = [
+  'c-cda',
+  'canonical-json',
+  'dicom',
+  'expected-qa-ledger',
+  'fhir-r4',
+  'page-images',
+  'pdf',
+  'scanner-artifacts',
+];
+
+export interface AuthenticatedScope {
+  readonly tenantId: string;
+  readonly workspaceId: string;
+}
+
+export interface GeneratorApiOptions {
+  readonly token?: string;
+  readonly authenticate?: (request: IncomingMessage) => Promise<AuthenticatedScope | null>;
+  readonly bodyLimitBytes: number;
+  readonly providers: {
+    readonly campaigns: CampaignRepository;
+    readonly submissions: CampaignSubmissionProvider;
+    readonly reviews: HumanReviewRepository;
+    readonly runs: RunRepository;
+    readonly retention: RetentionEvaluationRepository;
+    readonly queue: WorkQueue;
+    readonly telemetry: TelemetryProvider;
+  };
+  readonly healthChecks?: readonly (() => Promise<{
+    readonly healthy: boolean;
+    readonly detail: string;
+  }>)[];
+  readonly schemas: SchemaRegistry;
+  readonly coverage: CoverageReport;
+  readonly catalogs?: {
+    readonly documentTypes: readonly unknown[];
+    readonly archetypes: readonly unknown[];
+    readonly vendorProfiles: readonly unknown[];
+  };
+  readonly now: () => string;
+  readonly tenancy: {
+    readonly maximumScenariosPerCampaign: number;
+    readonly maximumConcurrentJobs: number;
+    readonly maximumAttempts: number;
+    readonly artifactRetentionDays: number;
+  };
+}
+
+class HttpError extends Error {
+  public constructor(
+    public readonly statusCode: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+function applySecurityHeaders(response: ServerResponse): void {
+  response.setHeader(
+    'Content-Security-Policy',
+    "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+  );
+  response.setHeader('Referrer-Policy', 'no-referrer');
+  response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader('X-Frame-Options', 'DENY');
+  response.setHeader('Cache-Control', 'no-store');
+}
+
+function json(response: ServerResponse, statusCode: number, value: unknown): void {
+  applySecurityHeaders(response);
+  response.statusCode = statusCode;
+  response.setHeader('Content-Type', 'application/json; charset=utf-8');
+  response.end(`${JSON.stringify(value)}\n`);
+}
+
+function html(response: ServerResponse, value: string): void {
+  applySecurityHeaders(response);
+  response.statusCode = 200;
+  response.setHeader('Content-Type', 'text/html; charset=utf-8');
+  response.end(value);
+}
+
+function authorized(request: IncomingMessage, expected: string): boolean {
+  const value = request.headers.authorization;
+  if (!value?.startsWith('Bearer ')) return false;
+  const provided = Buffer.from(value.slice(7));
+  const target = Buffer.from(expected);
+  return provided.length === target.length && timingSafeEqual(provided, target);
+}
+
+function scopeFrom(request: IncomingMessage): AuthenticatedScope {
+  const tenantId = request.headers['x-synthetic-tenant-id'];
+  const workspaceId = request.headers['x-synthetic-workspace-id'];
+  if (
+    typeof tenantId !== 'string' ||
+    !/^syn-tenant-[a-z0-9-]+$/.test(tenantId) ||
+    typeof workspaceId !== 'string' ||
+    !/^syn-workspace-[a-z0-9-]+$/.test(workspaceId)
+  ) {
+    throw new HttpError(400, 'Valid synthetic tenant and workspace headers are required.');
+  }
+  return { tenantId, workspaceId };
+}
+
+function validatedScope(scope: AuthenticatedScope): AuthenticatedScope {
+  if (
+    !/^syn-tenant-[a-z0-9-]+$/.test(scope.tenantId) ||
+    !/^syn-workspace-[a-z0-9-]+$/.test(scope.workspaceId)
+  ) {
+    throw new HttpError(403, 'Authenticated tenant/workspace claims are invalid.');
+  }
+  return scope;
+}
+
+async function body<T>(request: IncomingMessage, limit: number): Promise<T> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request) {
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += bytes.length;
+    if (size > limit) throw new HttpError(413, 'Request body exceeds the configured limit.');
+    chunks.push(bytes);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as T;
+  } catch {
+    throw new HttpError(400, 'Request body must be valid JSON.');
+  }
+}
+
+function policy(scope: AuthenticatedScope, options: GeneratorApiOptions): TenantWorkspacePolicy {
+  return {
+    schemaVersion: '1.0',
+    ...scope,
+    enabled: true,
+    dataClassification: 'synthetic',
+    maximumScenariosPerCampaign: options.tenancy.maximumScenariosPerCampaign,
+    maximumConcurrentJobs: options.tenancy.maximumConcurrentJobs,
+    maximumAttempts: options.tenancy.maximumAttempts,
+    allowedOutputFormats: outputFormats,
+    artifactRetentionDays: options.tenancy.artifactRetentionDays,
+    legalHold: false,
+    requireHumanReviewForNewGoldens: true,
+    requireHumanReviewForNewProfiles: true,
+  };
+}
+
+function templateStudioHtml(): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synthetic Template Studio</title><style>body{font:15px system-ui;margin:2rem;max-width:1000px}textarea{width:100%;height:55vh;font:13px monospace}button{padding:.7rem 1rem}pre{white-space:pre-wrap}.warning{color:#9b2533;font-weight:700}</style></head><body><p class="warning">SYNTHETIC - NOT FOR CLINICAL USE</p><h1>Template Studio — validation workspace</h1><p>Paste a complete industry document definition set. This workspace validates drafts only; it cannot publish a catalog release or approve a golden.</p><textarea id="draft">{}</textarea><p><button id="validate">Validate draft</button></p><pre id="result"></pre><script>document.getElementById('validate').addEventListener('click',async()=>{const result=document.getElementById('result');try{const definitionSet=JSON.parse(document.getElementById('draft').value);const response=await fetch('/v1/template-studio/validate',{method:'POST',headers:{'content-type':'application/json','authorization':sessionStorage.getItem('syntheticBearer')||'','x-synthetic-tenant-id':sessionStorage.getItem('syntheticTenant')||'','x-synthetic-workspace-id':sessionStorage.getItem('syntheticWorkspace')||''},body:JSON.stringify({definitionSet})});result.textContent=JSON.stringify(await response.json(),null,2)}catch(error){result.textContent=String(error)}})</script></body></html>`;
+}
+
+function routeId(pathname: string, prefix: string, suffix = ''): string | null {
+  if (!pathname.startsWith(prefix) || (suffix && !pathname.endsWith(suffix))) return null;
+  const end = suffix ? -suffix.length : undefined;
+  const value = pathname.slice(prefix.length, end);
+  return value && !value.includes('/') ? decodeURIComponent(value) : null;
+}
+
+export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
+  const campaignPlanning = new CampaignPlanningService(
+    options.providers.submissions,
+    options.providers.telemetry,
+    options.schemas,
+  );
+  const humanReviews = new HumanReviewService(
+    options.providers.reviews,
+    options.providers.telemetry,
+    options.schemas,
+  );
+  const retention = new RetentionPlanningService(
+    options.providers.retention,
+    options.providers.telemetry,
+    options.schemas,
+  );
+  return createServer(async (request, response) => {
+    try {
+      const url = new URL(request.url ?? '/', 'http://service.local');
+      if (request.method === 'GET' && url.pathname === '/health') {
+        const dependencies = await Promise.all(
+          (options.healthChecks ?? []).map(async (check) => check()),
+        );
+        const healthy = dependencies.every((dependency) => dependency.healthy);
+        json(response, healthy ? 200 : 503, {
+          status: healthy ? 'healthy' : 'unhealthy',
+          service: 'synthetic-emr-generator-api',
+          dataClassification: 'operational-metadata',
+          dependencies,
+        });
+        return;
+      }
+      const externallyAuthenticated = options.authenticate
+        ? await options.authenticate(request)
+        : null;
+      if (options.authenticate && !externallyAuthenticated) {
+        throw new HttpError(401, 'Unauthorized.');
+      }
+      if (!options.authenticate && (!options.token || !authorized(request, options.token))) {
+        throw new HttpError(401, 'Unauthorized.');
+      }
+      const scope = validatedScope(externallyAuthenticated ?? scopeFrom(request));
+
+      if (request.method === 'GET' && url.pathname === '/v1/coverage') {
+        json(response, 200, options.coverage);
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/v1/catalog/document-types') {
+        json(response, 200, options.catalogs?.documentTypes ?? []);
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/v1/catalog/archetypes') {
+        json(response, 200, options.catalogs?.archetypes ?? []);
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/v1/vendor-profiles') {
+        json(response, 200, options.catalogs?.vendorProfiles ?? []);
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/v1/coverage/dashboard') {
+        html(response, coverageDashboardHtml(options.coverage));
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/template-studio') {
+        html(response, templateStudioHtml());
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/v1/template-studio/validate') {
+        const value = await body<{ readonly definitionSet: unknown }>(
+          request,
+          options.bodyLimitBytes,
+        );
+        const validation = options.schemas.validate(
+          SchemaIds.industryDocumentDefinitionSet,
+          value.definitionSet,
+        );
+        json(response, validation.valid ? 200 : 422, validation);
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/v1/scenarios/validate') {
+        const value = await body<ScenarioSpecification>(request, options.bodyLimitBytes);
+        const validation = options.schemas.validate(SchemaIds.scenario, value);
+        json(response, validation.valid ? 200 : 422, validation);
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/v1/campaigns') {
+        const idempotencyKey = request.headers['idempotency-key'];
+        if (typeof idempotencyKey !== 'string') {
+          throw new HttpError(400, 'Idempotency-Key header is required.');
+        }
+        const value = await body<{
+          readonly scenarios: readonly ScenarioSpecification[];
+          readonly createdBy: string;
+        }>(request, options.bodyLimitBytes);
+        const plan = await campaignPlanning.planAndEnqueue({
+          policy: policy(scope, options),
+          scenarios: value.scenarios,
+          createdBy: value.createdBy,
+          createdAt: options.now(),
+          idempotencyKey,
+        });
+        const items = await options.providers.queue.list(scope, plan.campaignId);
+        for (const item of items) {
+          const run = queuedGenerationRunRecord(item);
+          options.schemas.assert(SchemaIds.generationRunRecord, run);
+          if (!(await options.providers.runs.get(scope, run.generationRunRecordId))) {
+            await options.providers.runs.save(run);
+          }
+        }
+        json(response, 202, plan);
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/v1/generation-runs') {
+        const idempotencyKey = request.headers['idempotency-key'];
+        if (typeof idempotencyKey !== 'string') {
+          throw new HttpError(400, 'Idempotency-Key header is required.');
+        }
+        const value = await body<{
+          readonly scenario: ScenarioSpecification;
+          readonly createdBy: string;
+        }>(request, options.bodyLimitBytes);
+        const plan = await campaignPlanning.planAndEnqueue({
+          policy: policy(scope, options),
+          scenarios: [value.scenario],
+          createdBy: value.createdBy,
+          createdAt: options.now(),
+          idempotencyKey,
+        });
+        const item = (await options.providers.queue.list(scope, plan.campaignId))[0];
+        if (!item) throw new Error('Generation work was not created.');
+        const run = queuedGenerationRunRecord(item);
+        options.schemas.assert(SchemaIds.generationRunRecord, run);
+        await options.providers.runs.save(run);
+        json(response, 202, run);
+        return;
+      }
+      const campaignId = routeId(url.pathname, '/v1/campaigns/');
+      if (request.method === 'GET' && campaignId) {
+        const campaign = await options.providers.campaigns.get(scope, campaignId);
+        if (!campaign) throw new HttpError(404, 'Campaign not found.');
+        json(response, 200, campaign);
+        return;
+      }
+      const campaignWorkId = routeId(url.pathname, '/v1/campaigns/', '/work-items');
+      if (request.method === 'GET' && campaignWorkId) {
+        const campaign = await options.providers.campaigns.get(scope, campaignWorkId);
+        if (!campaign) throw new HttpError(404, 'Campaign not found.');
+        json(response, 200, await options.providers.queue.list(scope, campaignWorkId));
+        return;
+      }
+      const campaignRunsId = routeId(url.pathname, '/v1/campaigns/', '/generation-runs');
+      if (request.method === 'GET' && campaignRunsId) {
+        const campaign = await options.providers.campaigns.get(scope, campaignRunsId);
+        if (!campaign) throw new HttpError(404, 'Campaign not found.');
+        json(response, 200, await options.providers.runs.listForCampaign(scope, campaignRunsId));
+        return;
+      }
+      const bundleRunId = routeId(url.pathname, '/v1/generation-runs/', '/bundle');
+      if (request.method === 'GET' && bundleRunId) {
+        const run = await options.providers.runs.get(scope, bundleRunId);
+        if (!run) throw new HttpError(404, 'Generation run not found.');
+        if (run.status !== 'completed') throw new HttpError(409, 'Generation bundle is not ready.');
+        json(response, 200, { runId: run.generationRunRecordId, bundles: run.bundleLocators });
+        return;
+      }
+      const resumeRunId = routeId(url.pathname, '/v1/generation-runs/', '/resume');
+      if (request.method === 'POST' && resumeRunId) {
+        const run = await options.providers.runs.get(scope, resumeRunId);
+        if (!run) throw new HttpError(404, 'Generation run not found.');
+        const resumed = await options.providers.queue.resume(scope, run.workItemId, options.now());
+        const updated = {
+          ...queuedGenerationRunRecord(resumed),
+          generationRunRecordId: generationRunRecordId(resumed.workItemId),
+        };
+        options.schemas.assert(SchemaIds.generationRunRecord, updated);
+        await options.providers.runs.save(updated);
+        json(response, 202, updated);
+        return;
+      }
+      const generationRunId = routeId(url.pathname, '/v1/generation-runs/');
+      if (request.method === 'GET' && generationRunId) {
+        const run = await options.providers.runs.get(scope, generationRunId);
+        if (!run) throw new HttpError(404, 'Generation run not found.');
+        json(response, 200, run);
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/v1/reviews') {
+        const value = await body<{
+          readonly targetType: HumanReviewTargetType;
+          readonly targetId: string;
+          readonly targetContentHash: string;
+          readonly submittedBy: string;
+        }>(request, options.bodyLimitBytes);
+        const record = await humanReviews.submit({
+          scope,
+          ...value,
+          submittedAt: options.now(),
+        });
+        json(response, 201, record);
+        return;
+      }
+      const reviewDecisionId = routeId(url.pathname, '/v1/reviews/', '/decisions');
+      if (request.method === 'POST' && reviewDecisionId) {
+        const value = await body<{
+          readonly role: HumanReviewRole;
+          readonly reviewerId: string;
+          readonly disposition: 'approved' | 'rejected';
+          readonly comment: string;
+        }>(request, options.bodyLimitBytes);
+        const record = await humanReviews.decide({
+          scope,
+          reviewId: reviewDecisionId,
+          ...value,
+          decidedAt: options.now(),
+        });
+        json(response, 200, record);
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/v1/reviews') {
+        json(response, 200, await options.providers.reviews.list(scope));
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/v1/retention/evaluate') {
+        const value = await body<{
+          readonly artifacts: readonly RetentionArtifactDescriptor[];
+          readonly legalHold?: boolean;
+        }>(request, options.bodyLimitBytes);
+        const evaluation = await retention.evaluate({
+          policy: { ...policy(scope, options), legalHold: value.legalHold ?? false },
+          artifacts: value.artifacts,
+          evaluatedAt: options.now(),
+        });
+        json(response, 200, evaluation);
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/v1/retention/evaluations') {
+        json(response, 200, await options.providers.retention.list(scope));
+        return;
+      }
+      throw new HttpError(404, 'Route not found.');
+    } catch (error) {
+      const statusCode =
+        error instanceof HttpError
+          ? error.statusCode
+          : error instanceof Error && error.message.toLowerCase().includes('idempotency conflict')
+            ? 409
+            : error instanceof Error && error.message.includes('was not found')
+              ? 404
+              : 400;
+      json(response, statusCode, {
+        error: error instanceof Error ? error.message : 'Request failed.',
+        dataClassification: 'operational-metadata',
+      });
+    }
+  });
+}

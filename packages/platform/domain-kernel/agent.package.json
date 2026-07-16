@@ -1,0 +1,15 @@
+{
+  "purpose": "Deterministic identifiers, hashing, clocks, and typed clinical quantities.",
+  "boundedContext": "platform-domain-kernel",
+  "ownedAggregates": ["ClinicalQuantity", "ControlledClock", "SyntheticIdentifier"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": ["node:crypto"],
+  "forbiddenDependencies": ["packages/providers", "playwright", "AI SDKs", "database clients"],
+  "configurationSections": [],
+  "schemasOwned": [],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/domain-kernel test"],
+  "knownDecisionsAndLimitations": ["SHA-256 normalized JSON is the semantic hash primitive."]
+}

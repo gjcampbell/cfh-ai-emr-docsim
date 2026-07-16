@@ -1,0 +1,153 @@
+# Implementation status
+
+## Phase 0 — complete
+
+Strict contracts, deterministic ledger/state layers, provider isolation, schema registry, artifact
+envelopes, agent guardrails, recorded/Codex providers, and reproducible run bundles are implemented.
+
+## Phase 1 — complete
+
+The focused heart-failure family produces four PDFs across six matched variants with exact
+`MED-001`, `ORD-001`, and `POC-001` evidence. Structural, semantic, visual, tamper, rollback, and
+reproducibility checks pass offline.
+
+## Phase 2 — automated implementation complete; human gates blocked
+
+- Two home-health archetypes and two hospice archetypes.
+- 16-document home-health and 19-document hospice episode obligations.
+- 21 document types in the combined catalog.
+- Eight controlled QA-rule families.
+- Cross-discipline actor-knowledge asymmetry and a temporal recertification obligation.
+- Six matched variants and correction/addendum paths for every rule family.
+- Campaign validation/generation and deterministic coverage reports.
+- One real longitudinal home-health campaign exercised through 96 validated PDFs.
+
+The guide's Phase 2 clinical-review exit criterion is not self-certifying. Catalog entries and
+coverage reports remain `pending-human-review`, and Phase 2 goldens cannot be promoted until a
+qualified clinical reviewer and visual reviewer approve them.
+
+## Phase 3 — automated implementation complete; independent legal gate blocked
+
+- Isolated, explicit-allowlist public research tasks with redirect, DNS, timeout, size, and media
+  controls.
+- Exact source-byte hashes and immutable metadata-only snapshots; captured source bodies are not
+  retained or redistributed.
+- Strict research source, evidence set, vendor profile, profile lock, applied presentation,
+  evidence index, and conformance schemas.
+- Property-level evidence mapping with a mandatory structured `unknown` alternative.
+- One published generic profile and two official-public-source-backed vendor-inspired candidates:
+  WellSky Home Health and AlayaCare Cloud.
+- Metamorphic profile tests preserve the clinical AST; unknown presentation data uses generic
+  fallbacks.
+- Profile locks, evidence indexes, applied presentations, conformance reports, and separate
+  presentation hashes are included in new generation bundles.
+- The profile-lock hash participates in run-ID derivation.
+
+The two vendor-inspired profiles intentionally remain `candidate-public-evidence` with
+`pending-independent-legal-review`. Generation rejects candidate profiles. They do not claim
+vendor compatibility, pixel accuracy, endorsement, or use of proprietary assets.
+
+## Phase 4 — complete
+
+- A versioned industry taxonomy covers all 17 guide-defined top-level document families.
+- Thirteen complete definitions cover ambulatory primary care, acute inpatient and ED,
+  surgery/procedure, diagnostics/imaging, rehabilitation, and behavioral health.
+- Definitions include exact LOINC 2.82 document codes, FHIR R4 type/category metadata, selected
+  C-CDA R2.1 template mappings, workflow, section/field/cardinality, signature, amendment,
+  dependency, timing, rendering, export-state, and source metadata.
+- Every new type has positive, negative, incomplete, and amended edge fixtures: 52 controlled
+  fixtures in total.
+- Definition validation, six-priority catalog validation, generic PDF rendering, raster visual QA,
+  and a deterministic cross-axis industry coverage matrix pass.
+- All 13 representative PDFs use the existing semantic AST and Playwright provider. The post-acute
+  patient-world contract was not expanded, and the renderer has no per-family branches.
+
+These definitions are controlled synthetic fixtures, not clinically approved forms. Their standalone
+fixture workflow still treats C-CDA and FHIR mappings as metadata until a compatible patient-world
+ledger is supplied.
+
+## Phase 5 — automated standards slice implemented; external authorization/validator gates blocked
+
+- Normal generation emits one strict FHIR R4 document Bundle per `DocumentAst`, with Composition
+  first, contained references, DocumentReference, Provenance, and synthetic security labels.
+- The current ledger projects Patient, Practitioner/PractitionerRole, EpisodeOfCare, Encounter,
+  Condition, Observation, Medication/MedicationStatement, ServiceRequest, CarePlan/Goal, Procedure,
+  Composition, DocumentReference, and Provenance when the corresponding source facts exist.
+- Selected C-CDA R2.1 Care Plan and Progress Note documents are emitted in current post-acute run
+  bundles. Consultation Note and History and Physical mappings are also executable for compatible
+  catalog documents.
+- Strict schemas, FHIR document-rule validation, selected C-CDA header/narrative profile validation,
+  raw XML byte hashes, contained-reference checks, and AST/FHIR/C-CDA round trips pass offline.
+- Run bundles require PDF-visible content and structured surfaces to agree with the same AST, retain
+  structured artifact source IDs, and include three explicit structured-export stage manifests.
+- FHIR R4 and C-CDA R2.1 targets are configuration-locked. Unsupported resource families and C-CDA
+  templates remain explicit coverage gaps.
+- A proprietary-export provider port and versioned authorization contract are implemented. The gate
+  rejects missing, mismatched, future, or expired authority.
+
+The repository validator covers the controlled emitted subsets; it is not external HL7
+certification. Full HL7 FHIR validator and C-CDA Schematron integration remain explicit gaps. The
+guide's first authorized vendor export adapter is blocked because no public/licensed/customer-
+authorized product/version export specification is present; no proprietary fields were invented.
+
+## Phase 6 — complete with an explicit external DICOM-validator gap
+
+- Normal generation rasterizes every retained source PDF to native 96-DPI PNG pages.
+- Deterministic overlay plans add a visible synthetic QA stamp and synthetic handwriting without
+  modifying the native PDF, native raster, AST, ledger, or record variant.
+- Deterministic scanner plans record skew, JPEG quality, scanner bands, edge shadows, and clipping;
+  they emit degraded JPEG pages and image-only PDFs with a validated absent text layer.
+- Each artifact records its immediate source hash, transformation plan, synthetic marker, and the
+  aggregate ledger/variant provenance hashes.
+- Scanner transformations are explicitly classified as `document-intelligence` challenges and
+  have no clinical mutation IDs. Bundle validation has separate image-integrity and failure-domain
+  gates.
+- Every run includes one deterministic, non-diagnostic DICOM Part 10 Secondary Capture calibration
+  object with DICOMweb JSON metadata and synthetic ImagingStudy, DiagnosticReport, and
+  DocumentReference linkage IDs.
+- DICOM uses the Secondary Capture SOP Class and Explicit VR Little Endian transfer syntax. Its
+  MONOCHROME2 pixels are burned in with `SYNTHETIC` and `NOT DIAGNOSTIC`; it is not a diagnostic
+  image or interpretation.
+- CLI validation checks exact hashes and PNG, JPEG, PDF, and DICOM byte signatures. Visual QA of
+  the native, overlay, degraded, image-only PDF, and DICOM pixel surfaces passes.
+
+The repository enforces an internal controlled Secondary Capture profile. An external DICOM
+validator is not integrated, so external conformance remains an explicit per-run gap rather than a
+certification claim.
+
+## Phase 7 — automated productization slice complete; production and human gates remain
+
+- Idempotent single-run and batch campaign planning retain immutable scenario snapshots and tenant
+  output/scale policy.
+- The authenticated API exposes asynchronous run status, completed-bundle locators, whole-run
+  resume, campaign work/run listings, catalogs, coverage/dashboard projections, reviews, retention
+  evaluation history, and validation-only Template Studio workflows.
+- PostgreSQL persistence uses forced tenant/workspace row-level security, transactional campaign +
+  work + outbox submission, exclusive `SKIP LOCKED` leasing, heartbeats, attempt limits, and expired
+  lease recovery.
+- Workers generate only from the stored snapshot, validate locally with the CLI validator, then use
+  atomic filesystem or completion-marker-last MinIO publication. A changed manifest cannot replace
+  the same scoped run.
+- Deterministic run identity hashes exact scenario content and generation-relevant configuration;
+  deployment paths and service topology are excluded, so worker relocation preserves idempotency.
+- Local bearer mode binds to loopback. The hosted profile verifies signed OIDC JWTs through JWKS,
+  issuer, audience, and tenant/workspace claims.
+- OTLP/HTTP traces carry operational metadata only. The Compose profile includes PostgreSQL, MinIO,
+  OpenTelemetry Collector, Jaeger, API, and worker containers with generated file-mounted secrets.
+- Human review requires independent role decisions against an immutable content hash. Retention
+  evaluations persist legal-hold and review-aware decisions but remain dry-run only.
+- Automated recovery tests and a 100-scenario planning smoke budget pass. Live container integration
+  passed PostgreSQL isolation/leasing, MinIO publication/retry, and repeated API-to-worker generation:
+  both independent submissions completed on their first attempt and resolved to the same six
+  byte-identical MinIO bundle locators, with API and worker traces in Jaeger.
+
+This is an operationally tested service slice, not a production security/availability/compliance
+certification. Real TLS ingress, identity-provider administration, secret rotation, tenant-registry
+scope discovery, HA/backup/restore/DR, SLOs, wider load testing, and vulnerability operations remain
+deployment gates. Template Studio cannot publish. Retention cannot delete. Qualified clinical,
+visual, and legal reviewers must still supply the Phase 2/3 approvals.
+
+## External gates still open
+
+The external HL7 and DICOM validator toolchains and an actually authorized vendor adapter remain
+blocked. These gaps are independent of the implemented Phase 7 service mechanics.

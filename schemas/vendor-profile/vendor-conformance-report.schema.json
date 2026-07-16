@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/vendor-conformance-report-1.0.json",
+  "title": "VendorConformanceReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "profileId",
+    "profileVersion",
+    "profileLockId",
+    "evidenceCoverageValid",
+    "propertyEvidenceValid",
+    "legalFidelityValid",
+    "layoutTokensConstrained",
+    "clinicalSemanticsPreserved",
+    "unknownPropertiesUseGenericFallback",
+    "errors"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "profileId": {
+      "enum": [
+        "generic-post-acute-v1",
+        "alayacare-inspired-public-v1",
+        "wellsky-inspired-public-v1"
+      ]
+    },
+    "profileVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "profileLockId": { "type": "string", "pattern": "^profile-lock-" },
+    "evidenceCoverageValid": { "type": "boolean" },
+    "propertyEvidenceValid": { "type": "boolean" },
+    "legalFidelityValid": { "type": "boolean" },
+    "layoutTokensConstrained": { "type": "boolean" },
+    "clinicalSemanticsPreserved": { "type": "boolean" },
+    "unknownPropertiesUseGenericFallback": { "type": "boolean" },
+    "errors": { "type": "array", "items": { "type": "string" } }
+  }
+}

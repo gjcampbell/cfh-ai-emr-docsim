@@ -1,0 +1,21 @@
+{
+  "purpose": "Compose renderer-independent four-document ASTs from actual record state and constrained narrative contracts.",
+  "boundedContext": "document-composition",
+  "ownedAggregates": ["DocumentAst", "NarrativeContract", "EvidenceAnchor"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["DocumentComposed", "NarrativeRealized"],
+  "eventsConsumed": ["RecordMutated", "CorrectionApplied"],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/provider-contracts"
+  ],
+  "forbiddenDependencies": ["packages/providers", "playwright", "child_process"],
+  "configurationSections": [],
+  "schemasOwned": ["schemas/document-ast/document-ast.schema.json"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/document-composition test"],
+  "knownDecisionsAndLimitations": [
+    "Initial catalog includes RN visit note, medication profile, active orders, and plan of care."
+  ]
+}

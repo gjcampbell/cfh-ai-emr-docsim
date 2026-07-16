@@ -1,0 +1,152 @@
+import { readFile, readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+import type {
+  DocumentAst,
+  ProfileEvidenceSet,
+  ResearchArtifactEnvelope,
+  ResearchSource,
+  VendorProfile,
+  VendorProfileLock,
+} from '@synthetic-emr/contracts';
+import { SchemaRegistry } from '@synthetic-emr/schema-registry';
+
+import { VendorProfileService } from './index.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+
+async function json<T>(relativePath: string): Promise<T> {
+  return JSON.parse(await readFile(path.join(root, relativePath), 'utf8')) as T;
+}
+
+async function fixture(profileName: string, sourcePaths: readonly string[]) {
+  const profile = await json<VendorProfile>(`catalogs/vendor-profiles/${profileName}.json`);
+  const evidence = await json<ResearchArtifactEnvelope<ProfileEvidenceSet>>(
+    `vendor-evidence/evidence-sets/${profileName}.json`,
+  );
+  const sources = await Promise.all(
+    sourcePaths.map(
+      async (sourcePath) => (await json<ResearchArtifactEnvelope<ResearchSource>>(sourcePath)).data,
+    ),
+  );
+  const lockDirectory = path.join(root, 'vendor-evidence', 'profile-locks', profileName);
+  const [lockFile] = await readdir(lockDirectory);
+  if (!lockFile) throw new Error(`Missing lock for ${profileName}.`);
+  const lock = await json<ResearchArtifactEnvelope<VendorProfileLock>>(
+    `vendor-evidence/profile-locks/${profileName}/${lockFile}`,
+  );
+  return { profile, evidence: evidence.data, sources, lock: lock.data };
+}
+
+const document: DocumentAst = {
+  schemaVersion: '1.0',
+  documentId: 'syn-document-example',
+  documentType: 'rn-visit-note',
+  title: 'RN Visit Note',
+  status: 'final',
+  patientId: 'syn-patient-example',
+  episodeId: 'syn-episode-example',
+  encounterId: 'syn-encounter-example',
+  authorId: 'syn-actor-example',
+  authoredAt: '2026-07-16T10:00:00.000Z',
+  signedAt: '2026-07-16T10:00:00.000Z',
+  synthetic: true,
+  watermark: 'SYNTHETIC - NOT FOR CLINICAL USE',
+  sourceFactIds: ['syn-fact-example'],
+  sections: [
+    {
+      sectionId: 'assessment-and-interventions',
+      heading: 'Assessment and Interventions',
+      blocks: [
+        {
+          type: 'narrative',
+          text: 'Controlled synthetic narrative.',
+          evidenceAnchorId: 'anchor-example',
+          sourceFactIds: ['syn-fact-example'],
+        },
+      ],
+    },
+  ],
+  addenda: [],
+};
+
+describe('evidence-gated vendor profiles', () => {
+  it('revalidates all committed profiles and reproduces their lock IDs', async () => {
+    const schemas = await SchemaRegistry.load(root);
+    const service = new VendorProfileService(schemas);
+    const fixtures = await Promise.all([
+      fixture('generic-post-acute-v1', [
+        'vendor-evidence/sources/source-agent-implementation-guide-2026-07-16/snapshot-6fcc8c8d3cec5842.json',
+      ]),
+      fixture('wellsky-inspired-public-v1', [
+        'vendor-evidence/sources/source-wellsky-focus-of-care-training-2026-07-16/snapshot-db6aa2a664f90b58.json',
+        'vendor-evidence/sources/source-wellsky-home-health-training-2026-07-16/snapshot-8ad88bec82097af0.json',
+      ]),
+      fixture('alayacare-inspired-public-v1', [
+        'vendor-evidence/sources/source-alayacare-platform-functionality-2026-07-16/snapshot-ae3b75ef2b018b48.json',
+      ]),
+    ]);
+    for (const item of fixtures) {
+      expect(() => service.validate(item.profile, item.evidence, item.sources)).not.toThrow();
+      expect(
+        service.lock(item.profile, item.evidence, item.sources, item.lock.lockedAt).lockId,
+      ).toBe(item.lock.lockId);
+    }
+  });
+
+  it('applies evidenced order and generic fallbacks without mutating clinical AST', async () => {
+    const schemas = await SchemaRegistry.load(root);
+    const service = new VendorProfileService(schemas);
+    const wellsky = await fixture('wellsky-inspired-public-v1', [
+      'vendor-evidence/sources/source-wellsky-focus-of-care-training-2026-07-16/snapshot-db6aa2a664f90b58.json',
+      'vendor-evidence/sources/source-wellsky-home-health-training-2026-07-16/snapshot-8ad88bec82097af0.json',
+    ]);
+    const before = JSON.stringify(document);
+    const presentation = service.presentationFor(
+      wellsky.profile,
+      wellsky.evidence,
+      wellsky.sources,
+      wellsky.lock,
+      document,
+    );
+    expect(presentation.sectionOrder).toEqual([
+      'Since Last In-Home Visit',
+      'Current Status',
+      'Skilled Need/Focus of Care',
+      "Response to Today's Visit",
+      'Plan for Next Visit',
+    ]);
+    expect(presentation.accentColor).toBe('#1e5b74');
+    expect(presentation.unresolvedPropertyPaths).toContain('/presentation/accentColor');
+    expect(JSON.stringify(document)).toBe(before);
+    expect(
+      service.conformance(
+        wellsky.profile,
+        wellsky.evidence,
+        wellsky.sources,
+        wellsky.lock,
+        document,
+        presentation,
+      ),
+    ).toMatchObject({ clinicalSemanticsPreserved: true, errors: [] });
+  });
+
+  it('rejects compatibility claims without approved review and publication', async () => {
+    const schemas = await SchemaRegistry.load(root);
+    const service = new VendorProfileService(schemas);
+    const wellsky = await fixture('wellsky-inspired-public-v1', [
+      'vendor-evidence/sources/source-wellsky-focus-of-care-training-2026-07-16/snapshot-db6aa2a664f90b58.json',
+      'vendor-evidence/sources/source-wellsky-home-health-training-2026-07-16/snapshot-8ad88bec82097af0.json',
+    ]);
+    expect(() =>
+      service.validate(
+        { ...wellsky.profile, fidelityLevel: 'vendor-compatible' },
+        wellsky.evidence,
+        wellsky.sources,
+      ),
+    ).toThrow(/approved legal review/);
+  });
+});

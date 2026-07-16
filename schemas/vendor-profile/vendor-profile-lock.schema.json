@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/vendor-profile-lock-1.0.json",
+  "title": "VendorProfileLock",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "lockId",
+    "profileId",
+    "profileVersion",
+    "profileContentHash",
+    "evidenceSetId",
+    "evidenceSetContentHash",
+    "sourceSnapshots",
+    "fidelityLevel",
+    "legalReviewStatus",
+    "publicationStatus",
+    "lockedAt"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "lockId": { "type": "string", "pattern": "^profile-lock-" },
+    "profileId": {
+      "enum": [
+        "generic-post-acute-v1",
+        "alayacare-inspired-public-v1",
+        "wellsky-inspired-public-v1"
+      ]
+    },
+    "profileVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "profileContentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "evidenceSetId": { "type": "string", "pattern": "^evidence-set-" },
+    "evidenceSetContentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "sourceSnapshots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sourceId", "snapshotId", "contentHash"],
+        "properties": {
+          "sourceId": { "type": "string", "pattern": "^source-" },
+          "snapshotId": { "type": "string", "pattern": "^snapshot-" },
+          "contentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "fidelityLevel": {
+      "enum": ["generic-industry", "vendor-inspired", "vendor-compatible", "pixel-accurate"]
+    },
+    "legalReviewStatus": {
+      "enum": ["not-required-generic", "pending-independent-legal-review", "approved"]
+    },
+    "publicationStatus": {
+      "enum": ["published-generic", "candidate-public-evidence", "published"]
+    },
+    "lockedAt": { "type": "string", "format": "date-time" }
+  }
+}

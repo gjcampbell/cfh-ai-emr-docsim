@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/structured-export-validation-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "targetFhirRelease",
+    "targetCcdaRelease",
+    "fhirSchemaValid",
+    "fhirDocumentRulesValid",
+    "ccdaTemplateValid",
+    "roundTripValid",
+    "crossSurfaceValid",
+    "provenanceValid",
+    "proprietaryExportAuthorizationGated",
+    "plannedRecordSurfaceDiscrepancies",
+    "documents",
+    "errors"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "targetFhirRelease": { "const": "R4" },
+    "targetCcdaRelease": { "const": "C-CDA R2.1" },
+    "fhirSchemaValid": { "type": "boolean" },
+    "fhirDocumentRulesValid": { "type": "boolean" },
+    "ccdaTemplateValid": { "type": "boolean" },
+    "roundTripValid": { "type": "boolean" },
+    "crossSurfaceValid": { "type": "boolean" },
+    "provenanceValid": { "type": "boolean" },
+    "proprietaryExportAuthorizationGated": { "type": "boolean" },
+    "plannedRecordSurfaceDiscrepancies": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "documents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "documentId",
+          "documentType",
+          "fhirSchemaValid",
+          "fhirDocumentRulesValid",
+          "fhirRoundTripValid",
+          "ccdaEmitted",
+          "ccdaTemplateValid",
+          "ccdaRoundTripValid",
+          "crossSurfaceValid",
+          "errors"
+        ],
+        "properties": {
+          "documentId": { "type": "string", "pattern": "^syn-document-" },
+          "documentType": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "fhirSchemaValid": { "type": "boolean" },
+          "fhirDocumentRulesValid": { "type": "boolean" },
+          "fhirRoundTripValid": { "type": "boolean" },
+          "ccdaEmitted": { "type": "boolean" },
+          "ccdaTemplateValid": { "type": ["boolean", "null"] },
+          "ccdaRoundTripValid": { "type": ["boolean", "null"] },
+          "crossSurfaceValid": { "type": "boolean" },
+          "errors": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "errors": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+  }
+}

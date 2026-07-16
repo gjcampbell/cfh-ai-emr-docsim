@@ -1,0 +1,537 @@
+import type {
+  CampaignPlan,
+  GenerationRunRecord,
+  HumanReviewRecord,
+  HumanReviewRole,
+  HumanReviewTargetType,
+  RetentionArtifactDescriptor,
+  RetentionEvaluation,
+  RunBundleLocator,
+  ScenarioSpecification,
+  ServiceTelemetryEvent,
+  ServiceWorkItem,
+  TenantWorkspacePolicy,
+} from '@synthetic-emr/contracts';
+import { sha256, syntheticId } from '@synthetic-emr/domain-kernel';
+import type {
+  CampaignSubmissionProvider,
+  HumanReviewRepository,
+  RunRepository,
+  RetentionEvaluationRepository,
+  TelemetryProvider,
+  TenantWorkspaceScope,
+  WorkQueue,
+} from '@synthetic-emr/provider-contracts';
+import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
+
+function telemetryEvent(
+  operation: ServiceTelemetryEvent['operation'],
+  scope: TenantWorkspaceScope,
+  occurredAt: string,
+  correlationId: string,
+  attributes: ServiceTelemetryEvent['attributes'],
+): ServiceTelemetryEvent {
+  return {
+    eventId: syntheticId('telemetry-event', { operation, scope, occurredAt, correlationId }),
+    ...scope,
+    operation,
+    occurredAt,
+    correlationId,
+    attributes,
+    dataClassification: 'operational-metadata',
+  };
+}
+
+export class CampaignPlanningService {
+  public constructor(
+    private readonly submissions: CampaignSubmissionProvider,
+    private readonly telemetry: TelemetryProvider,
+    private readonly schemas: SchemaRegistry,
+  ) {}
+
+  async planAndEnqueue(request: {
+    readonly policy: TenantWorkspacePolicy;
+    readonly scenarios: readonly ScenarioSpecification[];
+    readonly createdAt: string;
+    readonly createdBy: string;
+    readonly idempotencyKey: string;
+  }): Promise<CampaignPlan> {
+    this.schemas.assert(SchemaIds.tenantWorkspacePolicy, request.policy);
+    if (!request.scenarios.length) throw new Error('A campaign requires at least one scenario.');
+    if (request.scenarios.length > request.policy.maximumScenariosPerCampaign) {
+      throw new Error('Campaign exceeds the tenant workspace scenario limit.');
+    }
+    const scenarioIds = request.scenarios.map((scenario) => scenario.scenarioId);
+    if (new Set(scenarioIds).size !== scenarioIds.length) {
+      throw new Error('Campaign scenario IDs must be unique.');
+    }
+    for (const scenario of request.scenarios) {
+      this.schemas.assert(SchemaIds.scenario, scenario);
+      if (scenario.dataClassification !== 'synthetic') {
+        throw new Error(`Campaign scenario ${scenario.scenarioId} is not synthetic.`);
+      }
+      const forbiddenFormats = scenario.outputs.formats.filter(
+        (format) => !request.policy.allowedOutputFormats.includes(format),
+      );
+      if (forbiddenFormats.length) {
+        throw new Error(
+          `Scenario ${scenario.scenarioId} requests disallowed formats: ${forbiddenFormats.join(', ')}.`,
+        );
+      }
+    }
+    if (!/^[A-Za-z0-9._:-]{8,128}$/.test(request.idempotencyKey)) {
+      throw new Error('Campaign Idempotency-Key format is invalid.');
+    }
+    const identity = {
+      tenantId: request.policy.tenantId,
+      workspaceId: request.policy.workspaceId,
+      idempotencyKey: request.idempotencyKey,
+    };
+    const campaignId = syntheticId('campaign', identity);
+    const requestContentHash = sha256({
+      tenantId: request.policy.tenantId,
+      workspaceId: request.policy.workspaceId,
+      createdBy: request.createdBy,
+      scenarios: request.scenarios,
+    });
+    const scenarioItems = request.scenarios.map((scenario, index) => {
+      const scenarioContentHash = sha256(scenario);
+      return {
+        workItemId: syntheticId('work-item', { campaignId, scenarioContentHash }),
+        scenarioId: scenario.scenarioId,
+        scenarioContentHash,
+        scenario,
+        variants: [...scenario.variants],
+        outputFormats: [...scenario.outputs.formats],
+        priority: request.scenarios.length - index,
+        idempotencyKey: sha256({
+          tenantId: request.policy.tenantId,
+          workspaceId: request.policy.workspaceId,
+          campaignId,
+          scenarioContentHash,
+        }),
+      };
+    });
+    const planWithoutHash = {
+      schemaVersion: '1.0' as const,
+      campaignId,
+      tenantId: request.policy.tenantId,
+      workspaceId: request.policy.workspaceId,
+      createdAt: request.createdAt,
+      createdBy: request.createdBy,
+      requestIdempotencyKey: request.idempotencyKey,
+      status: 'planned' as const,
+      dataClassification: 'synthetic' as const,
+      maximumConcurrency: Math.min(request.policy.maximumConcurrentJobs, scenarioItems.length),
+      scenarios: scenarioItems,
+      requestContentHash,
+    };
+    const plan: CampaignPlan = {
+      ...planWithoutHash,
+      planContentHash: sha256(planWithoutHash),
+    };
+    this.schemas.assert(SchemaIds.campaignPlan, plan);
+    const workItems: ServiceWorkItem[] = plan.scenarios.map((item) => ({
+      schemaVersion: '1.0',
+      workItemId: item.workItemId,
+      campaignId: plan.campaignId,
+      tenantId: plan.tenantId,
+      workspaceId: plan.workspaceId,
+      scenarioId: item.scenarioId,
+      scenarioContentHash: item.scenarioContentHash,
+      scenario: item.scenario,
+      idempotencyKey: item.idempotencyKey,
+      priority: item.priority,
+      status: 'queued',
+      attempt: 0,
+      maximumAttempts: request.policy.maximumAttempts,
+      availableAt: request.createdAt,
+      lease: null,
+      resultRunIds: [],
+      lastError: null,
+      createdAt: request.createdAt,
+      updatedAt: request.createdAt,
+    }));
+    for (const workItem of workItems) this.schemas.assert(SchemaIds.serviceWorkItem, workItem);
+    await this.submissions.submit(plan, workItems);
+    await this.telemetry.record(
+      telemetryEvent('campaign-planned', plan, request.createdAt, plan.campaignId, {
+        campaignId: plan.campaignId,
+        scenarioCount: plan.scenarios.length,
+      }),
+    );
+    return plan;
+  }
+}
+
+function rolesFor(targetType: HumanReviewTargetType): readonly HumanReviewRole[] {
+  return targetType === 'vendor-profile' ? ['legal'] : ['clinical', 'visual'];
+}
+
+export class HumanReviewService {
+  public constructor(
+    private readonly reviews: HumanReviewRepository,
+    private readonly telemetry: TelemetryProvider,
+    private readonly schemas: SchemaRegistry,
+  ) {}
+
+  async submit(request: {
+    readonly scope: TenantWorkspaceScope;
+    readonly targetType: HumanReviewTargetType;
+    readonly targetId: string;
+    readonly targetContentHash: string;
+    readonly submittedBy: string;
+    readonly submittedAt: string;
+  }): Promise<HumanReviewRecord> {
+    const record: HumanReviewRecord = {
+      schemaVersion: '1.0',
+      reviewId: syntheticId('review', {
+        ...request.scope,
+        targetType: request.targetType,
+        targetId: request.targetId,
+        targetContentHash: request.targetContentHash,
+      }),
+      ...request.scope,
+      targetType: request.targetType,
+      targetId: request.targetId,
+      targetContentHash: request.targetContentHash,
+      submittedBy: request.submittedBy,
+      submittedAt: request.submittedAt,
+      requiredRoles: rolesFor(request.targetType),
+      decisions: [],
+      status: 'pending',
+      synthetic: true,
+    };
+    this.schemas.assert(SchemaIds.humanReviewRecord, record);
+    await this.reviews.save(record);
+    await this.telemetry.record(
+      telemetryEvent('review-submitted', request.scope, request.submittedAt, record.reviewId, {
+        reviewId: record.reviewId,
+        targetType: record.targetType,
+      }),
+    );
+    return record;
+  }
+
+  async decide(request: {
+    readonly scope: TenantWorkspaceScope;
+    readonly reviewId: string;
+    readonly role: HumanReviewRole;
+    readonly reviewerId: string;
+    readonly disposition: 'approved' | 'rejected';
+    readonly comment: string;
+    readonly decidedAt: string;
+  }): Promise<HumanReviewRecord> {
+    const existing = await this.reviews.get(request.scope, request.reviewId);
+    if (!existing) throw new Error(`Review ${request.reviewId} was not found in this workspace.`);
+    if (existing.status !== 'pending') throw new Error('A completed review cannot be changed.');
+    if (!existing.requiredRoles.includes(request.role)) {
+      throw new Error(`Review role ${request.role} is not required for this target.`);
+    }
+    if (existing.decisions.some((decision) => decision.role === request.role)) {
+      throw new Error(`Review role ${request.role} already has a decision.`);
+    }
+    if (request.reviewerId.replace('syn-reviewer-', 'syn-user-') === existing.submittedBy) {
+      throw new Error('A submitter cannot approve their own review target.');
+    }
+    const decisions = [
+      ...existing.decisions,
+      {
+        decisionId: syntheticId('review-decision', {
+          reviewId: existing.reviewId,
+          role: request.role,
+          reviewerId: request.reviewerId,
+          decidedAt: request.decidedAt,
+        }),
+        role: request.role,
+        reviewerId: request.reviewerId,
+        disposition: request.disposition,
+        comment: request.comment,
+        decidedAt: request.decidedAt,
+      },
+    ];
+    const status = decisions.some((decision) => decision.disposition === 'rejected')
+      ? 'rejected'
+      : existing.requiredRoles.every((role) =>
+            decisions.some(
+              (decision) => decision.role === role && decision.disposition === 'approved',
+            ),
+          )
+        ? 'approved'
+        : 'pending';
+    const updated: HumanReviewRecord = { ...existing, decisions, status };
+    this.schemas.assert(SchemaIds.humanReviewRecord, updated);
+    await this.reviews.save(updated);
+    await this.telemetry.record(
+      telemetryEvent('review-decided', request.scope, request.decidedAt, existing.reviewId, {
+        disposition: request.disposition,
+        reviewId: existing.reviewId,
+        role: request.role,
+        status,
+      }),
+    );
+    return updated;
+  }
+}
+
+export class RetentionPlanningService {
+  public constructor(
+    private readonly evaluations: RetentionEvaluationRepository,
+    private readonly telemetry: TelemetryProvider,
+    private readonly schemas: SchemaRegistry,
+  ) {}
+
+  async evaluate(request: {
+    readonly policy: TenantWorkspacePolicy;
+    readonly artifacts: readonly RetentionArtifactDescriptor[];
+    readonly evaluatedAt: string;
+  }): Promise<RetentionEvaluation> {
+    this.schemas.assert(SchemaIds.tenantWorkspacePolicy, request.policy);
+    const threshold =
+      Date.parse(request.evaluatedAt) - request.policy.artifactRetentionDays * 24 * 60 * 60 * 1000;
+    const decisions = request.artifacts.map((artifact) => {
+      const legalHold = request.policy.legalHold || artifact.legalHold;
+      const pendingReview = !['approved', 'not-required'].includes(artifact.humanReviewStatus);
+      const expired = Date.parse(artifact.createdAt) < threshold;
+      if (legalHold)
+        return {
+          artifactId: artifact.artifactId,
+          action: 'retain' as const,
+          reason: 'legal-hold' as const,
+        };
+      if (pendingReview)
+        return {
+          artifactId: artifact.artifactId,
+          action: 'retain' as const,
+          reason: 'pending-human-review' as const,
+        };
+      if (!expired)
+        return {
+          artifactId: artifact.artifactId,
+          action: 'retain' as const,
+          reason: 'retention-period-active' as const,
+        };
+      return {
+        artifactId: artifact.artifactId,
+        action: 'delete-eligible' as const,
+        reason: 'approved-retention-expired' as const,
+      };
+    });
+    const evaluation: RetentionEvaluation = {
+      schemaVersion: '1.0',
+      evaluationId: syntheticId('retention-evaluation', {
+        tenantId: request.policy.tenantId,
+        workspaceId: request.policy.workspaceId,
+        evaluatedAt: request.evaluatedAt,
+        artifacts: request.artifacts.map((artifact) => artifact.artifactId),
+      }),
+      tenantId: request.policy.tenantId,
+      workspaceId: request.policy.workspaceId,
+      evaluatedAt: request.evaluatedAt,
+      policyRetentionDays: request.policy.artifactRetentionDays,
+      dryRun: true,
+      decisions,
+    };
+    this.schemas.assert(SchemaIds.retentionEvaluation, evaluation);
+    await this.evaluations.save(evaluation);
+    await this.telemetry.record(
+      telemetryEvent(
+        'retention-evaluated',
+        request.policy,
+        request.evaluatedAt,
+        evaluation.evaluationId,
+        {
+          artifactCount: decisions.length,
+          deleteEligibleCount: decisions.filter((decision) => decision.action === 'delete-eligible')
+            .length,
+          dryRun: true,
+        },
+      ),
+    );
+    return evaluation;
+  }
+}
+
+export interface ClaimedGenerationWork {
+  readonly item: ServiceWorkItem;
+  readonly run: GenerationRunRecord;
+}
+
+export function generationRunRecordId(workItemId: string): string {
+  return syntheticId('generation-run-record', { workItemId });
+}
+
+export function queuedGenerationRunRecord(item: ServiceWorkItem): GenerationRunRecord {
+  return {
+    schemaVersion: '1.0',
+    generationRunRecordId: generationRunRecordId(item.workItemId),
+    campaignId: item.campaignId,
+    workItemId: item.workItemId,
+    tenantId: item.tenantId,
+    workspaceId: item.workspaceId,
+    scenarioId: item.scenarioId,
+    scenarioContentHash: item.scenarioContentHash,
+    status: 'queued',
+    requestedAt: item.createdAt,
+    startedAt: null,
+    completedAt: null,
+    attempt: item.attempt,
+    bundleLocators: [],
+    lastError: item.lastError,
+  };
+}
+
+export class GenerationWorkCoordinator {
+  public constructor(
+    private readonly queue: WorkQueue,
+    private readonly runs: RunRepository,
+    private readonly telemetry: TelemetryProvider,
+    private readonly schemas: SchemaRegistry,
+  ) {}
+
+  async claim(request: {
+    readonly scope: TenantWorkspaceScope;
+    readonly workerId: string;
+    readonly now: string;
+    readonly leaseSeconds: number;
+  }): Promise<ClaimedGenerationWork | null> {
+    const recovered = await this.queue.recoverExpired(request.scope, request.now);
+    if (recovered > 0) {
+      await this.telemetry.record(
+        telemetryEvent('work-recovered', request.scope, request.now, request.workerId, {
+          recoveredCount: recovered,
+          workerId: request.workerId,
+        }),
+      );
+    }
+    const item = await this.queue.claim(
+      request.scope,
+      request.workerId,
+      request.now,
+      request.leaseSeconds,
+    );
+    if (!item) return null;
+    this.schemas.assert(SchemaIds.serviceWorkItem, item);
+    const run: GenerationRunRecord = {
+      schemaVersion: '1.0',
+      generationRunRecordId: generationRunRecordId(item.workItemId),
+      campaignId: item.campaignId,
+      workItemId: item.workItemId,
+      tenantId: item.tenantId,
+      workspaceId: item.workspaceId,
+      scenarioId: item.scenarioId,
+      scenarioContentHash: item.scenarioContentHash,
+      status: 'running',
+      requestedAt: item.createdAt,
+      startedAt: request.now,
+      completedAt: null,
+      attempt: item.attempt,
+      bundleLocators: [],
+      lastError: null,
+    };
+    this.schemas.assert(SchemaIds.generationRunRecord, run);
+    await this.runs.save(run);
+    await this.telemetry.record(
+      telemetryEvent('work-leased', request.scope, request.now, run.generationRunRecordId, {
+        attempt: item.attempt,
+        campaignId: item.campaignId,
+        workItemId: item.workItemId,
+        workerId: request.workerId,
+      }),
+    );
+    return { item, run };
+  }
+
+  async complete(request: {
+    readonly claimed: ClaimedGenerationWork;
+    readonly workerId: string;
+    readonly now: string;
+    readonly bundleLocators: readonly RunBundleLocator[];
+  }): Promise<GenerationRunRecord> {
+    const scope = request.claimed.item;
+    const completedItem = await this.queue.complete(
+      scope,
+      request.claimed.item.workItemId,
+      request.workerId,
+      request.now,
+      request.bundleLocators.map((locator) => locator.runId),
+    );
+    this.schemas.assert(SchemaIds.serviceWorkItem, completedItem);
+    const run: GenerationRunRecord = {
+      ...request.claimed.run,
+      status: 'completed',
+      completedAt: request.now,
+      bundleLocators: request.bundleLocators,
+    };
+    this.schemas.assert(SchemaIds.generationRunRecord, run);
+    await this.runs.save(run);
+    await this.telemetry.record(
+      telemetryEvent('work-completed', scope, request.now, run.generationRunRecordId, {
+        runCount: request.bundleLocators.length,
+        workItemId: completedItem.workItemId,
+      }),
+    );
+    return run;
+  }
+
+  async fail(request: {
+    readonly claimed: ClaimedGenerationWork;
+    readonly workerId: string;
+    readonly now: string;
+    readonly error: NonNullable<ServiceWorkItem['lastError']>;
+  }): Promise<GenerationRunRecord> {
+    const scope = request.claimed.item;
+    const failedItem = await this.queue.fail(
+      scope,
+      request.claimed.item.workItemId,
+      request.workerId,
+      request.now,
+      request.error,
+    );
+    this.schemas.assert(SchemaIds.serviceWorkItem, failedItem);
+    const run: GenerationRunRecord = {
+      ...request.claimed.run,
+      status: 'failed',
+      completedAt: request.now,
+      lastError: request.error,
+    };
+    this.schemas.assert(SchemaIds.generationRunRecord, run);
+    await this.runs.save(run);
+    await this.telemetry.record(
+      telemetryEvent('work-failed', scope, request.now, run.generationRunRecordId, {
+        retryable: request.error.retryable,
+        workItemId: failedItem.workItemId,
+      }),
+    );
+    return run;
+  }
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+export function coverageDashboardHtml(report: {
+  readonly scenarioCount: number;
+  readonly axes: {
+    readonly programs: readonly string[];
+    readonly documentTypes: readonly string[];
+    readonly ruleIds: readonly string[];
+    readonly outputFormats: readonly string[];
+  };
+  readonly gaps: readonly string[];
+}): string {
+  const cards = [
+    ['Scenarios', report.scenarioCount],
+    ['Programs', report.axes.programs.length],
+    ['Document types', report.axes.documentTypes.length],
+    ['QA rule families', report.axes.ruleIds.length],
+    ['Output formats', report.axes.outputFormats.length],
+    ['Explicit gates/gaps', report.gaps.length],
+  ];
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synthetic EMR coverage</title><style>body{font:16px system-ui;margin:0;background:#f3f6f8;color:#142331}header{background:#174f68;color:white;padding:24px}main{max-width:1100px;margin:auto;padding:24px}.watermark{color:#9b2533;font-weight:700}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}.card{background:white;border:1px solid #ccd9df;border-radius:8px;padding:18px}.value{font-size:30px;font-weight:700;color:#174f68}li{margin:8px 0}</style></head><body><header><div class="watermark">SYNTHETIC - NOT FOR CLINICAL USE</div><h1>Coverage dashboard</h1></header><main><div class="cards">${cards.map(([label, value]) => `<section class="card"><div class="value">${value}</div><div>${escapeHtml(String(label))}</div></section>`).join('')}</div><h2>Explicit gates and gaps</h2><ul>${report.gaps.map((gap) => `<li>${escapeHtml(gap)}</li>`).join('')}</ul></main></body></html>`;
+}

@@ -1,0 +1,18 @@
+{
+  "purpose": "Publish completed, validated synthetic run bundles to tenant-scoped MinIO object prefixes with a completion marker written last.",
+  "boundedContext": "service-artifact-infrastructure",
+  "ownedAggregates": ["PublishedRunBundle"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": ["GenerationRunCompleted"],
+  "allowedDependencies": ["@synthetic-emr/contracts", "@synthetic-emr/provider-contracts", "minio"],
+  "forbiddenDependencies": ["clinical mutation logic", "rendering libraries", "database clients"],
+  "configurationSections": ["Service.BundlePublication"],
+  "schemasOwned": [],
+  "providersImplemented": ["RunBundlePublisher"],
+  "testCommands": ["pnpm --filter @synthetic-emr/run-bundle-publisher-minio test"],
+  "knownDecisionsAndLimitations": [
+    "Object names are scoped by tenant, workspace, and run identifier; application authorization remains responsible for access to generated locators.",
+    "COMPLETED.json is uploaded only after every bundle object succeeds, so incomplete prefixes are not treated as published runs."
+  ]
+}

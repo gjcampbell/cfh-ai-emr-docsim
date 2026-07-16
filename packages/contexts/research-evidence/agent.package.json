@@ -1,0 +1,21 @@
+{
+  "purpose": "Validate isolated vendor research tasks, immutable source snapshots, and property-level evidence sets.",
+  "boundedContext": "research-evidence",
+  "ownedAggregates": ["ResearchTask", "ResearchSource", "ProfileEvidenceSet"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["ResearchSourceCaptured", "ProfileEvidenceSetValidated"],
+  "eventsConsumed": [],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/schema-registry"
+  ],
+  "forbiddenDependencies": ["patient-generation data", "packages/providers", "network access"],
+  "configurationSections": ["Research"],
+  "schemasOwned": ["schemas/research"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/research-evidence test"],
+  "knownDecisionsAndLimitations": [
+    "Public source bytes are hashed but not redistributed; evidence sets retain locators and paraphrases only."
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "purpose": "Project the controlled ledger into FHIR R4, selected C-CDA, and authorization-gated proprietary structured exports.",
+  "boundedContext": "structured-export",
+  "ownedAggregates": [
+    "StructuredExportSet",
+    "FhirR4DocumentBundle",
+    "CcdaDocumentExport",
+    "RoundTripValidationReport"
+  ],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["StructuredExportProjected"],
+  "eventsConsumed": ["DocumentComposed"],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/schema-registry"
+  ],
+  "forbiddenDependencies": [
+    "packages/providers",
+    "patient-world mutation",
+    "network access",
+    "unauthorized proprietary schemas"
+  ],
+  "configurationSections": ["StructuredExport"],
+  "schemasOwned": ["schemas/interoperability"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/structured-export test"],
+  "knownDecisionsAndLimitations": [
+    "FHIR R4 and C-CDA are projections; neither standard is used as the internal domain model.",
+    "C-CDA validation is a deterministic repository profile over selected document headers and narrative sections, not external certification against the full HL7 Schematron distribution.",
+    "Proprietary output is blocked until an allowed versioned authorization source is supplied."
+  ]
+}

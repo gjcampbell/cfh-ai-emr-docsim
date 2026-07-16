@@ -1,0 +1,31 @@
+{
+  "name": "@synthetic-emr/generator-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "start": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@synthetic-emr/configuration": "workspace:*",
+    "@synthetic-emr/contracts": "workspace:*",
+    "@synthetic-emr/evaluation": "workspace:*",
+    "@synthetic-emr/observability-opentelemetry": "workspace:*",
+    "@synthetic-emr/persistence-postgres": "workspace:*",
+    "@synthetic-emr/productization": "workspace:*",
+    "@synthetic-emr/provider-contracts": "workspace:*",
+    "@synthetic-emr/schema-registry": "workspace:*",
+    "@synthetic-emr/service-state-memory": "workspace:*",
+    "jose": "*",
+    "yaml": "*"
+  },
+  "devDependencies": {
+    "@types/node": "*",
+    "tsx": "*",
+    "typescript": "*",
+    "vitest": "*"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "purpose": "Create deterministic scanner-degraded JPEG pages and image-only PDFs from overlaid page images.",
+  "boundedContext": "scanner-simulation",
+  "ownedAggregates": ["ScannerSimulationArtifact", "ImageOnlyPdfArtifact"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["ScannerArtifactCreated"],
+  "eventsConsumed": ["SyntheticOverlayApplied"],
+  "allowedDependencies": [
+    "@synthetic-emr/provider-contracts",
+    "@napi-rs/canvas",
+    "pdf-lib",
+    "pdfjs-dist"
+  ],
+  "forbiddenDependencies": ["clinical state", "mutation selection", "AI providers"],
+  "configurationSections": ["ImageArtifacts.Scanner"],
+  "schemasOwned": [],
+  "providersImplemented": ["ScannerSimulationProvider"],
+  "testCommands": ["pnpm --filter @synthetic-emr/scanner-simulation-canvas test"],
+  "knownDecisionsAndLimitations": [
+    "Degradations target document-intelligence QA and preserve the native PDF and raster artifacts."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0",
+  "taskId": "research-task-generic-profile-authority-2026-07-16",
+  "requestedAt": "2026-07-16T15:30:00.000Z",
+  "purpose": "vendor-profile-public-evidence",
+  "networkPolicy": "research-allowlist",
+  "allowedDomains": ["repository-local"],
+  "patientDataIncluded": false,
+  "sources": [
+    {
+      "sourceId": "source-agent-implementation-guide-2026-07-16",
+      "url": "repository://repository-local/docs/agent-implementation-guide.md",
+      "publisher": "Synthetic EMR Factory repository",
+      "sourceType": "repository-design-authority",
+      "licenseNote": "Repository-authored implementation guidance."
+    }
+  ]
+}

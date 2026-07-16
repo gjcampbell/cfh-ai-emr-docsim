@@ -1,0 +1,13 @@
+schemaVersion: '1.0'
+identifiers:
+  prefix: 'syn'
+  deterministic: true
+time:
+  timezone: 'America/Chicago'
+  clock: 'scenario-controlled'
+artifacts:
+  immutable: true
+  hashAlgorithm: 'sha256'
+data:
+  classification: 'synthetic'
+  visibleWatermark: 'SYNTHETIC - NOT FOR CLINICAL USE'

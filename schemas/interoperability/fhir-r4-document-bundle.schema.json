@@ -1,0 +1,416 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/fhir-r4-document-bundle-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["resourceType", "id", "meta", "identifier", "type", "timestamp", "entry"],
+  "properties": {
+    "resourceType": { "const": "Bundle" },
+    "id": { "$ref": "#/definitions/fhirId" },
+    "meta": { "$ref": "#/definitions/meta" },
+    "identifier": { "$ref": "#/definitions/identifier" },
+    "type": { "const": "document" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "entry": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["fullUrl", "resource"],
+        "properties": {
+          "fullUrl": { "type": "string", "pattern": "^https://synthetic-emr\\.example/fhir/" },
+          "resource": { "$ref": "#/definitions/resource" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "fhirId": { "type": "string", "pattern": "^[A-Za-z0-9\\-.]{1,64}$" },
+    "coding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "code"],
+      "properties": {
+        "system": { "type": "string", "minLength": 1 },
+        "code": { "type": "string", "minLength": 1 },
+        "display": { "type": "string", "minLength": 1 }
+      }
+    },
+    "codeableConcept": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "coding": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/coding" } },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "security"],
+      "properties": {
+        "profile": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "security": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/coding" },
+          "contains": {
+            "type": "object",
+            "required": ["system", "code"],
+            "properties": {
+              "system": {
+                "const": "https://synthetic-emr.example/fhir/CodeSystem/data-classification"
+              },
+              "code": { "const": "synthetic-not-for-clinical-use" }
+            }
+          }
+        }
+      }
+    },
+    "identifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "value"],
+      "properties": {
+        "system": { "type": "string", "minLength": 1 },
+        "value": { "type": "string", "minLength": 1 }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference"],
+      "properties": {
+        "reference": { "type": "string", "pattern": "^[A-Za-z]+/[A-Za-z0-9\\-.]{1,64}$" },
+        "type": { "type": "string", "minLength": 1 },
+        "display": { "type": "string", "minLength": 1 }
+      }
+    },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start"],
+      "properties": {
+        "start": { "type": "string", "format": "date-time" },
+        "end": { "type": "string", "format": "date-time" }
+      }
+    },
+    "humanName": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": { "text": { "type": "string", "minLength": 1 } }
+    },
+    "address": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line", "city", "state", "postalCode", "country"],
+      "properties": {
+        "line": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "city": { "type": "string", "minLength": 1 },
+        "state": { "type": "string", "minLength": 1 },
+        "postalCode": { "type": "string", "minLength": 1 },
+        "country": { "const": "US" }
+      }
+    },
+    "contactPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "value"],
+      "properties": {
+        "system": { "enum": ["email", "phone"] },
+        "value": { "type": "string", "minLength": 1 },
+        "use": { "enum": ["home", "work"] }
+      }
+    },
+    "quantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "system", "code"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1 },
+        "system": { "const": "http://unitsofmeasure.org" },
+        "code": { "type": "string", "minLength": 1 }
+      }
+    },
+    "narrative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "div"],
+      "properties": {
+        "status": { "const": "generated" },
+        "div": { "type": "string", "pattern": "^<div xmlns=\"http://www\\.w3\\.org/1999/xhtml\">" }
+      }
+    },
+    "extension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "valueString"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://synthetic-emr\\.example/fhir/StructureDefinition/"
+        },
+        "valueString": { "type": "string", "minLength": 1 }
+      }
+    },
+    "dosage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "asNeededBoolean", "route", "doseAndRate"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "asNeededBoolean": { "type": "boolean" },
+        "route": { "$ref": "#/definitions/codeableConcept" },
+        "doseAndRate": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["doseQuantity"],
+            "properties": { "doseQuantity": { "$ref": "#/definitions/quantity" } }
+          }
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["extension", "title", "code", "text", "entry"],
+      "properties": {
+        "extension": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/extension" }
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "code": { "$ref": "#/definitions/codeableConcept" },
+        "text": { "$ref": "#/definitions/narrative" },
+        "entry": { "type": "array", "items": { "$ref": "#/definitions/reference" } }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resourceType", "id", "meta"],
+      "properties": {
+        "resourceType": {
+          "enum": [
+            "CarePlan",
+            "Composition",
+            "Condition",
+            "DocumentReference",
+            "Encounter",
+            "EpisodeOfCare",
+            "Goal",
+            "Medication",
+            "MedicationStatement",
+            "Observation",
+            "Patient",
+            "Practitioner",
+            "PractitionerRole",
+            "Procedure",
+            "Provenance",
+            "ServiceRequest"
+          ]
+        },
+        "id": { "$ref": "#/definitions/fhirId" },
+        "meta": { "$ref": "#/definitions/meta" },
+        "extension": { "type": "array", "items": { "$ref": "#/definitions/extension" } },
+        "identifier": { "type": "array", "items": { "$ref": "#/definitions/identifier" } },
+        "active": { "type": "boolean" },
+        "name": { "type": "array", "items": { "$ref": "#/definitions/humanName" } },
+        "gender": { "enum": ["female", "male", "unknown"] },
+        "birthDate": { "type": "string", "format": "date" },
+        "address": { "type": "array", "items": { "$ref": "#/definitions/address" } },
+        "telecom": { "type": "array", "items": { "$ref": "#/definitions/contactPoint" } },
+        "practitioner": { "$ref": "#/definitions/reference" },
+        "code": {
+          "oneOf": [
+            { "$ref": "#/definitions/codeableConcept" },
+            { "type": "array", "items": { "$ref": "#/definitions/codeableConcept" } }
+          ]
+        },
+        "status": { "type": "string", "minLength": 1 },
+        "intent": { "type": "string", "minLength": 1 },
+        "patient": { "$ref": "#/definitions/reference" },
+        "subject": { "$ref": "#/definitions/reference" },
+        "period": { "$ref": "#/definitions/period" },
+        "diagnosis": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["condition", "role", "rank"],
+            "properties": {
+              "condition": { "$ref": "#/definitions/reference" },
+              "role": { "$ref": "#/definitions/codeableConcept" },
+              "rank": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "class": { "$ref": "#/definitions/coding" },
+        "type": {
+          "oneOf": [
+            { "$ref": "#/definitions/codeableConcept" },
+            { "type": "array", "items": { "$ref": "#/definitions/codeableConcept" } }
+          ]
+        },
+        "episodeOfCare": { "type": "array", "items": { "$ref": "#/definitions/reference" } },
+        "participant": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["individual"],
+            "properties": { "individual": { "$ref": "#/definitions/reference" } }
+          }
+        },
+        "clinicalStatus": { "$ref": "#/definitions/codeableConcept" },
+        "verificationStatus": { "$ref": "#/definitions/codeableConcept" },
+        "encounter": { "$ref": "#/definitions/reference" },
+        "onsetDateTime": { "type": "string", "format": "date-time" },
+        "recordedDate": { "type": "string", "format": "date-time" },
+        "category": { "type": "array", "items": { "$ref": "#/definitions/codeableConcept" } },
+        "effectiveDateTime": { "type": "string", "format": "date-time" },
+        "effectivePeriod": { "$ref": "#/definitions/period" },
+        "valueCodeableConcept": { "$ref": "#/definitions/codeableConcept" },
+        "medicationReference": { "$ref": "#/definitions/reference" },
+        "context": { "$ref": "#/definitions/reference" },
+        "dateAsserted": { "type": "string", "format": "date-time" },
+        "informationSource": { "$ref": "#/definitions/reference" },
+        "dosage": { "type": "array", "items": { "$ref": "#/definitions/dosage" } },
+        "occurrenceDateTime": { "type": "string", "format": "date-time" },
+        "authoredOn": { "type": "string", "format": "date-time" },
+        "requester": { "$ref": "#/definitions/reference" },
+        "reasonCode": { "type": "array", "items": { "$ref": "#/definitions/codeableConcept" } },
+        "lifecycleStatus": { "type": "string", "minLength": 1 },
+        "description": { "$ref": "#/definitions/codeableConcept" },
+        "startDate": { "type": "string", "format": "date" },
+        "statusDate": { "type": "string", "format": "date-time" },
+        "expressedBy": { "$ref": "#/definitions/reference" },
+        "title": { "type": "string", "minLength": 1 },
+        "author": {
+          "oneOf": [
+            { "$ref": "#/definitions/reference" },
+            { "type": "array", "items": { "$ref": "#/definitions/reference" } }
+          ]
+        },
+        "goal": { "type": "array", "items": { "$ref": "#/definitions/reference" } },
+        "activity": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["detail"],
+            "properties": {
+              "detail": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "code", "status", "description"],
+                "properties": {
+                  "kind": { "const": "Task" },
+                  "code": { "$ref": "#/definitions/codeableConcept" },
+                  "status": { "const": "scheduled" },
+                  "description": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          }
+        },
+        "performedDateTime": { "type": "string", "format": "date-time" },
+        "performer": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["actor"],
+            "properties": { "actor": { "$ref": "#/definitions/reference" } }
+          }
+        },
+        "outcome": { "$ref": "#/definitions/codeableConcept" },
+        "docStatus": { "type": "string", "minLength": 1 },
+        "date": { "type": "string", "format": "date-time" },
+        "authenticator": { "$ref": "#/definitions/reference" },
+        "content": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["attachment", "format"],
+            "properties": {
+              "attachment": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["contentType", "url", "title", "creation"],
+                "properties": {
+                  "contentType": { "const": "application/pdf" },
+                  "url": { "type": "string", "pattern": "^documents/pdf/" },
+                  "title": { "type": "string", "minLength": 1 },
+                  "creation": { "type": "string", "format": "date-time" }
+                }
+              },
+              "format": { "$ref": "#/definitions/coding" }
+            }
+          }
+        },
+        "relatesTo": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code", "target"],
+            "properties": {
+              "code": { "const": "appends" },
+              "target": { "$ref": "#/definitions/reference" }
+            }
+          }
+        },
+        "confidentiality": { "const": "N" },
+        "section": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/section" } },
+        "target": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/reference" }
+        },
+        "recorded": { "type": "string", "format": "date-time" },
+        "agent": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "who"],
+            "properties": {
+              "type": { "$ref": "#/definitions/codeableConcept" },
+              "who": { "$ref": "#/definitions/reference" }
+            }
+          }
+        },
+        "entity": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "what"],
+            "properties": {
+              "role": { "const": "source" },
+              "what": { "$ref": "#/definitions/reference" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

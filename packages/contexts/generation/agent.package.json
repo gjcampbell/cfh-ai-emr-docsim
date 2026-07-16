@@ -1,0 +1,34 @@
+{
+  "purpose": "Application orchestration for deterministic controlled generation stages and variants.",
+  "boundedContext": "generation-application",
+  "ownedAggregates": ["GenerationRun"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["GenerationCompleted"],
+  "eventsConsumed": [
+    "ScenarioCompiled",
+    "CleanLedgerMaterialized",
+    "RecordMutated",
+    "DocumentComposed",
+    "VendorProfileLocked"
+  ],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/document-composition",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/evaluation",
+    "@synthetic-emr/mistakes",
+    "@synthetic-emr/scenarios",
+    "@synthetic-emr/simulation",
+    "@synthetic-emr/structured-export",
+    "@synthetic-emr/vendor-profiles"
+  ],
+  "forbiddenDependencies": ["packages/providers", "playwright", "child_process"],
+  "configurationSections": [],
+  "schemasOwned": [],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/generation test"],
+  "knownDecisionsAndLimitations": [
+    "Variants are generated serially for stable diagnostics and bounded resource use.",
+    "Candidate vendor-inspired profiles are rejected until their publication review gate passes."
+  ]
+}

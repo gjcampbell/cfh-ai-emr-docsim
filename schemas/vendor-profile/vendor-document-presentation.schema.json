@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/vendor-document-presentation-1.0.json",
+  "title": "VendorDocumentPresentation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profileId",
+    "fidelityLevel",
+    "fidelityLabel",
+    "eyebrow",
+    "patientBannerFieldOrder",
+    "patientBannerLabels",
+    "sectionOrder",
+    "accentColor",
+    "evidenceClaimIds",
+    "unresolvedPropertyPaths",
+    "documentType",
+    "syntheticWatermarkRequired"
+  ],
+  "properties": {
+    "profileId": {
+      "enum": [
+        "generic-post-acute-v1",
+        "alayacare-inspired-public-v1",
+        "wellsky-inspired-public-v1"
+      ]
+    },
+    "fidelityLevel": {
+      "enum": ["generic-industry", "vendor-inspired", "vendor-compatible", "pixel-accurate"]
+    },
+    "fidelityLabel": { "type": "string", "minLength": 1 },
+    "eyebrow": { "type": "string", "minLength": 1 },
+    "patientBannerFieldOrder": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "enum": ["patientId", "episodeId", "documentId", "status", "authoredAt", "signedAt"]
+      }
+    },
+    "patientBannerLabels": {
+      "type": "object",
+      "minProperties": 6,
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "sectionOrder": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "accentColor": { "type": "string", "pattern": "^#[a-fA-F0-9]{6}$" },
+    "evidenceClaimIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^claim-" }
+    },
+    "unresolvedPropertyPaths": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^/" }
+    },
+    "documentType": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "syntheticWatermarkRequired": { "const": true }
+  }
+}

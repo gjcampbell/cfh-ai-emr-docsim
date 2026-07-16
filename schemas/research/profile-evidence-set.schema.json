@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/profile-evidence-set-1.0.json",
+  "title": "ProfileEvidenceSet",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "evidenceSetId",
+    "profileId",
+    "profileVersion",
+    "createdAt",
+    "reviewStatus",
+    "sourceIds",
+    "claims"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "evidenceSetId": { "type": "string", "pattern": "^evidence-set-" },
+    "profileId": { "$ref": "#/definitions/profileId" },
+    "profileVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "reviewStatus": { "const": "repository-reviewed-public-evidence" },
+    "sourceIds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^source-" }
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/claim" }
+    }
+  },
+  "definitions": {
+    "profileId": {
+      "enum": [
+        "generic-post-acute-v1",
+        "alayacare-inspired-public-v1",
+        "wellsky-inspired-public-v1"
+      ]
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "snapshotId", "locator"],
+      "properties": {
+        "sourceId": { "type": "string", "pattern": "^source-" },
+        "snapshotId": { "type": "string", "pattern": "^snapshot-" },
+        "locator": { "type": "string", "minLength": 1 }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claimId",
+        "propertyPath",
+        "statement",
+        "classification",
+        "confidence",
+        "citations"
+      ],
+      "properties": {
+        "claimId": { "type": "string", "pattern": "^claim-" },
+        "propertyPath": { "type": "string", "pattern": "^/" },
+        "statement": { "type": "string", "minLength": 1 },
+        "classification": { "enum": ["public-evidence", "interpretation"] },
+        "confidence": { "enum": ["high", "medium", "low"] },
+        "citations": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/citation" }
+        }
+      }
+    }
+  }
+}

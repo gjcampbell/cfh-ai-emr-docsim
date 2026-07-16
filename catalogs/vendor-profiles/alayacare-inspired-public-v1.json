@@ -1,0 +1,115 @@
+{
+  "catalogType": "vendor-profile",
+  "id": "alayacare-inspired-public-v1",
+  "version": "1.0.0",
+  "vendor": "AlayaCare",
+  "product": "AlayaCare Cloud, public-evidence-inspired presentation",
+  "observedDate": "2026-07-16",
+  "careSettings": ["home-health", "hospice"],
+  "fidelityLevel": "vendor-inspired",
+  "evidenceConfidence": "high",
+  "legalReviewStatus": "pending-independent-legal-review",
+  "publicationStatus": "candidate-public-evidence",
+  "allowedUse": "synthetic-test-artifacts-only",
+  "restrictions": [
+    "No vendor-compatible or pixel-accurate claim",
+    "No logos, screenshots, proprietary assets, or arbitrary style code",
+    "Unknown presentation properties use generic industry fallbacks"
+  ],
+  "watermark": "SYNTHETIC - NOT FOR CLINICAL USE",
+  "evidenceSetId": "evidence-set-alayacare-inspired-public-v1-2026-07-16",
+  "properties": [
+    {
+      "propertyPath": "/presentation/eyebrow",
+      "status": "evidenced",
+      "value": "AlayaCare-inspired Home Care Record",
+      "evidenceClaimIds": ["claim-alayacare-qualified-eyebrow"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/presentation/patientBannerFieldOrder",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The captured public source does not establish a printed patient-banner field order."
+    },
+    {
+      "propertyPath": "/presentation/patientBannerLabels",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The captured public source does not establish printed patient-banner labels."
+    },
+    {
+      "propertyPath": "/presentation/sectionOrder/rn-visit-note",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The captured public source lists mobile functions but not printed note section order."
+    },
+    {
+      "propertyPath": "/presentation/accentColor",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "No print-safe color token was established from the captured public source."
+    },
+    {
+      "propertyPath": "/presentation/logo",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "Vendor logos are prohibited and were not captured."
+    },
+    {
+      "propertyPath": "/workflow/navigationGroups",
+      "status": "evidenced",
+      "value": [
+        "Client overview",
+        "Care plan",
+        "Progress notes",
+        "Service tasks",
+        "Forms (reports)",
+        "Medications",
+        "Vitals",
+        "Wound care",
+        "Infusions",
+        "Facility visits"
+      ],
+      "evidenceClaimIds": ["claim-alayacare-mobile-navigation"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/workflow/statusVocabulary",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The captured public source does not establish a complete status vocabulary."
+    },
+    {
+      "propertyPath": "/exports/structuredMappings",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "No public export specification was captured for this candidate profile."
+    }
+  ],
+  "knownUnknowns": [
+    "/exports/structuredMappings",
+    "/presentation/accentColor",
+    "/presentation/logo",
+    "/presentation/patientBannerFieldOrder",
+    "/presentation/patientBannerLabels",
+    "/presentation/sectionOrder/rn-visit-note",
+    "/workflow/statusVocabulary"
+  ],
+  "sourceProvenance": [
+    {
+      "sourceId": "source-alayacare-platform-functionality-2026-07-16",
+      "sourceType": "official-product-documentation",
+      "location": "vendor-evidence/evidence-sets/alayacare-inspired-public-v1.json",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Official public source; property claims are paraphrased and snapshot-linked."
+    }
+  ]
+}

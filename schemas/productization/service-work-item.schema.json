@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/service-work-item-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workItemId",
+    "campaignId",
+    "tenantId",
+    "workspaceId",
+    "scenarioId",
+    "scenarioContentHash",
+    "scenario",
+    "idempotencyKey",
+    "priority",
+    "status",
+    "attempt",
+    "maximumAttempts",
+    "availableAt",
+    "lease",
+    "resultRunIds",
+    "lastError",
+    "createdAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "workItemId": { "type": "string", "pattern": "^syn-work-item-" },
+    "campaignId": { "type": "string", "pattern": "^syn-campaign-" },
+    "tenantId": { "type": "string", "pattern": "^syn-tenant-[a-z0-9-]+$" },
+    "workspaceId": { "type": "string", "pattern": "^syn-workspace-[a-z0-9-]+$" },
+    "scenarioId": { "type": "string", "minLength": 1 },
+    "scenarioContentHash": { "$ref": "#/definitions/hash" },
+    "scenario": {
+      "$ref": "https://synthetic-emr.example/schemas/scenario-specification-1.0.json"
+    },
+    "idempotencyKey": { "$ref": "#/definitions/hash" },
+    "priority": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "status": { "enum": ["cancelled", "completed", "failed", "queued", "running"] },
+    "attempt": { "type": "integer", "minimum": 0 },
+    "maximumAttempts": { "type": "integer", "minimum": 1, "maximum": 20 },
+    "availableAt": { "type": "string", "format": "date-time" },
+    "lease": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["workerId", "acquiredAt", "expiresAt"],
+          "properties": {
+            "workerId": { "type": "string", "pattern": "^syn-worker-[a-z0-9-]+$" },
+            "acquiredAt": { "type": "string", "format": "date-time" },
+            "expiresAt": { "type": "string", "format": "date-time" }
+          }
+        }
+      ]
+    },
+    "resultRunIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^syn-run-" }
+    },
+    "lastError": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "message", "retryable"],
+          "properties": {
+            "type": { "type": "string", "minLength": 1 },
+            "message": { "type": "string", "minLength": 1 },
+            "retryable": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  },
+  "definitions": {
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}

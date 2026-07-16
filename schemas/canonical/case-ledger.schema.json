@@ -1,0 +1,193 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/case-ledger-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ledgerId",
+    "scenarioId",
+    "seed",
+    "synthetic",
+    "patient",
+    "episode",
+    "encounters",
+    "staff",
+    "actorKnowledge",
+    "clinicalReality",
+    "expectedRecordState"
+  ],
+  "properties": {
+    "ledgerId": { "type": "string", "pattern": "^syn-ledger-" },
+    "scenarioId": { "type": "string" },
+    "seed": { "type": "integer", "minimum": 0 },
+    "synthetic": { "const": true },
+    "patient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "patientId",
+        "synthetic",
+        "displayName",
+        "birthDate",
+        "sexAtBirth",
+        "address",
+        "contact"
+      ],
+      "properties": {
+        "patientId": { "type": "string", "pattern": "^syn-patient-" },
+        "synthetic": { "const": true },
+        "displayName": { "type": "string" },
+        "birthDate": { "type": "string", "format": "date" },
+        "sexAtBirth": { "enum": ["female", "male", "unknown"] },
+        "address": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["line1", "city", "state", "postalCode", "country"],
+          "properties": {
+            "line1": { "type": "string" },
+            "city": { "type": "string" },
+            "state": { "type": "string" },
+            "postalCode": { "type": "string" },
+            "country": { "const": "US" }
+          }
+        },
+        "contact": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["phone", "email"],
+          "properties": {
+            "phone": { "type": "string" },
+            "email": { "type": "string", "format": "email" }
+          }
+        }
+      }
+    },
+    "episode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["episodeId", "program", "careSetting", "startAt", "endAt", "primaryCondition"],
+      "properties": {
+        "episodeId": { "type": "string", "pattern": "^syn-episode-" },
+        "program": { "enum": ["home-health", "hospice"] },
+        "careSetting": { "const": "home" },
+        "startAt": { "type": "string", "format": "date-time" },
+        "endAt": { "type": "string", "format": "date-time" },
+        "primaryCondition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["conceptId", "display"],
+          "properties": {
+            "conceptId": { "type": "string", "pattern": "-example$" },
+            "display": { "type": "string", "pattern": "synthetic example$" }
+          }
+        }
+      }
+    },
+    "encounters": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["encounterId", "episodeId", "type", "occurredAt", "authoredAt"],
+        "properties": {
+          "encounterId": { "type": "string", "pattern": "^syn-encounter-" },
+          "episodeId": { "type": "string" },
+          "type": {
+            "enum": [
+              "documentation-event",
+              "hospital-discharge",
+              "program-transition",
+              "rn-home-visit",
+              "start-of-care"
+            ]
+          },
+          "occurredAt": { "type": "string", "format": "date-time" },
+          "authoredAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "staff": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "actorId",
+          "displayName",
+          "role",
+          "synthetic",
+          "documentationStyle",
+          "workload",
+          "correctionBehavior",
+          "accessibleSurfaces"
+        ],
+        "properties": {
+          "actorId": { "type": "string", "pattern": "^syn-actor-" },
+          "displayName": { "type": "string" },
+          "role": {
+            "enum": [
+              "aide",
+              "chaplain",
+              "medical-social-worker",
+              "physician",
+              "physical-therapist",
+              "registered-nurse"
+            ]
+          },
+          "synthetic": { "const": true },
+          "documentationStyle": { "enum": ["brief", "concise"] },
+          "workload": { "enum": ["high", "normal"] },
+          "correctionBehavior": { "enum": ["responds-after-qa-query", "routine"] },
+          "accessibleSurfaces": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "active-orders",
+                "allergy-profile",
+                "care-plan",
+                "discharge-summary",
+                "idt-care-plan",
+                "medication-profile",
+                "narrative-note",
+                "recertification",
+                "visit-signature-log"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "actorKnowledge": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "snapshotId",
+          "actorId",
+          "effectiveAt",
+          "knownFactIds",
+          "unreadFactIds",
+          "inaccessibleFactIds"
+        ],
+        "properties": {
+          "snapshotId": { "type": "string" },
+          "actorId": { "type": "string" },
+          "effectiveAt": { "type": "string", "format": "date-time" },
+          "knownFactIds": { "type": "array", "items": { "type": "string" } },
+          "unreadFactIds": { "type": "array", "items": { "type": "string" } },
+          "inaccessibleFactIds": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "clinicalReality": {
+      "type": "array",
+      "minItems": 5,
+      "items": { "$ref": "https://synthetic-emr.example/schemas/record-fact-1.0.json" }
+    },
+    "expectedRecordState": { "$ref": "https://synthetic-emr.example/schemas/record-state-1.0.json" }
+  }
+}

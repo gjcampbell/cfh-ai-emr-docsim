@@ -1,0 +1,22 @@
+{
+  "purpose": "Export deterministic non-diagnostic DICOM Secondary Capture calibration artifacts and DICOMweb metadata.",
+  "boundedContext": "dicom-export",
+  "ownedAggregates": ["DicomSecondaryCaptureArtifact"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["DicomSecondaryCaptureExported"],
+  "eventsConsumed": ["CaseLedgerGenerated"],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/provider-contracts",
+    "@napi-rs/canvas"
+  ],
+  "forbiddenDependencies": ["diagnostic algorithms", "real patient data", "AI providers"],
+  "configurationSections": ["ImageArtifacts.Dicom"],
+  "schemasOwned": [],
+  "providersImplemented": ["DicomExportProvider"],
+  "testCommands": ["pnpm --filter @synthetic-emr/export-dicom test"],
+  "knownDecisionsAndLimitations": [
+    "The provider emits a Secondary Capture calibration image marked SYNTHETIC and NOT DIAGNOSTIC; an external DICOM validator is not integrated."
+  ]
+}

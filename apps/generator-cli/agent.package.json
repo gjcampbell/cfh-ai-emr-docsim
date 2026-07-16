@@ -1,0 +1,32 @@
+{
+  "purpose": "CLI composition root and user-facing scenario/run-bundle workflows.",
+  "boundedContext": "application-host",
+  "ownedAggregates": [],
+  "publicEntryPoints": ["src/main.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": [
+    "packages/contexts",
+    "packages/platform",
+    "packages/provider-sdk",
+    "packages/providers",
+    "tsyringe",
+    "yaml"
+  ],
+  "forbiddenDependencies": ["clinical mutation logic in the host"],
+  "configurationSections": [
+    "AI",
+    "Rendering",
+    "Output",
+    "Generation",
+    "StructuredExport",
+    "ImageArtifacts",
+    "Research"
+  ],
+  "schemasOwned": [],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/generator-cli test"],
+  "knownDecisionsAndLimitations": [
+    "The CLI is the only initial composition root and generates controlled variants serially."
+  ]
+}

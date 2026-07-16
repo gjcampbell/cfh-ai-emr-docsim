@@ -1,0 +1,120 @@
+{
+  "catalogType": "document-definition-set",
+  "id": "document-set-post-acute-longitudinal-v2",
+  "version": "2.0.0",
+  "mappingStatus": "repository-controlled-not-external-standard-mapped",
+  "watermarkRequired": true,
+  "definitions": [
+    {
+      "documentType": "referral-intake",
+      "family": "referral-intake-triage-access",
+      "programs": ["home-health", "hospice"],
+      "allowedAuthorRoles": ["registered-nurse"]
+    },
+    {
+      "documentType": "start-of-care-assessment",
+      "family": "history-and-assessment",
+      "programs": ["home-health", "hospice"],
+      "allowedAuthorRoles": ["registered-nurse"]
+    },
+    {
+      "documentType": "oasis-e2-assessment",
+      "family": "post-acute-home-based-care",
+      "programs": ["home-health"],
+      "allowedAuthorRoles": ["registered-nurse"]
+    },
+    {
+      "documentType": "hope-assessment",
+      "family": "post-acute-home-based-care",
+      "programs": ["hospice"],
+      "allowedAuthorRoles": ["registered-nurse"]
+    },
+    {
+      "documentType": "prn-visit-note",
+      "family": "encounter-and-progress-documentation",
+      "programs": ["home-health", "hospice"],
+      "allowedAuthorRoles": ["registered-nurse"]
+    },
+    {
+      "documentType": "therapy-visit-note",
+      "family": "rehabilitation-and-therapy",
+      "programs": ["home-health"],
+      "allowedAuthorRoles": ["physical-therapist"]
+    },
+    {
+      "documentType": "medical-social-work-note",
+      "family": "consultation-and-care-coordination",
+      "programs": ["home-health", "hospice"],
+      "allowedAuthorRoles": ["medical-social-worker"]
+    },
+    {
+      "documentType": "chaplain-note",
+      "family": "consultation-and-care-coordination",
+      "programs": ["hospice"],
+      "allowedAuthorRoles": ["chaplain"]
+    },
+    {
+      "documentType": "aide-visit-note",
+      "family": "post-acute-home-based-care",
+      "programs": ["home-health", "hospice"],
+      "allowedAuthorRoles": ["aide"]
+    },
+    {
+      "documentType": "idg-note",
+      "family": "consultation-and-care-coordination",
+      "programs": ["hospice"],
+      "allowedAuthorRoles": ["registered-nurse"]
+    },
+    {
+      "documentType": "idt-care-plan",
+      "family": "consultation-and-care-coordination",
+      "programs": ["home-health", "hospice"],
+      "allowedAuthorRoles": ["registered-nurse"]
+    },
+    {
+      "documentType": "allergy-profile",
+      "family": "medication-and-allergy",
+      "programs": ["home-health", "hospice"],
+      "allowedAuthorRoles": ["registered-nurse"]
+    },
+    {
+      "documentType": "visit-signature-log",
+      "family": "coding-billing-quality-compliance",
+      "programs": ["home-health", "hospice"],
+      "allowedAuthorRoles": ["registered-nurse"]
+    },
+    {
+      "documentType": "recertification",
+      "family": "orders-plans-instructions",
+      "programs": ["home-health", "hospice"],
+      "allowedAuthorRoles": ["physician"]
+    },
+    {
+      "documentType": "discharge-summary",
+      "family": "transition-closure-summary",
+      "programs": ["home-health", "hospice"],
+      "allowedAuthorRoles": ["registered-nurse"]
+    },
+    {
+      "documentType": "death-visit-summary",
+      "family": "transition-closure-summary",
+      "programs": ["hospice"],
+      "allowedAuthorRoles": ["registered-nurse"]
+    },
+    {
+      "documentType": "bereavement-plan",
+      "family": "post-acute-home-based-care",
+      "programs": ["hospice"],
+      "allowedAuthorRoles": ["medical-social-worker"]
+    }
+  ],
+  "sourceProvenance": [
+    {
+      "sourceId": "agent-implementation-guide-taxonomy-and-phase-2",
+      "sourceType": "repository-design-authority",
+      "location": "docs/agent-implementation-guide.md#9-healthcare-document-family-taxonomy",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Repository-authored implementation guidance; external codes intentionally not guessed."
+    }
+  ]
+}

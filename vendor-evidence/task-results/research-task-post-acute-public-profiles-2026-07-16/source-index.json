@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-8845d3214161",
+  "artifactType": "research-source-index",
+  "createdAt": "2026-07-16T15:30:00.000Z",
+  "contentHash": "dfd68d80e459a90b32dba271dfb4e33bc5305263e24e5037da97db093ccdb083",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": [
+    "syn-research-artifact-606a8fbb1569",
+    "syn-research-artifact-1358ee4a3524",
+    "syn-research-artifact-ac62d6c2022f"
+  ],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-post-acute-public-profiles-2026-07-16"
+  },
+  "dataClassification": "public-evidence",
+  "data": {
+    "schemaVersion": "1.0",
+    "taskId": "research-task-post-acute-public-profiles-2026-07-16",
+    "sources": [
+      {
+        "sourceId": "source-alayacare-platform-functionality-2026-07-16",
+        "artifactId": "syn-research-artifact-606a8fbb1569",
+        "snapshotId": "snapshot-ae3b75ef2b018b48"
+      },
+      {
+        "sourceId": "source-wellsky-home-health-training-2026-07-16",
+        "artifactId": "syn-research-artifact-1358ee4a3524",
+        "snapshotId": "snapshot-8ad88bec82097af0"
+      },
+      {
+        "sourceId": "source-wellsky-focus-of-care-training-2026-07-16",
+        "artifactId": "syn-research-artifact-ac62d6c2022f",
+        "snapshotId": "snapshot-db6aa2a664f90b58"
+      }
+    ]
+  }
+}

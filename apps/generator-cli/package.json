@@ -1,0 +1,49 @@
+{
+  "name": "@synthetic-emr/generator-cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/main.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@synthetic-emr/ai-codex-cli": "workspace:*",
+    "@synthetic-emr/ai-recorded": "workspace:*",
+    "@synthetic-emr/artifact-store-filesystem": "workspace:*",
+    "@synthetic-emr/configuration": "workspace:*",
+    "@synthetic-emr/contracts": "workspace:*",
+    "@synthetic-emr/document-composition": "workspace:*",
+    "@synthetic-emr/domain-kernel": "workspace:*",
+    "@synthetic-emr/evaluation": "workspace:*",
+    "@synthetic-emr/evidence-store-filesystem": "workspace:*",
+    "@synthetic-emr/export-dicom": "workspace:*",
+    "@synthetic-emr/generation": "workspace:*",
+    "@synthetic-emr/industry-documents": "workspace:*",
+    "@synthetic-emr/image-artifacts": "workspace:*",
+    "@synthetic-emr/image-overlay-canvas": "workspace:*",
+    "@synthetic-emr/mistakes": "workspace:*",
+    "@synthetic-emr/provider-contracts": "workspace:*",
+    "@synthetic-emr/research-evidence": "workspace:*",
+    "@synthetic-emr/research-source-http-allowlist": "workspace:*",
+    "@synthetic-emr/render-playwright": "workspace:*",
+    "@synthetic-emr/rasterize-canvas": "workspace:*",
+    "@synthetic-emr/scenarios": "workspace:*",
+    "@synthetic-emr/scanner-simulation-canvas": "workspace:*",
+    "@synthetic-emr/schema-registry": "workspace:*",
+    "@synthetic-emr/simulation": "workspace:*",
+    "@synthetic-emr/structured-export": "workspace:*",
+    "@synthetic-emr/vendor-profiles": "workspace:*",
+    "tsyringe": "*",
+    "yaml": "*"
+  },
+  "devDependencies": {
+    "@types/node": "*",
+    "typescript": "*",
+    "vitest": "*"
+  }
+}

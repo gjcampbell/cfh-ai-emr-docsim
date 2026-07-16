@@ -1,0 +1,26 @@
+{
+  "purpose": "Hierarchical typed runtime configuration with environment and CLI precedence.",
+  "boundedContext": "platform-configuration",
+  "ownedAggregates": ["ApplicationConfiguration"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": ["node:fs", "node:path"],
+  "forbiddenDependencies": ["packages/providers", "clinical state"],
+  "configurationSections": [
+    "AI",
+    "Rendering",
+    "Output",
+    "Generation",
+    "StructuredExport",
+    "ImageArtifacts",
+    "Service"
+  ],
+  "schemasOwned": ["schemas/configuration/configuration.schema.json"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/configuration test"],
+  "knownDecisionsAndLimitations": [
+    "Configuration supports defaults, strict environment overlays, environment variables, and CLI overrides.",
+    "Resolved credentials are loaded from mounted secret files separately and are never included in configuration hashes or generated artifacts."
+  ]
+}

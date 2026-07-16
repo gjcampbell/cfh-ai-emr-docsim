@@ -1,0 +1,17 @@
+{
+  "purpose": "Apply deterministic synthetic stamp and handwriting overlays to page images.",
+  "boundedContext": "image-overlay",
+  "ownedAggregates": ["SyntheticOverlayArtifact"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["SyntheticOverlayApplied"],
+  "eventsConsumed": ["PdfRasterized"],
+  "allowedDependencies": ["@synthetic-emr/provider-contracts", "@napi-rs/canvas"],
+  "forbiddenDependencies": ["clinical state", "mutation selection", "AI providers"],
+  "configurationSections": ["ImageArtifacts.Overlay"],
+  "schemasOwned": [],
+  "providersImplemented": ["ImageOverlayProvider"],
+  "testCommands": ["pnpm --filter @synthetic-emr/image-overlay-canvas test"],
+  "knownDecisionsAndLimitations": [
+    "Overlays are visibly synthetic and never alter the source PDF or canonical record."
+  ]
+}

@@ -1,0 +1,307 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/industry-document-definition-set-1.0.json",
+  "title": "IndustryDocumentDefinitionSet",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "catalogType",
+    "id",
+    "version",
+    "taxonomyId",
+    "status",
+    "dataClassification",
+    "definitions",
+    "sourceProvenance"
+  ],
+  "properties": {
+    "catalogType": { "const": "industry-document-definition-set" },
+    "id": { "type": "string", "pattern": "^document-set-industry-" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "taxonomyId": { "type": "string", "pattern": "^document-taxonomy-" },
+    "status": { "const": "controlled-fixture" },
+    "dataClassification": { "const": "synthetic" },
+    "definitions": {
+      "type": "array",
+      "minItems": 6,
+      "items": { "$ref": "#/definitions/documentDefinition" }
+    },
+    "sourceProvenance": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/provenance" }
+    }
+  },
+  "definitions": {
+    "stringList": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "familyId": {
+      "enum": [
+        "behavioral-health-substance-use",
+        "coding-billing-quality-compliance",
+        "consultation-care-coordination",
+        "encounter-progress-documentation",
+        "history-assessment",
+        "identity-registration-administrative",
+        "imaging-diagnostics",
+        "laboratory-pathology",
+        "maternal-newborn-pediatric",
+        "medication-allergy",
+        "orders-plans-instructions",
+        "patient-generated-device-originated",
+        "post-acute-long-term-home-based-care",
+        "procedures-surgery-anesthesia",
+        "referral-intake-triage-access",
+        "rehabilitation-therapy",
+        "transition-closure-summary"
+      ]
+    },
+    "priority": {
+      "enum": [
+        "acute-inpatient-and-ed",
+        "ambulatory-primary-care",
+        "behavioral-health",
+        "diagnostics-and-imaging",
+        "rehabilitation",
+        "surgery-and-procedure"
+      ]
+    },
+    "careSetting": {
+      "enum": [
+        "ambulatory",
+        "behavioral-health-outpatient",
+        "diagnostic-services",
+        "emergency-department",
+        "inpatient",
+        "perioperative",
+        "rehabilitation-outpatient"
+      ]
+    },
+    "coding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "version", "code", "display"],
+      "properties": {
+        "system": { "type": "string", "pattern": "^(?:https?://|urn:)" },
+        "version": { "type": "string", "minLength": 1 },
+        "code": { "type": "string", "minLength": 1 },
+        "display": { "type": "string", "minLength": 1 }
+      }
+    },
+    "loincCoding": {
+      "allOf": [
+        { "$ref": "#/definitions/coding" },
+        {
+          "type": "object",
+          "properties": {
+            "system": { "const": "http://loinc.org" },
+            "version": { "const": "2.82" },
+            "code": { "type": "string", "pattern": "^[0-9]{1,6}-[0-9]$" }
+          }
+        }
+      ]
+    },
+    "ccdaMapping": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["release", "templateIdRoot", "templateIdExtension", "profileUri"],
+      "properties": {
+        "release": { "const": "C-CDA R2.1" },
+        "templateIdRoot": { "type": "string", "pattern": "^2\\.16\\.840\\.1\\.113883\\." },
+        "templateIdExtension": { "const": "2015-08-01" },
+        "profileUri": { "type": "string", "pattern": "^(?:https?://|urn:)" }
+      }
+    },
+    "fhirMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compositionType",
+        "compositionCategory",
+        "documentReferenceType",
+        "documentReferenceCategory"
+      ],
+      "properties": {
+        "compositionType": { "$ref": "#/definitions/loincCoding" },
+        "compositionCategory": { "$ref": "#/definitions/coding" },
+        "documentReferenceType": { "$ref": "#/definitions/loincCoding" },
+        "documentReferenceCategory": { "$ref": "#/definitions/coding" }
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fieldId", "label", "cardinality", "valueType", "terminologyBinding"],
+      "properties": {
+        "fieldId": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "label": { "type": "string", "minLength": 1 },
+        "cardinality": { "enum": ["0..1", "0..*", "1..1", "1..*"] },
+        "valueType": {
+          "enum": ["code", "date-time", "identifier", "narrative", "quantity", "string"]
+        },
+        "terminologyBinding": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["strength", "valueSetUri"],
+              "properties": {
+                "strength": { "enum": ["example", "extensible", "preferred", "required"] },
+                "valueSetUri": { "type": "string", "pattern": "^(?:https?://|urn:)" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sectionId", "title", "cardinality", "requiredFields", "optionalFields"],
+      "properties": {
+        "sectionId": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "title": { "type": "string", "minLength": 1 },
+        "cardinality": { "enum": ["0..1", "0..*", "1..1", "1..*"] },
+        "requiredFields": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/field" }
+        },
+        "optionalFields": { "type": "array", "items": { "$ref": "#/definitions/field" } }
+      }
+    },
+    "documentDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "documentType",
+        "title",
+        "family",
+        "phase4Priority",
+        "careSettings",
+        "programs",
+        "specialties",
+        "loincDocumentCode",
+        "ccdaTemplateMapping",
+        "fhirR4Mapping",
+        "allowedAuthorRoles",
+        "triggeringWorkflowEvents",
+        "requiredSections",
+        "optionalSections",
+        "statusLifecycle",
+        "signatureRequirements",
+        "amendmentBehavior",
+        "documentDependencies",
+        "timingRules",
+        "renderVariants",
+        "structuredExportMappings",
+        "fixtureIds",
+        "mappingSources"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^document-industry-" },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "documentType": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "title": { "type": "string", "minLength": 1 },
+        "family": { "$ref": "#/definitions/familyId" },
+        "phase4Priority": { "$ref": "#/definitions/priority" },
+        "careSettings": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/careSetting" }
+        },
+        "programs": { "$ref": "#/definitions/stringList" },
+        "specialties": { "$ref": "#/definitions/stringList" },
+        "loincDocumentCode": { "$ref": "#/definitions/loincCoding" },
+        "ccdaTemplateMapping": { "$ref": "#/definitions/ccdaMapping" },
+        "fhirR4Mapping": { "$ref": "#/definitions/fhirMapping" },
+        "allowedAuthorRoles": {
+          "allOf": [{ "$ref": "#/definitions/stringList" }, { "type": "array", "minItems": 1 }]
+        },
+        "triggeringWorkflowEvents": {
+          "allOf": [{ "$ref": "#/definitions/stringList" }, { "type": "array", "minItems": 1 }]
+        },
+        "requiredSections": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/section" }
+        },
+        "optionalSections": { "type": "array", "items": { "$ref": "#/definitions/section" } },
+        "statusLifecycle": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "enum": ["amended", "entered-in-error", "final", "preliminary"] }
+        },
+        "signatureRequirements": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["authorSignatureRequired", "cosignAllowed", "cosignRequiredRoles"],
+          "properties": {
+            "authorSignatureRequired": { "type": "boolean" },
+            "cosignAllowed": { "type": "boolean" },
+            "cosignRequiredRoles": { "$ref": "#/definitions/stringList" }
+          }
+        },
+        "amendmentBehavior": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "originalRemainsAvailable"],
+          "properties": {
+            "mode": { "const": "append-only-addendum" },
+            "originalRemainsAvailable": { "const": true }
+          }
+        },
+        "documentDependencies": { "$ref": "#/definitions/stringList" },
+        "timingRules": {
+          "allOf": [{ "$ref": "#/definitions/stringList" }, { "type": "array", "minItems": 1 }]
+        },
+        "renderVariants": {
+          "allOf": [{ "$ref": "#/definitions/stringList" }, { "type": "array", "minItems": 1 }]
+        },
+        "structuredExportMappings": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["canonicalJson", "ccda", "fhirR4"],
+          "properties": {
+            "canonicalJson": { "const": "implemented" },
+            "ccda": { "enum": ["mapped-not-yet-emitted", "not-mapped"] },
+            "fhirR4": { "const": "mapped-not-yet-emitted" }
+          }
+        },
+        "fixtureIds": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^industry-fixture-" }
+        },
+        "mappingSources": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^(?:https?://|urn:)" }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceId", "sourceType", "location", "retrievedAt", "licenseNote"],
+      "properties": {
+        "sourceId": { "type": "string", "minLength": 1 },
+        "sourceType": { "type": "string", "minLength": 1 },
+        "location": { "type": "string", "minLength": 1 },
+        "retrievedAt": { "type": "string", "format": "date" },
+        "licenseNote": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

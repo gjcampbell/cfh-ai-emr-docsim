@@ -1,0 +1,17 @@
+{
+  "purpose": "Rasterize immutable PDF artifacts into deterministic native page PNGs.",
+  "boundedContext": "image-rendering",
+  "ownedAggregates": ["RasterizedPageResult"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["PdfRasterized"],
+  "eventsConsumed": ["PdfRendered"],
+  "allowedDependencies": ["@synthetic-emr/provider-contracts", "pdfjs-dist", "@napi-rs/canvas"],
+  "forbiddenDependencies": ["clinical state", "mutation selection", "AI providers"],
+  "configurationSections": ["ImageArtifacts.RasterDpi"],
+  "schemasOwned": [],
+  "providersImplemented": ["PdfRasterizeProvider"],
+  "testCommands": ["pnpm --filter @synthetic-emr/rasterize-canvas test"],
+  "knownDecisionsAndLimitations": [
+    "Native page rasters preserve the source PDF and are fixed at 96 DPI for reproducibility."
+  ]
+}

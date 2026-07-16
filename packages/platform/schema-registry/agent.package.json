@@ -1,0 +1,17 @@
+{
+  "purpose": "Strict AJV compilation and validation of versioned repository JSON schemas.",
+  "boundedContext": "platform-contracts",
+  "ownedAggregates": ["SchemaRegistry"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": ["ajv", "ajv-formats", "node:fs", "node:path"],
+  "forbiddenDependencies": ["packages/providers", "clinical mutation behavior"],
+  "configurationSections": [],
+  "schemasOwned": [],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/schema-registry test"],
+  "knownDecisionsAndLimitations": [
+    "Draft-07 schemas are loaded from the repository schemas directory."
+  ]
+}

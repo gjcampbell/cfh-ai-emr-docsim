@@ -1,0 +1,109 @@
+{
+  "catalogType": "document-taxonomy",
+  "id": "document-taxonomy-industry-v1",
+  "version": "1.0.0",
+  "status": "controlled-industry-taxonomy",
+  "families": [
+    {
+      "familyId": "identity-registration-administrative",
+      "label": "Identity, registration, and administrative",
+      "description": "Identity, coverage, consent, privacy, and administrative records."
+    },
+    {
+      "familyId": "referral-intake-triage-access",
+      "label": "Referral, intake, triage, and access",
+      "description": "Records that initiate, prioritize, authorize, or route access to care."
+    },
+    {
+      "familyId": "history-assessment",
+      "label": "History and assessment",
+      "description": "Clinical histories, examinations, and discipline-specific assessments."
+    },
+    {
+      "familyId": "encounter-progress-documentation",
+      "label": "Encounter and progress documentation",
+      "description": "Encounter notes that record clinical status, services, and progress."
+    },
+    {
+      "familyId": "orders-plans-instructions",
+      "label": "Orders, plans, and instructions",
+      "description": "Orders, plans of care, pathways, education, and instructions."
+    },
+    {
+      "familyId": "medication-allergy",
+      "label": "Medication and allergy",
+      "description": "Medication, administration, reconciliation, allergy, and adverse-reaction records."
+    },
+    {
+      "familyId": "laboratory-pathology",
+      "label": "Laboratory and pathology",
+      "description": "Laboratory, microbiology, pathology, cytology, molecular, and blood-bank reports."
+    },
+    {
+      "familyId": "imaging-diagnostics",
+      "label": "Imaging and diagnostics",
+      "description": "Imaging, cardiopulmonary, physiologic, and diagnostic interpretation reports."
+    },
+    {
+      "familyId": "procedures-surgery-anesthesia",
+      "label": "Procedures, surgery, and anesthesia",
+      "description": "Procedure, operative, anesthesia, sedation, implant, and recovery records."
+    },
+    {
+      "familyId": "consultation-care-coordination",
+      "label": "Consultation and care coordination",
+      "description": "Consultation, coordination, handoff, conference, and utilization records."
+    },
+    {
+      "familyId": "rehabilitation-therapy",
+      "label": "Rehabilitation and therapy",
+      "description": "Therapy evaluations, plans, treatments, reassessments, and summaries."
+    },
+    {
+      "familyId": "maternal-newborn-pediatric",
+      "label": "Maternal, newborn, and pediatric",
+      "description": "Prenatal, labor, delivery, newborn, development, and immunization records."
+    },
+    {
+      "familyId": "behavioral-health-substance-use",
+      "label": "Behavioral health and substance-use treatment",
+      "description": "Psychiatric, psychological, counseling, safety, and substance-use records."
+    },
+    {
+      "familyId": "post-acute-long-term-home-based-care",
+      "label": "Post-acute, long-term, and home-based care",
+      "description": "Home health, hospice, skilled nursing, long-term, and personal-care records."
+    },
+    {
+      "familyId": "transition-closure-summary",
+      "label": "Transition, closure, and summary",
+      "description": "Discharge, transfer, death, revocation, and episode summary records."
+    },
+    {
+      "familyId": "coding-billing-quality-compliance",
+      "label": "Coding, billing, quality, and compliance",
+      "description": "Coding, charge, claim, utilization, quality, incident, and compliance records."
+    },
+    {
+      "familyId": "patient-generated-device-originated",
+      "label": "Patient-generated and device-originated",
+      "description": "Questionnaires, patient-reported outcomes, monitoring, devices, messages, and uploads."
+    }
+  ],
+  "sourceProvenance": [
+    {
+      "sourceId": "agent-guide-industry-taxonomy",
+      "sourceType": "repository-design-authority",
+      "location": "docs/agent-implementation-guide.md#9-healthcare-document-family-taxonomy",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Repository-authored implementation guidance."
+    },
+    {
+      "sourceId": "loinc-document-ontology-2.82",
+      "sourceType": "official-terminology-documentation",
+      "location": "https://loinc.org/document-ontology/",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "LOINC codes and names used under the Regenstrief Institute LOINC license; no LOINC table is redistributed."
+    }
+  ]
+}

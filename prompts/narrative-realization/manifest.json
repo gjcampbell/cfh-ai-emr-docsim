@@ -1,0 +1,9 @@
+{
+  "promptTemplateId": "narrative-realization",
+  "version": "1.0.0",
+  "asset": "v1.md",
+  "taskType": "narrative-realization",
+  "networkPolicy": "offline",
+  "dataClassification": "synthetic",
+  "outputSchema": "schemas/provider/narrative-result.schema.json"
+}
