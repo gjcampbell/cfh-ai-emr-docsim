@@ -1,0 +1,106 @@
+{
+  "catalogType": "vendor-profile",
+  "id": "generic-post-acute-v1",
+  "version": "1.0.0",
+  "vendor": null,
+  "product": "Generic post-acute synthetic record",
+  "observedDate": "2026-07-16",
+  "careSettings": ["home-health", "hospice"],
+  "fidelityLevel": "generic-industry",
+  "evidenceConfidence": "deterministic",
+  "legalReviewStatus": "not-required-generic",
+  "publicationStatus": "published-generic",
+  "allowedUse": "synthetic-test-artifacts-only",
+  "restrictions": [
+    "No vendor identity or compatibility claim",
+    "No logos, screenshots, or proprietary assets"
+  ],
+  "watermark": "SYNTHETIC - NOT FOR CLINICAL USE",
+  "evidenceSetId": "evidence-set-generic-post-acute-v1-2026-07-16",
+  "properties": [
+    {
+      "propertyPath": "/presentation/eyebrow",
+      "status": "evidenced",
+      "value": "Generic Post-Acute Record",
+      "evidenceClaimIds": ["claim-generic-eyebrow"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/presentation/patientBannerFieldOrder",
+      "status": "evidenced",
+      "value": ["patientId", "episodeId", "documentId", "status", "authoredAt", "signedAt"],
+      "evidenceClaimIds": ["claim-generic-banner-order"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/presentation/patientBannerLabels",
+      "status": "evidenced",
+      "value": {
+        "patientId": "Patient token",
+        "episodeId": "Episode token",
+        "documentId": "Document ID",
+        "status": "Status",
+        "authoredAt": "Authored",
+        "signedAt": "Signed"
+      },
+      "evidenceClaimIds": ["claim-generic-banner-labels"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/presentation/sectionOrder/rn-visit-note",
+      "status": "evidenced",
+      "value": ["Assessment and Interventions"],
+      "evidenceClaimIds": ["claim-generic-rn-section-order"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/presentation/accentColor",
+      "status": "evidenced",
+      "value": "#1e5b74",
+      "evidenceClaimIds": ["claim-generic-accent"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/presentation/logo",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "Generic profiles intentionally have no vendor logo."
+    },
+    {
+      "propertyPath": "/workflow/navigationGroups",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The generic print profile does not claim an application navigation model."
+    },
+    {
+      "propertyPath": "/workflow/statusVocabulary",
+      "status": "evidenced",
+      "value": ["final", "amended"],
+      "evidenceClaimIds": ["claim-generic-status-vocabulary"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/exports/structuredMappings",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "FHIR and C-CDA mappings are deferred to the structured-interoperability phase."
+    }
+  ],
+  "knownUnknowns": [
+    "/exports/structuredMappings",
+    "/presentation/logo",
+    "/workflow/navigationGroups"
+  ],
+  "sourceProvenance": [
+    {
+      "sourceId": "source-agent-implementation-guide-2026-07-16",
+      "sourceType": "repository-design-authority",
+      "location": "vendor-evidence/evidence-sets/generic-post-acute-v1.json",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Repository-authored generic profile with no vendor assets or identity claims."
+    }
+  ]
+}

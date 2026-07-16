@@ -1,0 +1,30 @@
+{
+  "name": "@synthetic-emr/generation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@synthetic-emr/contracts": "workspace:*",
+    "@synthetic-emr/document-composition": "workspace:*",
+    "@synthetic-emr/domain-kernel": "workspace:*",
+    "@synthetic-emr/evaluation": "workspace:*",
+    "@synthetic-emr/mistakes": "workspace:*",
+    "@synthetic-emr/scenarios": "workspace:*",
+    "@synthetic-emr/simulation": "workspace:*",
+    "@synthetic-emr/structured-export": "workspace:*",
+    "@synthetic-emr/vendor-profiles": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "*",
+    "typescript": "*",
+    "vitest": "*"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "purpose": "Opt-in isolated Codex CLI structured-output adapter for synthetic narrative realization.",
+  "boundedContext": "provider-management",
+  "ownedAggregates": [],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": [
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/provider-contracts",
+    "ajv",
+    "node:child_process",
+    "node:fs",
+    "node:os",
+    "node:path"
+  ],
+  "forbiddenDependencies": ["patient-world mutation", "network-enabled research mode"],
+  "configurationSections": ["AI.CodeXCli"],
+  "schemasOwned": [],
+  "providersImplemented": ["LanguageModelProvider"],
+  "testCommands": ["pnpm --filter @synthetic-emr/ai-codex-cli test"],
+  "knownDecisionsAndLimitations": [
+    "Generation uses read-only, approval-never, user-config-free, rule-free, web-disabled, ephemeral execution; live calls are never part of default tests."
+  ]
+}

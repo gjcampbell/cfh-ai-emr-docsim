@@ -1,0 +1,107 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/compiled-scenario-plan-1.0.json",
+  "title": "CompiledScenarioPlan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scenario",
+    "compiledAt",
+    "catalogLock",
+    "stageSubseeds",
+    "documentObligations",
+    "variants"
+  ],
+  "properties": {
+    "scenario": { "$ref": "https://synthetic-emr.example/schemas/scenario-specification-1.0.json" },
+    "compiledAt": { "type": "string", "format": "date-time" },
+    "catalogLock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalogReleaseId", "mistakeDefinitionReleaseId", "vendorProfileId"],
+      "properties": {
+        "catalogReleaseId": {
+          "enum": ["catalog-post-acute-1.0.0", "catalog-post-acute-2.0.0"]
+        },
+        "mistakeDefinitionReleaseId": {
+          "enum": ["mistakes-careficient-targets-1.0.0", "mistakes-post-acute-2.0.0"]
+        },
+        "vendorProfileId": {
+          "enum": [
+            "generic-post-acute-v1",
+            "alayacare-inspired-public-v1",
+            "wellsky-inspired-public-v1"
+          ]
+        }
+      }
+    },
+    "stageSubseeds": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "documentObligations": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["obligationId", "documentType", "required", "dueAt", "authorRole"],
+        "properties": {
+          "obligationId": { "type": "string", "pattern": "^syn-" },
+          "documentType": {
+            "enum": [
+              "active-orders",
+              "aide-visit-note",
+              "allergy-profile",
+              "bereavement-plan",
+              "chaplain-note",
+              "death-visit-summary",
+              "discharge-summary",
+              "hope-assessment",
+              "idg-note",
+              "idt-care-plan",
+              "medical-social-work-note",
+              "medication-profile",
+              "oasis-e2-assessment",
+              "plan-of-care",
+              "prn-visit-note",
+              "recertification",
+              "referral-intake",
+              "rn-visit-note",
+              "start-of-care-assessment",
+              "therapy-visit-note",
+              "visit-signature-log"
+            ]
+          },
+          "required": { "const": true },
+          "dueAt": { "type": "string", "format": "date-time" },
+          "authorRole": {
+            "enum": [
+              "aide",
+              "chaplain",
+              "medical-social-worker",
+              "physician",
+              "physical-therapist",
+              "registered-nurse"
+            ]
+          }
+        }
+      }
+    },
+    "variants": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "enum": [
+          "positive",
+          "matched-negative",
+          "repaired",
+          "incomplete-packet",
+          "historical-distractor",
+          "source-authority"
+        ]
+      }
+    }
+  }
+}

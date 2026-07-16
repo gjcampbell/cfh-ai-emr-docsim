@@ -1,0 +1,25 @@
+{
+  "catalogType": "clinical-archetype",
+  "id": "archetype-older-adult-heart-failure-post-hospital-v1",
+  "version": "1.0.0",
+  "status": "controlled-fixture",
+  "careSettings": ["home"],
+  "programs": ["home-health"],
+  "inclusionConstraints": [
+    "age-65-or-older",
+    "recent-hospital-discharge",
+    "synthetic-heart-failure-example"
+  ],
+  "invalidCombinations": ["production-patient-identifier", "direct-clinical-use"],
+  "documentObligations": ["rn-visit-note", "medication-profile", "active-orders", "plan-of-care"],
+  "clinicalReviewStatus": "fixture-only-not-clinically-approved",
+  "sourceProvenance": [
+    {
+      "sourceId": "agent-implementation-guide-recommended-scenario",
+      "sourceType": "repository-design-authority",
+      "location": "docs/agent-implementation-guide.md#31-recommended-first-scenario-family",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Repository-authored implementation guidance."
+    }
+  ]
+}

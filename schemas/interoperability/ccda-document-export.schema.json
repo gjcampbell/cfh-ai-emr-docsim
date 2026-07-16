@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/ccda-document-export-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "documentId",
+    "documentType",
+    "mediaType",
+    "targetRelease",
+    "usRealmHeaderTemplateId",
+    "templateId",
+    "templateExtension",
+    "templateName",
+    "loincCode",
+    "xml",
+    "xmlContentHash",
+    "synthetic",
+    "watermark"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "documentId": { "type": "string", "pattern": "^syn-document-" },
+    "documentType": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "mediaType": { "const": "application/xml" },
+    "targetRelease": { "const": "C-CDA R2.1" },
+    "usRealmHeaderTemplateId": { "const": "2.16.840.1.113883.10.20.22.1.1" },
+    "templateId": {
+      "type": "string",
+      "pattern": "^2\\.16\\.840\\.1\\.113883\\.10\\.20\\.22\\.1\\.[0-9]+$"
+    },
+    "templateExtension": { "const": "2015-08-01" },
+    "templateName": {
+      "enum": ["Care Plan", "Consultation Note", "History and Physical", "Progress Note"]
+    },
+    "loincCode": { "type": "string", "pattern": "^[0-9]+-[0-9]$" },
+    "xml": {
+      "type": "string",
+      "minLength": 500,
+      "allOf": [
+        { "pattern": "^<\\?xml version=\"1\\.0\" encoding=\"UTF-8\"\\?>" },
+        { "pattern": "<ClinicalDocument[^>]+xmlns=\"urn:hl7-org:v3\"" },
+        { "pattern": "SYNTHETIC - NOT FOR CLINICAL USE" }
+      ]
+    },
+    "xmlContentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "synthetic": { "const": true },
+    "watermark": { "const": "SYNTHETIC - NOT FOR CLINICAL USE" }
+  }
+}

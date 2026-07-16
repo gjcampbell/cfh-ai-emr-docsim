@@ -1,0 +1,144 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/document-ast-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "documentId",
+    "documentType",
+    "title",
+    "status",
+    "patientId",
+    "episodeId",
+    "encounterId",
+    "authorId",
+    "authoredAt",
+    "signedAt",
+    "synthetic",
+    "watermark",
+    "sourceFactIds",
+    "sections",
+    "addenda"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "documentId": { "type": "string", "pattern": "^syn-document-" },
+    "documentType": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "title": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["amended", "final"] },
+    "patientId": { "type": "string", "pattern": "^syn-patient-" },
+    "episodeId": { "type": "string", "pattern": "^syn-episode-" },
+    "encounterId": { "type": "string", "pattern": "^syn-encounter-" },
+    "authorId": { "type": "string", "pattern": "^syn-actor-" },
+    "authoredAt": { "type": "string", "format": "date-time" },
+    "signedAt": { "type": "string", "format": "date-time" },
+    "synthetic": { "const": true },
+    "watermark": { "const": "SYNTHETIC - NOT FOR CLINICAL USE" },
+    "sourceFactIds": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sectionId", "heading", "blocks"],
+        "properties": {
+          "sectionId": { "type": "string", "minLength": 1 },
+          "heading": { "type": "string", "minLength": 1 },
+          "blocks": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/block" } }
+        }
+      }
+    },
+    "addenda": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "addendumId",
+          "authoredAt",
+          "authorId",
+          "text",
+          "evidenceAnchorId",
+          "sourceFactIds"
+        ],
+        "properties": {
+          "addendumId": { "type": "string", "pattern": "^syn-correction-" },
+          "authoredAt": { "type": "string", "format": "date-time" },
+          "authorId": { "type": "string", "pattern": "^syn-actor-" },
+          "text": { "type": "string", "minLength": 1 },
+          "evidenceAnchorId": { "type": "string", "pattern": "^anchor-" },
+          "sourceFactIds": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "block": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "fields"],
+          "properties": {
+            "type": { "const": "field-list" },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["label", "value", "state", "evidenceAnchorId", "sourceFactIds"],
+                "properties": {
+                  "label": { "type": "string" },
+                  "value": { "type": "string" },
+                  "state": { "enum": ["intentional-blank", "populated", "unavailable"] },
+                  "evidenceAnchorId": { "type": "string", "pattern": "^anchor-" },
+                  "sourceFactIds": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "text", "evidenceAnchorId", "sourceFactIds"],
+          "properties": {
+            "type": { "const": "narrative" },
+            "text": { "type": "string", "minLength": 1 },
+            "evidenceAnchorId": { "type": "string", "pattern": "^anchor-" },
+            "sourceFactIds": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "tone", "text", "evidenceAnchorId", "sourceFactIds"],
+          "properties": {
+            "type": { "const": "notice" },
+            "tone": { "enum": ["information", "warning"] },
+            "text": { "type": "string", "minLength": 1 },
+            "evidenceAnchorId": { "type": "string", "pattern": "^anchor-" },
+            "sourceFactIds": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "columns", "rows", "evidenceAnchorId", "sourceFactIds"],
+          "properties": {
+            "type": { "const": "table" },
+            "columns": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "rows": {
+              "type": "array",
+              "items": { "type": "array", "items": { "type": "string" } }
+            },
+            "evidenceAnchorId": { "type": "string", "pattern": "^anchor-" },
+            "sourceFactIds": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      ]
+    }
+  }
+}

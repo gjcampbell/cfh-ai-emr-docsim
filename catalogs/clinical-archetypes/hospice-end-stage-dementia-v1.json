@@ -1,0 +1,46 @@
+{
+  "catalogType": "clinical-archetype",
+  "id": "archetype-hospice-end-stage-dementia-v1",
+  "version": "1.0.0",
+  "status": "controlled-fixture",
+  "careSettings": ["home"],
+  "programs": ["hospice"],
+  "inclusionConstraints": [
+    "adult",
+    "hospice-election",
+    "caregiver-supported",
+    "longitudinal-episode"
+  ],
+  "invalidCombinations": ["production-patient-identifier", "direct-clinical-use"],
+  "documentObligations": [
+    "referral-intake",
+    "start-of-care-assessment",
+    "hope-assessment",
+    "rn-visit-note",
+    "prn-visit-note",
+    "medical-social-work-note",
+    "chaplain-note",
+    "aide-visit-note",
+    "idg-note",
+    "active-orders",
+    "medication-profile",
+    "allergy-profile",
+    "plan-of-care",
+    "idt-care-plan",
+    "visit-signature-log",
+    "recertification",
+    "discharge-summary",
+    "death-visit-summary",
+    "bereavement-plan"
+  ],
+  "clinicalReviewStatus": "fixture-only-not-clinically-approved",
+  "sourceProvenance": [
+    {
+      "sourceId": "agent-implementation-guide-phase-2",
+      "sourceType": "repository-design-authority",
+      "location": "docs/agent-implementation-guide.md#phase-2--full-post-acute-episode-sets",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Repository-authored implementation guidance."
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+schemaVersion: '1.0'
+scenarioId: 'HH-MED-001-ORD-001-POC-001-001'
+seed: 20260716001
+purpose: 'qa-evaluation'
+dataClassification: 'synthetic'
+
+patient:
+  archetype: 'older-adult-heart-failure-post-hospital'
+  ageRange: [76, 84]
+  sexAtBirth: 'female'
+  complexity: 'moderate'
+
+episode:
+  program: 'home-health'
+  careSetting: 'home'
+  startDate: '2026-06-01'
+  durationDays: 35
+
+staff:
+  - actorId: 'rn-case-manager'
+    role: 'registered-nurse'
+    experienceLevel: 'intermediate'
+    workload: 'high'
+    documentationStyle: 'concise'
+    correctionBehavior: 'responds-after-qa-query'
+  - actorId: 'ordering-provider'
+    role: 'physician'
+    experienceLevel: 'senior'
+    workload: 'normal'
+    documentationStyle: 'brief'
+
+documents:
+  vendorProfile: 'generic-post-acute-v1'
+  include:
+    - 'rn-visit-note'
+    - 'medication-profile'
+    - 'active-orders'
+    - 'plan-of-care'
+
+mistakes:
+  - targetRule: 'MED-001'
+    mutation: 'omit-active-medication-from-profile'
+    introducedAt: '2026-06-10T10:00:00-05:00'
+    repairAfterHours: 30
+  - targetRule: 'ORD-001'
+    mutation: 'document-treatment-without-active-order'
+    introducedAt: '2026-06-10T10:00:00-05:00'
+    repairAfterHours: 30
+  - targetRule: 'POC-001'
+    mutation: 'omit-new-symptom-from-care-plan'
+    introducedAt: '2026-06-10T10:00:00-05:00'
+    repairAfterHours: 30
+
+variants:
+  - 'positive'
+  - 'matched-negative'
+  - 'repaired'
+  - 'incomplete-packet'
+  - 'historical-distractor'
+  - 'source-authority'
+
+outputs:
+  formats:
+    - 'canonical-json'
+    - 'fhir-r4'
+    - 'c-cda'
+    - 'page-images'
+    - 'scanner-artifacts'
+    - 'dicom'
+    - 'pdf'
+    - 'expected-qa-ledger'
+  pdf:
+    watermark: 'SYNTHETIC - NOT FOR CLINICAL USE'

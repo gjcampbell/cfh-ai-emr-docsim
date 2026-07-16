@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-757d399c9318",
+  "artifactType": "profile-evidence-set",
+  "createdAt": "2026-07-16T15:30:00.000Z",
+  "contentHash": "04fec5195da40371da8ee1dbff5811fe11deb97edb39b634d5490de3184db169",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": ["syn-research-artifact-1358ee4a3524", "syn-research-artifact-ac62d6c2022f"],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-post-acute-public-profiles-2026-07-16"
+  },
+  "dataClassification": "public-evidence",
+  "data": {
+    "schemaVersion": "1.0",
+    "evidenceSetId": "evidence-set-wellsky-inspired-public-v1-2026-07-16",
+    "profileId": "wellsky-inspired-public-v1",
+    "profileVersion": "1.0.0",
+    "createdAt": "2026-07-16T15:30:00.000Z",
+    "reviewStatus": "repository-reviewed-public-evidence",
+    "sourceIds": [
+      "source-wellsky-focus-of-care-training-2026-07-16",
+      "source-wellsky-home-health-training-2026-07-16"
+    ],
+    "claims": [
+      {
+        "claimId": "claim-wellsky-qualified-eyebrow",
+        "propertyPath": "/presentation/eyebrow",
+        "statement": "A qualified WellSky-inspired label identifies the public evidence shaping this candidate without claiming compatibility.",
+        "classification": "interpretation",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-wellsky-home-health-training-2026-07-16",
+            "snapshotId": "snapshot-8ad88bec82097af0",
+            "locator": "HH Training overview"
+          }
+        ]
+      },
+      {
+        "claimId": "claim-wellsky-rn-section-order",
+        "propertyPath": "/presentation/sectionOrder/rn-visit-note",
+        "statement": "The public clinician template presents visit-change, current-status, skilled-need, response, and next-visit topics in that order.",
+        "classification": "public-evidence",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-wellsky-focus-of-care-training-2026-07-16",
+            "snapshotId": "snapshot-db6aa2a664f90b58",
+            "locator": "Public training PDF, clinician template slide, page 37"
+          }
+        ]
+      },
+      {
+        "claimId": "claim-wellsky-workflow-vocabulary",
+        "propertyPath": "/workflow/navigationGroups",
+        "statement": "The public home-health training index names patient, episode, assessment, plan, order, visit-note, infection, and fall-tracking workflow areas.",
+        "classification": "public-evidence",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-wellsky-home-health-training-2026-07-16",
+            "snapshotId": "snapshot-8ad88bec82097af0",
+            "locator": "Clinical Training Parts 1 through 3"
+          }
+        ]
+      }
+    ]
+  }
+}

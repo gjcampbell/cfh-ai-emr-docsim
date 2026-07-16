@@ -1,0 +1,11 @@
+node_modules/
+.nx/
+dist/
+coverage/
+output/
+tmp/
+.env
+*.local.json
+playwright-report/
+test-results/
+deployments/local/secrets/

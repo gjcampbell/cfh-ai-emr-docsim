@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0",
+  "repository": "synthetic-emr-factory",
+  "architecture": "modular-monolith",
+  "runtime": {
+    "language": "TypeScript",
+    "packageManager": "pnpm",
+    "taskGraph": "Nx",
+    "minimumNodeVersion": "24.0.0"
+  },
+  "entryPoints": [
+    "apps/generator-cli/src/main.ts",
+    "apps/generator-api/src/main.ts",
+    "apps/generator-worker/src/main.ts"
+  ],
+  "sourceOfTruth": "case-ledger",
+  "defaultDataClassification": "synthetic",
+  "defaultNetworkPolicy": "offline",
+  "researchNetworkPolicy": "disabled-unless-explicit-official-domain-allowlist",
+  "requiredVerification": "pnpm agent:verify",
+  "capabilitiesManifest": "agent/current-capabilities.json",
+  "architectureDecisions": [
+    "adr/0001-controlled-ledger-and-state-layers.md",
+    "adr/0002-modular-monolith-and-provider-boundaries.md",
+    "adr/0003-pdf-projection-and-synthetic-controls.md",
+    "adr/0004-longitudinal-quality-obligations.md",
+    "adr/0005-isolated-research-evidence-and-envelopes.md",
+    "adr/0006-evidence-gated-presentation-profiles.md",
+    "adr/0007-catalog-driven-industry-documents.md",
+    "adr/0008-ledger-projected-structured-exports.md",
+    "adr/0009-immutable-image-projections-and-nondiagnostic-dicom.md",
+    "adr/0010-scoped-service-state-and-completed-bundle-publication.md"
+  ],
+  "forbiddenDependencyClasses": [
+    "provider-to-domain-reversal",
+    "infrastructure-in-domain",
+    "vendor-model-in-core",
+    "inline-prompt"
+  ]
+}

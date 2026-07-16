@@ -1,0 +1,119 @@
+{
+  "catalogType": "vendor-profile",
+  "id": "wellsky-inspired-public-v1",
+  "version": "1.0.0",
+  "vendor": "WellSky",
+  "product": "WellSky Home Health, public-evidence-inspired presentation",
+  "observedDate": "2026-07-16",
+  "careSettings": ["home-health"],
+  "fidelityLevel": "vendor-inspired",
+  "evidenceConfidence": "high",
+  "legalReviewStatus": "pending-independent-legal-review",
+  "publicationStatus": "candidate-public-evidence",
+  "allowedUse": "synthetic-test-artifacts-only",
+  "restrictions": [
+    "No vendor-compatible or pixel-accurate claim",
+    "No logos, screenshots, proprietary assets, or arbitrary style code",
+    "Unknown presentation properties use generic industry fallbacks"
+  ],
+  "watermark": "SYNTHETIC - NOT FOR CLINICAL USE",
+  "evidenceSetId": "evidence-set-wellsky-inspired-public-v1-2026-07-16",
+  "properties": [
+    {
+      "propertyPath": "/presentation/eyebrow",
+      "status": "evidenced",
+      "value": "WellSky-inspired Home Health Record",
+      "evidenceClaimIds": ["claim-wellsky-qualified-eyebrow"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/presentation/patientBannerFieldOrder",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The captured public sources do not establish a printed patient-banner field order."
+    },
+    {
+      "propertyPath": "/presentation/patientBannerLabels",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The captured public sources do not establish printed patient-banner labels."
+    },
+    {
+      "propertyPath": "/presentation/sectionOrder/rn-visit-note",
+      "status": "evidenced",
+      "value": [
+        "Since Last In-Home Visit",
+        "Current Status",
+        "Skilled Need/Focus of Care",
+        "Response to Today's Visit",
+        "Plan for Next Visit"
+      ],
+      "evidenceClaimIds": ["claim-wellsky-rn-section-order"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/presentation/accentColor",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "No print-safe color token was established from the captured public sources."
+    },
+    {
+      "propertyPath": "/presentation/logo",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "Vendor logos are prohibited and were not captured."
+    },
+    {
+      "propertyPath": "/workflow/navigationGroups",
+      "status": "evidenced",
+      "value": [
+        "My Patients",
+        "Episode Manager",
+        "Tools",
+        "OASIS assessment",
+        "Plan of Care dashboard",
+        "Physician orders",
+        "Routine visit notes",
+        "Infections",
+        "Fall tracker"
+      ],
+      "evidenceClaimIds": ["claim-wellsky-workflow-vocabulary"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/workflow/statusVocabulary",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The captured public sources do not establish a complete status vocabulary."
+    },
+    {
+      "propertyPath": "/exports/structuredMappings",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "No public export specification was captured for this candidate profile."
+    }
+  ],
+  "knownUnknowns": [
+    "/exports/structuredMappings",
+    "/presentation/accentColor",
+    "/presentation/logo",
+    "/presentation/patientBannerFieldOrder",
+    "/presentation/patientBannerLabels",
+    "/workflow/statusVocabulary"
+  ],
+  "sourceProvenance": [
+    {
+      "sourceId": "source-wellsky-home-health-training-2026-07-16",
+      "sourceType": "official-help-training",
+      "location": "vendor-evidence/evidence-sets/wellsky-inspired-public-v1.json",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Official public source; property claims are paraphrased and snapshot-linked."
+    }
+  ]
+}

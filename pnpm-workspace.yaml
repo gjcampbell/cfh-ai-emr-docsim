@@ -1,0 +1,14 @@
+packages:
+  - 'apps/*'
+  - 'packages/*/*'
+  - 'packages/*/*/*'
+
+allowBuilds:
+  esbuild: true
+  nx: true
+  protobufjs: set this to true or false
+
+onlyBuiltDependencies:
+  - esbuild
+  - nx
+  - playwright

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-1358ee4a3524",
+  "artifactType": "research-source",
+  "createdAt": "2026-07-16T15:30:00.000Z",
+  "contentHash": "5aedea3ddb876e67ba2aee6c6bdb30cf6ab1e19b0c42626e68e6990fea282cb4",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": [],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-post-acute-public-profiles-2026-07-16"
+  },
+  "dataClassification": "public-evidence",
+  "data": {
+    "schemaVersion": "1.0",
+    "sourceId": "source-wellsky-home-health-training-2026-07-16",
+    "canonicalUrl": "https://training.wellsky.com/hh-training/",
+    "publisher": "WellSky",
+    "sourceType": "official-help-training",
+    "officialDomain": "training.wellsky.com",
+    "retrievedAt": "2026-07-16T15:30:00.000Z",
+    "licenseNote": "Official public training index; retain metadata, hash, and paraphrased claims only.",
+    "redistributionPolicy": "metadata-and-hash-only",
+    "accessStatus": "captured",
+    "snapshot": {
+      "snapshotId": "snapshot-8ad88bec82097af0",
+      "contentHash": "8ad88bec82097af05c9cca1dc50d201c147f13c3eee61ddbc2f87de7a119dc35",
+      "mediaType": "text/html",
+      "byteLength": 64364,
+      "contentStored": false
+    }
+  }
+}

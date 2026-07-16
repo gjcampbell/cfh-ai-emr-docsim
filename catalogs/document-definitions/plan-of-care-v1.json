@@ -1,0 +1,23 @@
+{
+  "catalogType": "document-definition",
+  "id": "document-plan-of-care-v1",
+  "version": "1.0.0",
+  "documentType": "plan-of-care",
+  "family": "orders-plans-and-instructions",
+  "careSettings": ["home"],
+  "allowedAuthorRoles": ["registered-nurse"],
+  "requiredSections": ["plan-of-care-content"],
+  "statusLifecycle": ["final", "amended"],
+  "loincDocumentCode": null,
+  "mappingStatus": "unknown-not-guessed",
+  "watermarkRequired": true,
+  "sourceProvenance": [
+    {
+      "sourceId": "agent-implementation-guide-phase-1",
+      "sourceType": "repository-design-authority",
+      "location": "docs/agent-implementation-guide.md#phase-1--first-useful-pdf-chart-packet",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Repository-authored implementation guidance."
+    }
+  ]
+}

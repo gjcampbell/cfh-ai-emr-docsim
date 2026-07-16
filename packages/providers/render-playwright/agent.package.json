@@ -1,0 +1,24 @@
+{
+  "purpose": "Project validated DocumentAst artifacts into generic post-acute PDFs using Playwright.",
+  "boundedContext": "rendering",
+  "ownedAggregates": ["RenderedArtifact", "VisualValidationReport"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["PdfRendered"],
+  "eventsConsumed": ["DocumentComposed"],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/provider-contracts",
+    "playwright",
+    "pdf-lib",
+    "pdfjs-dist"
+  ],
+  "forbiddenDependencies": ["patient world", "mutation selection", "AI providers"],
+  "configurationSections": ["Rendering.Provider=playwright"],
+  "schemasOwned": [],
+  "providersImplemented": ["PdfRenderProvider"],
+  "testCommands": ["pnpm --filter @synthetic-emr/render-playwright test"],
+  "knownDecisionsAndLimitations": [
+    "Initial profile is generic-post-acute-v1 with no vendor assets."
+  ]
+}

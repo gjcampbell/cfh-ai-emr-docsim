@@ -1,0 +1,27 @@
+{
+  "catalogType": "mistake-definition",
+  "id": "ORD-001-omit-record-fact-v1",
+  "version": "1.0.0",
+  "targetRuleId": "ORD-001",
+  "operator": "OmitRecordFact",
+  "sourceObjectType": "order",
+  "targetSurface": "active-orders",
+  "preconditions": ["intervention-is-documented", "order-is-expected", "order-source-expected"],
+  "invariants": [
+    "narrative-trigger-remains",
+    "clinical-reality-unchanged",
+    "no-other-facts-change"
+  ],
+  "reversible": true,
+  "correctionOperator": "RestoreRecordFactPlusAddendum",
+  "expectedSeverity": "high",
+  "sourceProvenance": [
+    {
+      "sourceId": "careficient-generator-target-from-guide",
+      "sourceType": "repository-design-authority",
+      "location": "docs/agent-implementation-guide.md",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Rule identifier and acceptance intent supplied in repository guidance; no external rule content copied."
+    }
+  ]
+}

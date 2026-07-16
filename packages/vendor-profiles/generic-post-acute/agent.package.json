@@ -1,0 +1,21 @@
+{
+  "purpose": "Evidence-safe generic post-acute labels and layout tokens with no vendor fidelity claim.",
+  "boundedContext": "vendor-profiles",
+  "ownedAggregates": ["VendorProfile"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": [],
+  "forbiddenDependencies": [
+    "vendor logos",
+    "proprietary screenshots",
+    "unsupported compatibility mappings"
+  ],
+  "configurationSections": [],
+  "schemasOwned": ["schemas/vendor-profile"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/vendor-profile-generic-post-acute test"],
+  "knownDecisionsAndLimitations": [
+    "Fidelity level is generic-industry; unknown standard mappings remain explicit."
+  ]
+}

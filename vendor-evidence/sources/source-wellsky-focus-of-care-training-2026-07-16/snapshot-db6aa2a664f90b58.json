@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-ac62d6c2022f",
+  "artifactType": "research-source",
+  "createdAt": "2026-07-16T15:30:00.000Z",
+  "contentHash": "f494f7efb6ceeba607050c63bf1fbd76d49a57ce6b774295285323ec0d9cb838",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": [],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-post-acute-public-profiles-2026-07-16"
+  },
+  "dataClassification": "public-evidence",
+  "data": {
+    "schemaVersion": "1.0",
+    "sourceId": "source-wellsky-focus-of-care-training-2026-07-16",
+    "canonicalUrl": "https://learning.wellsky.com/pluginfile.php/227997/mod_resource/content/1/2024%20FOC%20Presentation%20_%20WS_V4_WLC.pdf",
+    "publisher": "WellSky",
+    "sourceType": "official-help-training",
+    "officialDomain": "learning.wellsky.com",
+    "retrievedAt": "2026-07-16T15:30:00.000Z",
+    "licenseNote": "Official public training resource; retain metadata, hash, locators, and paraphrased claims only.",
+    "redistributionPolicy": "metadata-and-hash-only",
+    "accessStatus": "captured",
+    "snapshot": {
+      "snapshotId": "snapshot-db6aa2a664f90b58",
+      "contentHash": "db6aa2a664f90b581226cfef360b14c16954d23b409b6b3477854f660b726492",
+      "mediaType": "application/pdf",
+      "byteLength": 2610660,
+      "contentStored": false
+    }
+  }
+}

@@ -1,0 +1,309 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/image-artifact-set-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "imageArtifactSetId",
+    "scenarioId",
+    "variantId",
+    "sourceLedgerContentHash",
+    "sourceVariantContentHash",
+    "generatedAt",
+    "synthetic",
+    "watermark",
+    "documents",
+    "dicom",
+    "validation"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "imageArtifactSetId": { "type": "string", "minLength": 1 },
+    "scenarioId": { "type": "string", "minLength": 1 },
+    "variantId": { "type": "string", "minLength": 1 },
+    "sourceLedgerContentHash": { "$ref": "#/definitions/hash" },
+    "sourceVariantContentHash": { "$ref": "#/definitions/hash" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "synthetic": { "const": true },
+    "watermark": { "const": "SYNTHETIC - NOT FOR CLINICAL USE" },
+    "documents": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/documentSet" }
+    },
+    "dicom": { "$ref": "#/definitions/dicom" },
+    "validation": {
+      "$ref": "https://synthetic-emr.example/schemas/image-artifact-validation-1.0.json"
+    }
+  },
+  "definitions": {
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "pageImage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifactId",
+        "documentId",
+        "pageNumber",
+        "kind",
+        "mediaType",
+        "relativePath",
+        "widthPixels",
+        "heightPixels",
+        "dpi",
+        "contentHash",
+        "sourceContentHash",
+        "transformationPlanId",
+        "syntheticMarker"
+      ],
+      "properties": {
+        "artifactId": { "type": "string", "minLength": 1 },
+        "documentId": { "type": "string", "minLength": 1 },
+        "pageNumber": { "type": "integer", "minimum": 1 },
+        "kind": { "enum": ["native-raster", "synthetic-overlay", "degraded-scan"] },
+        "mediaType": { "enum": ["image/png", "image/jpeg"] },
+        "relativePath": { "type": "string", "minLength": 1 },
+        "widthPixels": { "type": "integer", "minimum": 1 },
+        "heightPixels": { "type": "integer", "minimum": 1 },
+        "dpi": { "const": 96 },
+        "contentHash": { "$ref": "#/definitions/hash" },
+        "sourceContentHash": { "$ref": "#/definitions/hash" },
+        "transformationPlanId": { "type": ["string", "null"], "minLength": 1 },
+        "syntheticMarker": { "const": "SYNTHETIC - NOT FOR CLINICAL USE" }
+      }
+    },
+    "overlay": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "text", "xPercent", "yPercent", "rotationDegrees", "opacity"],
+          "properties": {
+            "type": { "const": "stamp" },
+            "text": { "const": "SYNTHETIC QA COPY" },
+            "xPercent": { "type": "number", "minimum": 0, "maximum": 100 },
+            "yPercent": { "type": "number", "minimum": 0, "maximum": 100 },
+            "rotationDegrees": { "type": "number", "minimum": -180, "maximum": 180 },
+            "opacity": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "text", "xPercent", "yPercent", "rotationDegrees", "opacity"],
+          "properties": {
+            "type": { "const": "handwriting" },
+            "text": { "const": "synthetic review note" },
+            "xPercent": { "type": "number", "minimum": 0, "maximum": 100 },
+            "yPercent": { "type": "number", "minimum": 0, "maximum": 100 },
+            "rotationDegrees": { "type": "number", "minimum": -180, "maximum": 180 },
+            "opacity": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+          }
+        }
+      ]
+    },
+    "overlayPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["planId", "seed", "overlays"],
+      "properties": {
+        "planId": { "type": "string", "minLength": 1 },
+        "seed": { "type": "integer", "minimum": 0 },
+        "overlays": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "$ref": "#/definitions/overlay" }
+        }
+      }
+    },
+    "scannerPlan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "planId",
+        "seed",
+        "skewDegrees",
+        "jpegQuality",
+        "scannerBandOpacity",
+        "edgeShadowOpacity",
+        "edgeClipPixels",
+        "intendedFailureDomain",
+        "clinicalRecordMutationIds"
+      ],
+      "properties": {
+        "planId": { "type": "string", "minLength": 1 },
+        "seed": { "type": "integer", "minimum": 0 },
+        "skewDegrees": { "type": "number", "minimum": -3, "maximum": 3 },
+        "jpegQuality": { "type": "integer", "minimum": 20, "maximum": 95 },
+        "scannerBandOpacity": { "type": "number", "minimum": 0, "maximum": 0.25 },
+        "edgeShadowOpacity": { "type": "number", "minimum": 0, "maximum": 0.25 },
+        "edgeClipPixels": { "type": "integer", "minimum": 0, "maximum": 24 },
+        "intendedFailureDomain": { "const": "document-intelligence" },
+        "clinicalRecordMutationIds": { "type": "array", "maxItems": 0 }
+      }
+    },
+    "imageOnlyPdf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifactId",
+        "documentId",
+        "relativePath",
+        "pageCount",
+        "contentHash",
+        "sourcePdfContentHash",
+        "transformationPlanId",
+        "textLayerPresent",
+        "syntheticMarker"
+      ],
+      "properties": {
+        "artifactId": { "type": "string", "minLength": 1 },
+        "documentId": { "type": "string", "minLength": 1 },
+        "relativePath": { "type": "string", "minLength": 1 },
+        "pageCount": { "type": "integer", "minimum": 1 },
+        "contentHash": { "$ref": "#/definitions/hash" },
+        "sourcePdfContentHash": { "$ref": "#/definitions/hash" },
+        "transformationPlanId": { "type": "string", "minLength": 1 },
+        "textLayerPresent": { "const": false },
+        "syntheticMarker": { "const": "SYNTHETIC - NOT FOR CLINICAL USE" }
+      }
+    },
+    "documentSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "documentId",
+        "documentType",
+        "sourcePdfContentHash",
+        "nativePages",
+        "overlayPlan",
+        "overlayPages",
+        "scannerPlan",
+        "degradedPages",
+        "imageOnlyPdf"
+      ],
+      "properties": {
+        "documentId": { "type": "string", "minLength": 1 },
+        "documentType": { "type": "string", "minLength": 1 },
+        "sourcePdfContentHash": { "$ref": "#/definitions/hash" },
+        "nativePages": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/pageImage" }
+        },
+        "overlayPlan": { "$ref": "#/definitions/overlayPlan" },
+        "overlayPages": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/pageImage" }
+        },
+        "scannerPlan": { "$ref": "#/definitions/scannerPlan" },
+        "degradedPages": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/pageImage" }
+        },
+        "imageOnlyPdf": { "$ref": "#/definitions/imageOnlyPdf" }
+      }
+    },
+    "dicomElement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vr"],
+      "properties": {
+        "vr": { "type": "string", "pattern": "^[A-Z]{2}$" },
+        "Value": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "number" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["Alphabetic"],
+                "properties": { "Alphabetic": { "type": "string", "minLength": 1 } }
+              }
+            ]
+          }
+        },
+        "BulkDataURI": { "type": "string", "minLength": 1 }
+      }
+    },
+    "dicom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifactId",
+        "relativePath",
+        "contentHash",
+        "sopClassUid",
+        "transferSyntaxUid",
+        "studyInstanceUid",
+        "seriesInstanceUid",
+        "sopInstanceUid",
+        "modality",
+        "conversionType",
+        "rows",
+        "columns",
+        "bitsAllocated",
+        "photometricInterpretation",
+        "patientId",
+        "episodeId",
+        "encounterId",
+        "sourceLedgerContentHash",
+        "generatedAt",
+        "synthetic",
+        "diagnosticUse",
+        "burnedInAnnotation",
+        "syntheticMarker",
+        "fhirLinks",
+        "dicomWebMetadata"
+      ],
+      "properties": {
+        "artifactId": { "type": "string", "minLength": 1 },
+        "relativePath": { "type": "string", "minLength": 1 },
+        "contentHash": { "$ref": "#/definitions/hash" },
+        "sopClassUid": { "const": "1.2.840.10008.5.1.4.1.1.7" },
+        "transferSyntaxUid": { "const": "1.2.840.10008.1.2.1" },
+        "studyInstanceUid": { "type": "string", "pattern": "^2\\.25\\.[0-9]+$" },
+        "seriesInstanceUid": { "type": "string", "pattern": "^2\\.25\\.[0-9]+$" },
+        "sopInstanceUid": { "type": "string", "pattern": "^2\\.25\\.[0-9]+$" },
+        "modality": { "const": "OT" },
+        "conversionType": { "const": "SYN" },
+        "rows": { "const": 256 },
+        "columns": { "const": 256 },
+        "bitsAllocated": { "const": 8 },
+        "photometricInterpretation": { "const": "MONOCHROME2" },
+        "patientId": { "type": "string", "minLength": 1 },
+        "episodeId": { "type": "string", "minLength": 1 },
+        "encounterId": { "type": "string", "minLength": 1 },
+        "sourceLedgerContentHash": { "$ref": "#/definitions/hash" },
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "synthetic": { "const": true },
+        "diagnosticUse": { "const": false },
+        "burnedInAnnotation": { "const": "YES" },
+        "syntheticMarker": { "const": "SYNTHETIC - NOT FOR CLINICAL USE" },
+        "fhirLinks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["imagingStudyId", "diagnosticReportId", "documentReferenceId"],
+          "properties": {
+            "imagingStudyId": { "type": "string", "minLength": 1 },
+            "diagnosticReportId": { "type": "string", "minLength": 1 },
+            "documentReferenceId": { "type": "string", "minLength": 1 }
+          }
+        },
+        "dicomWebMetadata": {
+          "type": "object",
+          "minProperties": 12,
+          "propertyNames": { "pattern": "^[0-9A-F]{8}$" },
+          "additionalProperties": { "$ref": "#/definitions/dicomElement" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/industry-coverage-matrix-1.0.json",
+  "title": "IndustryCoverageMatrix",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "matrixId",
+    "taxonomyId",
+    "definitionSetId",
+    "rowCount",
+    "rows",
+    "axes",
+    "priorityCoverage",
+    "gaps"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "matrixId": { "type": "string", "pattern": "^syn-industry-coverage-" },
+    "taxonomyId": { "type": "string", "pattern": "^document-taxonomy-" },
+    "definitionSetId": { "type": "string", "pattern": "^document-set-industry-" },
+    "rowCount": { "type": "integer", "minimum": 6 },
+    "rows": { "type": "array", "minItems": 6, "items": { "$ref": "#/definitions/row" } },
+    "axes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "careSettings",
+        "documentFamilies",
+        "documentTypes",
+        "vendorProfiles",
+        "actorRoles",
+        "mistakeTypes",
+        "severities",
+        "correctionStates",
+        "outputFormats"
+      ],
+      "properties": {
+        "careSettings": { "$ref": "#/definitions/stringList" },
+        "documentFamilies": { "$ref": "#/definitions/stringList" },
+        "documentTypes": { "$ref": "#/definitions/stringList" },
+        "vendorProfiles": { "$ref": "#/definitions/stringList" },
+        "actorRoles": { "$ref": "#/definitions/stringList" },
+        "mistakeTypes": { "$ref": "#/definitions/stringList" },
+        "severities": { "$ref": "#/definitions/stringList" },
+        "correctionStates": { "$ref": "#/definitions/stringList" },
+        "outputFormats": { "$ref": "#/definitions/stringList" }
+      }
+    },
+    "priorityCoverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "acute-inpatient-and-ed",
+        "ambulatory-primary-care",
+        "behavioral-health",
+        "diagnostics-and-imaging",
+        "rehabilitation",
+        "surgery-and-procedure"
+      ],
+      "properties": {
+        "acute-inpatient-and-ed": { "$ref": "#/definitions/nonEmptyStringList" },
+        "ambulatory-primary-care": { "$ref": "#/definitions/nonEmptyStringList" },
+        "behavioral-health": { "$ref": "#/definitions/nonEmptyStringList" },
+        "diagnostics-and-imaging": { "$ref": "#/definitions/nonEmptyStringList" },
+        "rehabilitation": { "$ref": "#/definitions/nonEmptyStringList" },
+        "surgery-and-procedure": { "$ref": "#/definitions/nonEmptyStringList" }
+      }
+    },
+    "gaps": { "$ref": "#/definitions/stringList" }
+  },
+  "definitions": {
+    "stringList": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "nonEmptyStringList": {
+      "allOf": [{ "$ref": "#/definitions/stringList" }, { "type": "array", "minItems": 1 }]
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "careSetting",
+        "documentFamily",
+        "documentType",
+        "vendorProfile",
+        "actorRoles",
+        "mistakeTypes",
+        "severities",
+        "correctionStates",
+        "outputFormats",
+        "fixtureCaseTypes",
+        "mappings"
+      ],
+      "properties": {
+        "careSetting": { "type": "string", "minLength": 1 },
+        "documentFamily": { "type": "string", "minLength": 1 },
+        "documentType": { "type": "string", "minLength": 1 },
+        "vendorProfile": { "type": "null" },
+        "actorRoles": { "$ref": "#/definitions/nonEmptyStringList" },
+        "mistakeTypes": { "$ref": "#/definitions/nonEmptyStringList" },
+        "severities": { "$ref": "#/definitions/nonEmptyStringList" },
+        "correctionStates": { "$ref": "#/definitions/nonEmptyStringList" },
+        "outputFormats": { "$ref": "#/definitions/nonEmptyStringList" },
+        "fixtureCaseTypes": { "$ref": "#/definitions/nonEmptyStringList" },
+        "mappings": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["loinc", "ccda", "fhirR4"],
+          "properties": {
+            "loinc": { "const": true },
+            "ccda": { "type": "boolean" },
+            "fhirR4": { "const": true }
+          }
+        }
+      }
+    }
+  }
+}

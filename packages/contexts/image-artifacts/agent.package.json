@@ -1,0 +1,29 @@
+{
+  "purpose": "Orchestrate page raster, visible synthetic overlay, scanner degradation, image-only PDF, and non-diagnostic DICOM projections without mutating clinical state.",
+  "boundedContext": "image-artifacts",
+  "ownedAggregates": ["ImageArtifactSet", "ImageArtifactValidationReport"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["ImageArtifactSetProjected"],
+  "eventsConsumed": ["PdfRendered", "CaseLedgerGenerated"],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/provider-contracts",
+    "@synthetic-emr/schema-registry"
+  ],
+  "forbiddenDependencies": [
+    "packages/providers",
+    "playwright",
+    "pdf-lib",
+    "DICOM libraries",
+    "clinical state mutation"
+  ],
+  "configurationSections": ["ImageArtifacts"],
+  "schemasOwned": ["schemas/imaging"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/image-artifacts test"],
+  "knownDecisionsAndLimitations": [
+    "Internal profile validation is enforced; an external DICOM validator is an explicit remaining gap.",
+    "Scanner artifacts are classified as document-intelligence challenges, not clinical mistakes."
+  ]
+}

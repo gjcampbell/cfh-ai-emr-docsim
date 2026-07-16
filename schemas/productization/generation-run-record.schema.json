@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/generation-run-record-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "generationRunRecordId",
+    "campaignId",
+    "workItemId",
+    "tenantId",
+    "workspaceId",
+    "scenarioId",
+    "scenarioContentHash",
+    "status",
+    "requestedAt",
+    "startedAt",
+    "completedAt",
+    "attempt",
+    "bundleLocators",
+    "lastError"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "generationRunRecordId": { "type": "string", "pattern": "^syn-generation-run-record-" },
+    "campaignId": { "type": "string", "pattern": "^syn-campaign-" },
+    "workItemId": { "type": "string", "pattern": "^syn-work-item-" },
+    "tenantId": { "type": "string", "pattern": "^syn-tenant-[a-z0-9-]+$" },
+    "workspaceId": { "type": "string", "pattern": "^syn-workspace-[a-z0-9-]+$" },
+    "scenarioId": { "type": "string", "minLength": 1 },
+    "scenarioContentHash": { "$ref": "#/definitions/hash" },
+    "status": { "enum": ["completed", "failed", "queued", "running"] },
+    "requestedAt": { "type": "string", "format": "date-time" },
+    "startedAt": { "type": ["string", "null"], "format": "date-time" },
+    "completedAt": { "type": ["string", "null"], "format": "date-time" },
+    "attempt": { "type": "integer", "minimum": 0 },
+    "bundleLocators": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/bundleLocator" }
+    },
+    "lastError": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "message", "retryable"],
+          "properties": {
+            "type": { "type": "string", "minLength": 1 },
+            "message": { "type": "string", "minLength": 1 },
+            "retryable": { "type": "boolean" }
+          }
+        }
+      ]
+    }
+  },
+  "definitions": {
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "bundleLocator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "artifactUri",
+        "objectKey",
+        "totalBytes",
+        "manifestContentHash",
+        "publishedAt",
+        "synthetic",
+        "dataClassification"
+      ],
+      "properties": {
+        "runId": { "type": "string", "pattern": "^syn-run-" },
+        "artifactUri": { "type": "string", "pattern": "^(s3|file)://" },
+        "objectKey": { "type": "string", "minLength": 1 },
+        "totalBytes": { "type": "integer", "minimum": 1 },
+        "manifestContentHash": { "$ref": "#/definitions/hash" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "synthetic": { "const": true },
+        "dataClassification": { "const": "synthetic" }
+      }
+    }
+  }
+}

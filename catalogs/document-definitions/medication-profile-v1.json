@@ -1,0 +1,23 @@
+{
+  "catalogType": "document-definition",
+  "id": "document-medication-profile-v1",
+  "version": "1.0.0",
+  "documentType": "medication-profile",
+  "family": "medication-and-allergy",
+  "careSettings": ["home"],
+  "allowedAuthorRoles": ["registered-nurse"],
+  "requiredSections": ["medication-profile-content"],
+  "statusLifecycle": ["final", "amended"],
+  "loincDocumentCode": null,
+  "mappingStatus": "unknown-not-guessed",
+  "watermarkRequired": true,
+  "sourceProvenance": [
+    {
+      "sourceId": "agent-implementation-guide-phase-1",
+      "sourceType": "repository-design-authority",
+      "location": "docs/agent-implementation-guide.md#phase-1--first-useful-pdf-chart-packet",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Repository-authored implementation guidance."
+    }
+  ]
+}

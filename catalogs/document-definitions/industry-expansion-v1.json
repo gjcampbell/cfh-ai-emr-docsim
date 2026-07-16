@@ -1,0 +1,1765 @@
+{
+  "catalogType": "industry-document-definition-set",
+  "id": "document-set-industry-phase4-v1",
+  "version": "1.0.0",
+  "taxonomyId": "document-taxonomy-industry-v1",
+  "status": "controlled-fixture",
+  "dataClassification": "synthetic",
+  "definitions": [
+    {
+      "id": "document-industry-ambulatory-progress-note-v1",
+      "version": "1.0.0",
+      "documentType": "ambulatory-progress-note",
+      "title": "Ambulatory Progress Note",
+      "family": "encounter-progress-documentation",
+      "phase4Priority": "ambulatory-primary-care",
+      "careSettings": ["ambulatory"],
+      "programs": ["primary-care"],
+      "specialties": ["family-medicine", "general-internal-medicine"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "11506-3",
+        "display": "Progress note"
+      },
+      "ccdaTemplateMapping": {
+        "release": "C-CDA R2.1",
+        "templateIdRoot": "2.16.840.1.113883.10.20.22.1.9",
+        "templateIdExtension": "2015-08-01",
+        "profileUri": "http://hl7.org/cda/us/ccda/StructureDefinition/ProgressNote"
+      },
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "11506-3",
+          "display": "Progress note"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "encounter-progress-documentation",
+          "display": "Encounter and progress documentation"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "11506-3",
+          "display": "Progress note"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["physician", "nurse-practitioner", "physician-assistant"],
+      "triggeringWorkflowEvents": ["ambulatory-encounter-completed"],
+      "requiredSections": [
+        {
+          "sectionId": "assessment-and-plan",
+          "title": "Assessment and Plan",
+          "cardinality": "1..1",
+          "requiredFields": [
+            {
+              "fieldId": "assessment",
+              "label": "Assessment",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "plan",
+              "label": "Plan",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": [
+            {
+              "fieldId": "follow-up",
+              "label": "Follow-up",
+              "cardinality": "0..1",
+              "valueType": "string",
+              "terminologyBinding": null
+            }
+          ]
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "subjective-and-objective",
+          "title": "Subjective and Objective",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "encounter-summary",
+              "label": "Encounter summary",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": true,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": [],
+      "timingRules": ["authored-at-or-after-encounter"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "mapped-not-yet-emitted",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-ambulatory-progress-note-positive",
+        "industry-fixture-ambulatory-progress-note-negative",
+        "industry-fixture-ambulatory-progress-note-incomplete",
+        "industry-fixture-ambulatory-progress-note-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/11506-3/",
+        "https://build.fhir.org/ig/HL7/CDA-ccda-2.1-sd/StructureDefinition-ProgressNote.html",
+        "https://hl7.org/fhir/R4/composition.html"
+      ]
+    },
+    {
+      "id": "document-industry-ambulatory-consult-note-v1",
+      "version": "1.0.0",
+      "documentType": "ambulatory-consult-note",
+      "title": "Ambulatory Consultation Note",
+      "family": "consultation-care-coordination",
+      "phase4Priority": "ambulatory-primary-care",
+      "careSettings": ["ambulatory"],
+      "programs": ["specialty-consultation"],
+      "specialties": ["general-internal-medicine"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "34101-6",
+        "display": "General medicine Outpatient Consult note"
+      },
+      "ccdaTemplateMapping": {
+        "release": "C-CDA R2.1",
+        "templateIdRoot": "2.16.840.1.113883.10.20.22.1.4",
+        "templateIdExtension": "2015-08-01",
+        "profileUri": "http://hl7.org/cda/us/ccda/StructureDefinition/ConsultationNote"
+      },
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "34101-6",
+          "display": "General medicine Outpatient Consult note"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "consultation-care-coordination",
+          "display": "Consultation and care coordination"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "34101-6",
+          "display": "General medicine Outpatient Consult note"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["consulting-physician", "nurse-practitioner"],
+      "triggeringWorkflowEvents": ["consultation-completed"],
+      "requiredSections": [
+        {
+          "sectionId": "consultation",
+          "title": "Consultation",
+          "cardinality": "1..1",
+          "requiredFields": [
+            {
+              "fieldId": "reason-for-referral",
+              "label": "Reason for referral",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "consultant-impression",
+              "label": "Consultant impression",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "recommendations",
+              "label": "Recommendations",
+              "cardinality": "1..*",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "communication",
+          "title": "Communication",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "recipient",
+              "label": "Communicated to",
+              "cardinality": "1..1",
+              "valueType": "string",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": true,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": ["referral-order"],
+      "timingRules": ["authored-after-consultation-request"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "mapped-not-yet-emitted",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-ambulatory-consult-note-positive",
+        "industry-fixture-ambulatory-consult-note-negative",
+        "industry-fixture-ambulatory-consult-note-incomplete",
+        "industry-fixture-ambulatory-consult-note-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/34101-6/",
+        "https://build.fhir.org/ig/HL7/CDA-ccda-2.1-sd/StructureDefinition-ConsultationNote.html",
+        "https://hl7.org/fhir/R4/composition.html"
+      ]
+    },
+    {
+      "id": "document-industry-inpatient-admission-history-physical-v1",
+      "version": "1.0.0",
+      "documentType": "inpatient-admission-history-physical",
+      "title": "Inpatient Admission History and Physical",
+      "family": "history-assessment",
+      "phase4Priority": "acute-inpatient-and-ed",
+      "careSettings": ["inpatient"],
+      "programs": ["acute-inpatient"],
+      "specialties": ["hospital-medicine"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "51849-8",
+        "display": "Admission history and physical note"
+      },
+      "ccdaTemplateMapping": {
+        "release": "C-CDA R2.1",
+        "templateIdRoot": "2.16.840.1.113883.10.20.22.1.3",
+        "templateIdExtension": "2015-08-01",
+        "profileUri": "http://hl7.org/cda/us/ccda/StructureDefinition/HistoryandPhysical"
+      },
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "51849-8",
+          "display": "Admission history and physical note"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "history-assessment",
+          "display": "History and assessment"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "51849-8",
+          "display": "Admission history and physical note"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["physician", "nurse-practitioner", "physician-assistant"],
+      "triggeringWorkflowEvents": ["inpatient-admission"],
+      "requiredSections": [
+        {
+          "sectionId": "admission-assessment",
+          "title": "Admission Assessment",
+          "cardinality": "1..1",
+          "requiredFields": [
+            {
+              "fieldId": "chief-complaint",
+              "label": "Chief complaint",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "history-present-illness",
+              "label": "History of present illness",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "physical-examination",
+              "label": "Physical examination",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "assessment-plan",
+              "label": "Assessment and plan",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "admission-context",
+          "title": "Admission Context",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "source-of-history",
+              "label": "Source of history",
+              "cardinality": "1..1",
+              "valueType": "string",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": true,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": ["admission-order"],
+      "timingRules": ["authored-after-admission"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "mapped-not-yet-emitted",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-inpatient-admission-history-physical-positive",
+        "industry-fixture-inpatient-admission-history-physical-negative",
+        "industry-fixture-inpatient-admission-history-physical-incomplete",
+        "industry-fixture-inpatient-admission-history-physical-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/51849-8/",
+        "https://build.fhir.org/ig/HL7/CDA-ccda-2.1-sd/StructureDefinition-HistoryandPhysical.html",
+        "https://hl7.org/fhir/R4/composition.html"
+      ]
+    },
+    {
+      "id": "document-industry-inpatient-progress-note-v1",
+      "version": "1.0.0",
+      "documentType": "inpatient-progress-note",
+      "title": "Inpatient Progress Note",
+      "family": "encounter-progress-documentation",
+      "phase4Priority": "acute-inpatient-and-ed",
+      "careSettings": ["inpatient"],
+      "programs": ["acute-inpatient"],
+      "specialties": ["hospital-medicine"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "11506-3",
+        "display": "Progress note"
+      },
+      "ccdaTemplateMapping": {
+        "release": "C-CDA R2.1",
+        "templateIdRoot": "2.16.840.1.113883.10.20.22.1.9",
+        "templateIdExtension": "2015-08-01",
+        "profileUri": "http://hl7.org/cda/us/ccda/StructureDefinition/ProgressNote"
+      },
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "11506-3",
+          "display": "Progress note"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "encounter-progress-documentation",
+          "display": "Encounter and progress documentation"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "11506-3",
+          "display": "Progress note"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["physician", "nurse-practitioner", "physician-assistant"],
+      "triggeringWorkflowEvents": ["inpatient-daily-round"],
+      "requiredSections": [
+        {
+          "sectionId": "daily-progress",
+          "title": "Daily Progress",
+          "cardinality": "1..1",
+          "requiredFields": [
+            {
+              "fieldId": "interval-events",
+              "label": "Interval events",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "assessment",
+              "label": "Assessment",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "plan",
+              "label": "Plan",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "pending-items",
+          "title": "Pending Items",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "pending-results",
+              "label": "Pending results",
+              "cardinality": "1..*",
+              "valueType": "string",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": true,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": ["inpatient-admission-history-physical"],
+      "timingRules": ["authored-within-inpatient-encounter"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "mapped-not-yet-emitted",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-inpatient-progress-note-positive",
+        "industry-fixture-inpatient-progress-note-negative",
+        "industry-fixture-inpatient-progress-note-incomplete",
+        "industry-fixture-inpatient-progress-note-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/11506-3/",
+        "https://build.fhir.org/ig/HL7/CDA-ccda-2.1-sd/StructureDefinition-ProgressNote.html",
+        "https://hl7.org/fhir/R4/composition.html"
+      ]
+    },
+    {
+      "id": "document-industry-emergency-department-note-v1",
+      "version": "1.0.0",
+      "documentType": "emergency-department-note",
+      "title": "Emergency Department Note",
+      "family": "encounter-progress-documentation",
+      "phase4Priority": "acute-inpatient-and-ed",
+      "careSettings": ["emergency-department"],
+      "programs": ["emergency-care"],
+      "specialties": ["emergency-medicine"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "34111-5",
+        "display": "Emergency department Note"
+      },
+      "ccdaTemplateMapping": null,
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "34111-5",
+          "display": "Emergency department Note"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "encounter-progress-documentation",
+          "display": "Encounter and progress documentation"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "34111-5",
+          "display": "Emergency department Note"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["emergency-physician", "nurse-practitioner", "physician-assistant"],
+      "triggeringWorkflowEvents": ["emergency-encounter-disposition"],
+      "requiredSections": [
+        {
+          "sectionId": "emergency-evaluation",
+          "title": "Emergency Evaluation",
+          "cardinality": "1..1",
+          "requiredFields": [
+            {
+              "fieldId": "chief-complaint",
+              "label": "Chief complaint",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "medical-decision-making",
+              "label": "Medical decision making",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "disposition",
+              "label": "Disposition",
+              "cardinality": "1..1",
+              "valueType": "string",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "emergency-course",
+          "title": "Emergency Department Course",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "course-summary",
+              "label": "Course summary",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": true,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": [],
+      "timingRules": ["authored-within-emergency-encounter"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "not-mapped",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-emergency-department-note-positive",
+        "industry-fixture-emergency-department-note-negative",
+        "industry-fixture-emergency-department-note-incomplete",
+        "industry-fixture-emergency-department-note-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/34111-5/",
+        "https://hl7.org/fhir/R4/composition.html",
+        "https://hl7.org/fhir/R4/documentreference.html"
+      ]
+    },
+    {
+      "id": "document-industry-procedure-note-v1",
+      "version": "1.0.0",
+      "documentType": "procedure-note",
+      "title": "Procedure Note",
+      "family": "procedures-surgery-anesthesia",
+      "phase4Priority": "surgery-and-procedure",
+      "careSettings": ["perioperative"],
+      "programs": ["non-operative-procedure"],
+      "specialties": ["multi-specialty"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "28570-0",
+        "display": "Procedure note"
+      },
+      "ccdaTemplateMapping": {
+        "release": "C-CDA R2.1",
+        "templateIdRoot": "2.16.840.1.113883.10.20.22.1.6",
+        "templateIdExtension": "2015-08-01",
+        "profileUri": "http://hl7.org/cda/us/ccda/StructureDefinition/ProcedureNote"
+      },
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "28570-0",
+          "display": "Procedure note"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "procedures-surgery-anesthesia",
+          "display": "Procedures, surgery, and anesthesia"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "28570-0",
+          "display": "Procedure note"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["proceduralist", "physician"],
+      "triggeringWorkflowEvents": ["procedure-completed"],
+      "requiredSections": [
+        {
+          "sectionId": "procedure-details",
+          "title": "Procedure Details",
+          "cardinality": "1..1",
+          "requiredFields": [
+            {
+              "fieldId": "indication",
+              "label": "Indication",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "procedure-description",
+              "label": "Procedure description",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "findings",
+              "label": "Findings",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "complications",
+              "label": "Complications",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "procedure-disposition",
+          "title": "Disposition",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "post-procedure-disposition",
+              "label": "Post-procedure disposition",
+              "cardinality": "1..1",
+              "valueType": "string",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": true,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": ["procedure-order", "procedure-consent"],
+      "timingRules": ["authored-immediately-after-procedure"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "mapped-not-yet-emitted",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-procedure-note-positive",
+        "industry-fixture-procedure-note-negative",
+        "industry-fixture-procedure-note-incomplete",
+        "industry-fixture-procedure-note-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/28570-0/",
+        "https://build.fhir.org/ig/HL7/CDA-ccda-2.1-sd/StructureDefinition-ProcedureNote.html",
+        "https://hl7.org/fhir/R4/composition.html"
+      ]
+    },
+    {
+      "id": "document-industry-operative-note-v1",
+      "version": "1.0.0",
+      "documentType": "operative-note",
+      "title": "Operative Note",
+      "family": "procedures-surgery-anesthesia",
+      "phase4Priority": "surgery-and-procedure",
+      "careSettings": ["perioperative"],
+      "programs": ["surgery"],
+      "specialties": ["surgery"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "11504-8",
+        "display": "Surgical operation note"
+      },
+      "ccdaTemplateMapping": {
+        "release": "C-CDA R2.1",
+        "templateIdRoot": "2.16.840.1.113883.10.20.22.1.7",
+        "templateIdExtension": "2015-08-01",
+        "profileUri": "http://hl7.org/cda/us/ccda/StructureDefinition/OperativeNote"
+      },
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "11504-8",
+          "display": "Surgical operation note"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "procedures-surgery-anesthesia",
+          "display": "Procedures, surgery, and anesthesia"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "11504-8",
+          "display": "Surgical operation note"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["surgeon"],
+      "triggeringWorkflowEvents": ["surgical-procedure-completed"],
+      "requiredSections": [
+        {
+          "sectionId": "operative-details",
+          "title": "Operative Details",
+          "cardinality": "1..1",
+          "requiredFields": [
+            {
+              "fieldId": "preoperative-diagnosis",
+              "label": "Preoperative diagnosis",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "postoperative-diagnosis",
+              "label": "Postoperative diagnosis",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "procedure-performed",
+              "label": "Procedure performed",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "operative-findings",
+              "label": "Operative findings",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "estimated-blood-loss",
+              "label": "Estimated blood loss",
+              "cardinality": "1..1",
+              "valueType": "quantity",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "implants-and-specimens",
+          "title": "Implants and Specimens",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "implants-or-specimens",
+              "label": "Implants or specimens",
+              "cardinality": "1..*",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": false,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": ["procedure-consent", "preoperative-assessment"],
+      "timingRules": ["authored-immediately-after-operation"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "mapped-not-yet-emitted",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-operative-note-positive",
+        "industry-fixture-operative-note-negative",
+        "industry-fixture-operative-note-incomplete",
+        "industry-fixture-operative-note-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/11504-8/",
+        "https://build.fhir.org/ig/HL7/CDA-ccda-2.1-sd/StructureDefinition-OperativeNote.html",
+        "https://hl7.org/fhir/R4/composition.html"
+      ]
+    },
+    {
+      "id": "document-industry-laboratory-report-v1",
+      "version": "1.0.0",
+      "documentType": "laboratory-report",
+      "title": "Laboratory Report",
+      "family": "laboratory-pathology",
+      "phase4Priority": "diagnostics-and-imaging",
+      "careSettings": ["diagnostic-services"],
+      "programs": ["laboratory-diagnostics"],
+      "specialties": ["clinical-pathology"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "11502-2",
+        "display": "Laboratory report"
+      },
+      "ccdaTemplateMapping": null,
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "11502-2",
+          "display": "Laboratory report"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "laboratory-pathology",
+          "display": "Laboratory and pathology"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "11502-2",
+          "display": "Laboratory report"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["laboratory-director", "pathologist"],
+      "triggeringWorkflowEvents": ["laboratory-results-finalized"],
+      "requiredSections": [
+        {
+          "sectionId": "laboratory-results",
+          "title": "Laboratory Results",
+          "cardinality": "1..*",
+          "requiredFields": [
+            {
+              "fieldId": "test-name",
+              "label": "Test name",
+              "cardinality": "1..1",
+              "valueType": "code",
+              "terminologyBinding": {
+                "strength": "preferred",
+                "valueSetUri": "http://loinc.org/vs"
+              }
+            },
+            {
+              "fieldId": "result-value",
+              "label": "Result value",
+              "cardinality": "1..1",
+              "valueType": "string",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "reference-range",
+              "label": "Reference range",
+              "cardinality": "1..1",
+              "valueType": "string",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "interpretation",
+              "label": "Interpretation",
+              "cardinality": "1..1",
+              "valueType": "code",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "laboratory-comment",
+          "title": "Laboratory Comment",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "comment",
+              "label": "Comment",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": false,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": ["laboratory-order"],
+      "timingRules": ["result-time-not-before-specimen-collection"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "not-mapped",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-laboratory-report-positive",
+        "industry-fixture-laboratory-report-negative",
+        "industry-fixture-laboratory-report-incomplete",
+        "industry-fixture-laboratory-report-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/11502-2/",
+        "https://hl7.org/fhir/R4/composition.html",
+        "https://hl7.org/fhir/R4/documentreference.html"
+      ]
+    },
+    {
+      "id": "document-industry-diagnostic-imaging-report-v1",
+      "version": "1.0.0",
+      "documentType": "diagnostic-imaging-report",
+      "title": "Diagnostic Imaging Report",
+      "family": "imaging-diagnostics",
+      "phase4Priority": "diagnostics-and-imaging",
+      "careSettings": ["diagnostic-services"],
+      "programs": ["diagnostic-imaging"],
+      "specialties": ["radiology"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "18748-4",
+        "display": "Diagnostic imaging study"
+      },
+      "ccdaTemplateMapping": {
+        "release": "C-CDA R2.1",
+        "templateIdRoot": "2.16.840.1.113883.10.20.22.1.5",
+        "templateIdExtension": "2015-08-01",
+        "profileUri": "http://hl7.org/cda/us/ccda/StructureDefinition/DiagnosticImagingReport"
+      },
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "18748-4",
+          "display": "Diagnostic imaging study"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "imaging-diagnostics",
+          "display": "Imaging and diagnostics"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "18748-4",
+          "display": "Diagnostic imaging study"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["radiologist"],
+      "triggeringWorkflowEvents": ["imaging-study-interpreted"],
+      "requiredSections": [
+        {
+          "sectionId": "imaging-report",
+          "title": "Imaging Report",
+          "cardinality": "1..1",
+          "requiredFields": [
+            {
+              "fieldId": "procedure",
+              "label": "Procedure",
+              "cardinality": "1..1",
+              "valueType": "code",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "findings",
+              "label": "Findings",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "impression",
+              "label": "Impression",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "comparison",
+          "title": "Comparison",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "comparison-study",
+              "label": "Comparison study",
+              "cardinality": "1..1",
+              "valueType": "string",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": false,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": ["imaging-order"],
+      "timingRules": ["interpretation-after-study-acquisition"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "mapped-not-yet-emitted",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-diagnostic-imaging-report-positive",
+        "industry-fixture-diagnostic-imaging-report-negative",
+        "industry-fixture-diagnostic-imaging-report-incomplete",
+        "industry-fixture-diagnostic-imaging-report-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/18748-4/",
+        "https://build.fhir.org/ig/HL7/CDA-ccda-2.1-sd/StructureDefinition-DiagnosticImagingReport.html",
+        "https://hl7.org/fhir/R4/composition.html"
+      ]
+    },
+    {
+      "id": "document-industry-physical-therapy-evaluation-v1",
+      "version": "1.0.0",
+      "documentType": "physical-therapy-evaluation",
+      "title": "Physical Therapy Evaluation",
+      "family": "rehabilitation-therapy",
+      "phase4Priority": "rehabilitation",
+      "careSettings": ["rehabilitation-outpatient"],
+      "programs": ["outpatient-rehabilitation"],
+      "specialties": ["physical-therapy"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "34825-0",
+        "display": "Physical therapy Evaluation note"
+      },
+      "ccdaTemplateMapping": null,
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "34825-0",
+          "display": "Physical therapy Evaluation note"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "rehabilitation-therapy",
+          "display": "Rehabilitation and therapy"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "34825-0",
+          "display": "Physical therapy Evaluation note"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["physical-therapist"],
+      "triggeringWorkflowEvents": ["therapy-initial-evaluation"],
+      "requiredSections": [
+        {
+          "sectionId": "functional-evaluation",
+          "title": "Functional Evaluation",
+          "cardinality": "1..1",
+          "requiredFields": [
+            {
+              "fieldId": "current-function",
+              "label": "Current function",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "impairments",
+              "label": "Impairments",
+              "cardinality": "1..*",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "therapy-goals",
+              "label": "Therapy goals",
+              "cardinality": "1..*",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "therapy-plan",
+              "label": "Therapy plan",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "equipment-recommendations",
+          "title": "Equipment Recommendations",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "equipment",
+              "label": "Equipment",
+              "cardinality": "1..*",
+              "valueType": "string",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": true,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": ["therapy-order"],
+      "timingRules": ["authored-after-initial-evaluation"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "not-mapped",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-physical-therapy-evaluation-positive",
+        "industry-fixture-physical-therapy-evaluation-negative",
+        "industry-fixture-physical-therapy-evaluation-incomplete",
+        "industry-fixture-physical-therapy-evaluation-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/34825-0/",
+        "https://hl7.org/fhir/R4/composition.html",
+        "https://hl7.org/fhir/R4/documentreference.html"
+      ]
+    },
+    {
+      "id": "document-industry-physical-therapy-progress-note-v1",
+      "version": "1.0.0",
+      "documentType": "physical-therapy-progress-note",
+      "title": "Physical Therapy Progress Note",
+      "family": "rehabilitation-therapy",
+      "phase4Priority": "rehabilitation",
+      "careSettings": ["rehabilitation-outpatient"],
+      "programs": ["outpatient-rehabilitation"],
+      "specialties": ["physical-therapy"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "100519-8",
+        "display": "Physical therapy Outpatient Progress note"
+      },
+      "ccdaTemplateMapping": {
+        "release": "C-CDA R2.1",
+        "templateIdRoot": "2.16.840.1.113883.10.20.22.1.9",
+        "templateIdExtension": "2015-08-01",
+        "profileUri": "http://hl7.org/cda/us/ccda/StructureDefinition/ProgressNote"
+      },
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "100519-8",
+          "display": "Physical therapy Outpatient Progress note"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "rehabilitation-therapy",
+          "display": "Rehabilitation and therapy"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "100519-8",
+          "display": "Physical therapy Outpatient Progress note"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["physical-therapist"],
+      "triggeringWorkflowEvents": ["therapy-treatment-session-completed"],
+      "requiredSections": [
+        {
+          "sectionId": "therapy-progress",
+          "title": "Therapy Progress",
+          "cardinality": "1..1",
+          "requiredFields": [
+            {
+              "fieldId": "interventions",
+              "label": "Interventions",
+              "cardinality": "1..*",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "patient-response",
+              "label": "Patient response",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "goal-progress",
+              "label": "Goal progress",
+              "cardinality": "1..*",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "next-plan",
+              "label": "Next plan",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "therapy-measures",
+          "title": "Therapy Measures",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "measure-summary",
+              "label": "Measure summary",
+              "cardinality": "1..*",
+              "valueType": "string",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": true,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": ["physical-therapy-evaluation"],
+      "timingRules": ["authored-after-treatment-session"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "mapped-not-yet-emitted",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-physical-therapy-progress-note-positive",
+        "industry-fixture-physical-therapy-progress-note-negative",
+        "industry-fixture-physical-therapy-progress-note-incomplete",
+        "industry-fixture-physical-therapy-progress-note-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/100519-8/",
+        "https://build.fhir.org/ig/HL7/CDA-ccda-2.1-sd/StructureDefinition-ProgressNote.html",
+        "https://hl7.org/fhir/R4/composition.html"
+      ]
+    },
+    {
+      "id": "document-industry-psychiatry-initial-evaluation-v1",
+      "version": "1.0.0",
+      "documentType": "psychiatry-initial-evaluation",
+      "title": "Psychiatry Initial Evaluation",
+      "family": "behavioral-health-substance-use",
+      "phase4Priority": "behavioral-health",
+      "careSettings": ["behavioral-health-outpatient"],
+      "programs": ["outpatient-behavioral-health"],
+      "specialties": ["psychiatry"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "28635-1",
+        "display": "Psychiatry Initial evaluation note"
+      },
+      "ccdaTemplateMapping": null,
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "28635-1",
+          "display": "Psychiatry Initial evaluation note"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "behavioral-health-substance-use",
+          "display": "Behavioral health and substance-use treatment"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "28635-1",
+          "display": "Psychiatry Initial evaluation note"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["psychiatrist", "psychiatric-nurse-practitioner"],
+      "triggeringWorkflowEvents": ["behavioral-health-initial-evaluation"],
+      "requiredSections": [
+        {
+          "sectionId": "psychiatric-evaluation",
+          "title": "Psychiatric Evaluation",
+          "cardinality": "1..1",
+          "requiredFields": [
+            {
+              "fieldId": "reason-for-evaluation",
+              "label": "Reason for evaluation",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "mental-status-examination",
+              "label": "Mental status examination",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "risk-assessment",
+              "label": "Risk assessment",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "diagnostic-impression",
+              "label": "Diagnostic impression",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "treatment-plan",
+              "label": "Treatment plan",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "protective-factors",
+          "title": "Protective Factors",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "protective-factor-summary",
+              "label": "Protective factor summary",
+              "cardinality": "1..*",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": true,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": [],
+      "timingRules": ["authored-after-initial-evaluation"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "not-mapped",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-psychiatry-initial-evaluation-positive",
+        "industry-fixture-psychiatry-initial-evaluation-negative",
+        "industry-fixture-psychiatry-initial-evaluation-incomplete",
+        "industry-fixture-psychiatry-initial-evaluation-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/28635-1/",
+        "https://hl7.org/fhir/R4/composition.html",
+        "https://hl7.org/fhir/R4/documentreference.html"
+      ]
+    },
+    {
+      "id": "document-industry-mental-health-progress-note-v1",
+      "version": "1.0.0",
+      "documentType": "mental-health-progress-note",
+      "title": "Mental Health Progress Note",
+      "family": "behavioral-health-substance-use",
+      "phase4Priority": "behavioral-health",
+      "careSettings": ["behavioral-health-outpatient"],
+      "programs": ["outpatient-behavioral-health"],
+      "specialties": ["mental-health"],
+      "loincDocumentCode": {
+        "system": "http://loinc.org",
+        "version": "2.82",
+        "code": "34904-3",
+        "display": "Mental health Progress note"
+      },
+      "ccdaTemplateMapping": {
+        "release": "C-CDA R2.1",
+        "templateIdRoot": "2.16.840.1.113883.10.20.22.1.9",
+        "templateIdExtension": "2015-08-01",
+        "profileUri": "http://hl7.org/cda/us/ccda/StructureDefinition/ProgressNote"
+      },
+      "fhirR4Mapping": {
+        "compositionType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "34904-3",
+          "display": "Mental health Progress note"
+        },
+        "compositionCategory": {
+          "system": "https://synthetic-emr.example/codes/document-family",
+          "version": "1.0.0",
+          "code": "behavioral-health-substance-use",
+          "display": "Behavioral health and substance-use treatment"
+        },
+        "documentReferenceType": {
+          "system": "http://loinc.org",
+          "version": "2.82",
+          "code": "34904-3",
+          "display": "Mental health Progress note"
+        },
+        "documentReferenceCategory": {
+          "system": "http://hl7.org/fhir/us/core/CodeSystem/us-core-documentreference-category",
+          "version": "8.0.1",
+          "code": "clinical-note",
+          "display": "Clinical Note"
+        }
+      },
+      "allowedAuthorRoles": ["licensed-mental-health-clinician", "psychiatrist"],
+      "triggeringWorkflowEvents": ["behavioral-health-session-completed"],
+      "requiredSections": [
+        {
+          "sectionId": "behavioral-progress",
+          "title": "Behavioral Health Progress",
+          "cardinality": "1..1",
+          "requiredFields": [
+            {
+              "fieldId": "symptom-update",
+              "label": "Symptom update",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "intervention",
+              "label": "Intervention",
+              "cardinality": "1..*",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "response",
+              "label": "Response",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "risk-update",
+              "label": "Risk update",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            },
+            {
+              "fieldId": "plan",
+              "label": "Plan",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "optionalSections": [
+        {
+          "sectionId": "care-coordination",
+          "title": "Care Coordination",
+          "cardinality": "0..1",
+          "requiredFields": [
+            {
+              "fieldId": "coordination-summary",
+              "label": "Coordination summary",
+              "cardinality": "1..1",
+              "valueType": "narrative",
+              "terminologyBinding": null
+            }
+          ],
+          "optionalFields": []
+        }
+      ],
+      "statusLifecycle": ["preliminary", "final", "amended", "entered-in-error"],
+      "signatureRequirements": {
+        "authorSignatureRequired": true,
+        "cosignAllowed": true,
+        "cosignRequiredRoles": []
+      },
+      "amendmentBehavior": {
+        "mode": "append-only-addendum",
+        "originalRemainsAvailable": true
+      },
+      "documentDependencies": ["psychiatry-initial-evaluation"],
+      "timingRules": ["authored-after-behavioral-health-session"],
+      "renderVariants": ["generic-clinical-document-pdf"],
+      "structuredExportMappings": {
+        "canonicalJson": "implemented",
+        "ccda": "mapped-not-yet-emitted",
+        "fhirR4": "mapped-not-yet-emitted"
+      },
+      "fixtureIds": [
+        "industry-fixture-mental-health-progress-note-positive",
+        "industry-fixture-mental-health-progress-note-negative",
+        "industry-fixture-mental-health-progress-note-incomplete",
+        "industry-fixture-mental-health-progress-note-edge-case"
+      ],
+      "mappingSources": [
+        "https://loinc.org/34904-3/",
+        "https://build.fhir.org/ig/HL7/CDA-ccda-2.1-sd/StructureDefinition-ProgressNote.html",
+        "https://hl7.org/fhir/R4/composition.html"
+      ]
+    }
+  ],
+  "sourceProvenance": [
+    {
+      "sourceId": "agent-guide-phase4-document-contract",
+      "sourceType": "repository-design-authority",
+      "location": "docs/agent-implementation-guide.md#phase-4--industry-document-expansion",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Repository-authored implementation guidance."
+    },
+    {
+      "sourceId": "loinc-document-ontology-2.82",
+      "sourceType": "official-terminology-documentation",
+      "location": "https://loinc.org/document-ontology/",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Selected codes and names used under the Regenstrief Institute LOINC license; no LOINC table is redistributed."
+    },
+    {
+      "sourceId": "hl7-fhir-r4-documents",
+      "sourceType": "official-standard-documentation",
+      "location": "https://hl7.org/fhir/R4/composition.html",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Official HL7 FHIR R4 documentation; mappings are catalog metadata only in Phase 4."
+    },
+    {
+      "sourceId": "hl7-ccda-r21-document-templates",
+      "sourceType": "official-standard-documentation",
+      "location": "https://build.fhir.org/ig/HL7/CDA-ccda-2.1-sd/",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Official HL7-maintained C-CDA R2.1 structure definitions; mappings are catalog metadata only in Phase 4."
+    }
+  ]
+}

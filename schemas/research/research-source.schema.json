@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/research-source-1.0.json",
+  "title": "ResearchSource",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "sourceId",
+    "canonicalUrl",
+    "publisher",
+    "sourceType",
+    "officialDomain",
+    "retrievedAt",
+    "licenseNote",
+    "redistributionPolicy",
+    "accessStatus",
+    "snapshot"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "sourceId": { "type": "string", "pattern": "^source-" },
+    "canonicalUrl": { "type": "string", "pattern": "^(https://|repository://)" },
+    "publisher": { "type": "string", "minLength": 1 },
+    "sourceType": {
+      "enum": [
+        "official-api-documentation",
+        "official-ehi-documentation",
+        "official-help-training",
+        "official-product-documentation",
+        "repository-design-authority"
+      ]
+    },
+    "officialDomain": { "type": "string", "pattern": "^[a-z0-9.-]+$" },
+    "retrievedAt": { "type": "string", "format": "date-time" },
+    "licenseNote": { "type": "string", "minLength": 1 },
+    "redistributionPolicy": { "const": "metadata-and-hash-only" },
+    "accessStatus": { "const": "captured" },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["snapshotId", "contentHash", "mediaType", "byteLength", "contentStored"],
+      "properties": {
+        "snapshotId": { "type": "string", "pattern": "^snapshot-" },
+        "contentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "mediaType": { "type": "string", "minLength": 1 },
+        "byteLength": { "type": "integer", "minimum": 1 },
+        "contentStored": { "const": false }
+      }
+    }
+  }
+}

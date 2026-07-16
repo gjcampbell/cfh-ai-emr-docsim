@@ -1,0 +1,41 @@
+{
+  "purpose": "Own tenant-scoped campaign plans, recoverable work orchestration, dry-run retention decisions, human review state, and coverage dashboard projection.",
+  "boundedContext": "productization",
+  "ownedAggregates": [
+    "CampaignPlan",
+    "GenerationRunRecord",
+    "HumanReviewRecord",
+    "RetentionEvaluation"
+  ],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [
+    "CampaignPlanned",
+    "WorkLeased",
+    "WorkRecovered",
+    "HumanReviewDecided",
+    "RetentionEvaluated"
+  ],
+  "eventsConsumed": ["ScenarioValidated", "RunBundleExported"],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/provider-contracts",
+    "@synthetic-emr/schema-registry"
+  ],
+  "forbiddenDependencies": [
+    "packages/providers",
+    "database clients",
+    "storage SDKs",
+    "web frameworks",
+    "clinical state mutation"
+  ],
+  "configurationSections": ["Service", "Retention", "Tenancy"],
+  "schemasOwned": ["schemas/productization"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/productization test"],
+  "knownDecisionsAndLimitations": [
+    "Retention evaluation is dry-run only until a separately authorized deletion workflow exists.",
+    "Human review state records approvals but cannot self-certify reviewer qualifications.",
+    "The first service slice provides run-level lease recovery, not stage-level continuation inside a partially generated bundle."
+  ]
+}

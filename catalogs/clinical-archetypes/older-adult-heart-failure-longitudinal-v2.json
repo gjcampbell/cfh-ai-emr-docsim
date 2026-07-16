@@ -1,0 +1,38 @@
+{
+  "catalogType": "clinical-archetype",
+  "id": "archetype-older-adult-heart-failure-longitudinal-v2",
+  "version": "2.0.0",
+  "status": "controlled-fixture",
+  "careSettings": ["home"],
+  "programs": ["home-health"],
+  "inclusionConstraints": ["age-65-or-older", "recent-hospital-discharge", "longitudinal-episode"],
+  "invalidCombinations": ["production-patient-identifier", "direct-clinical-use"],
+  "documentObligations": [
+    "referral-intake",
+    "start-of-care-assessment",
+    "oasis-e2-assessment",
+    "rn-visit-note",
+    "prn-visit-note",
+    "therapy-visit-note",
+    "medical-social-work-note",
+    "aide-visit-note",
+    "active-orders",
+    "medication-profile",
+    "allergy-profile",
+    "plan-of-care",
+    "idt-care-plan",
+    "visit-signature-log",
+    "recertification",
+    "discharge-summary"
+  ],
+  "clinicalReviewStatus": "fixture-only-not-clinically-approved",
+  "sourceProvenance": [
+    {
+      "sourceId": "agent-implementation-guide-phase-2",
+      "sourceType": "repository-design-authority",
+      "location": "docs/agent-implementation-guide.md#phase-2--full-post-acute-episode-sets",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Repository-authored implementation guidance."
+    }
+  ]
+}

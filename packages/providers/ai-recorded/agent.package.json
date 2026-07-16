@@ -1,0 +1,21 @@
+{
+  "purpose": "Deterministic offline language-model adapter for controlled tests and default generation.",
+  "boundedContext": "provider-management",
+  "ownedAggregates": [],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/provider-contracts"
+  ],
+  "forbiddenDependencies": ["network", "live model APIs"],
+  "configurationSections": ["AI.Provider=recorded"],
+  "schemasOwned": [],
+  "providersImplemented": ["LanguageModelProvider"],
+  "testCommands": ["pnpm --filter @synthetic-emr/ai-recorded test"],
+  "knownDecisionsAndLimitations": [
+    "Supports the controlled RN narrative and health-check tasks only."
+  ]
+}

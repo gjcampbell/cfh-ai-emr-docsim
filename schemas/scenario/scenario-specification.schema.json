@@ -1,0 +1,220 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/scenario-specification-1.0.json",
+  "title": "ScenarioSpecification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "scenarioId",
+    "seed",
+    "purpose",
+    "dataClassification",
+    "patient",
+    "episode",
+    "staff",
+    "documents",
+    "mistakes",
+    "variants",
+    "outputs"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "scenarioId": { "type": "string", "pattern": "^[A-Z0-9-]+$" },
+    "seed": { "type": "integer", "minimum": 0 },
+    "purpose": { "const": "qa-evaluation" },
+    "dataClassification": { "const": "synthetic" },
+    "patient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["archetype", "ageRange", "sexAtBirth", "complexity"],
+      "properties": {
+        "archetype": {
+          "enum": [
+            "hospice-end-stage-dementia",
+            "hospice-metastatic-lung-cancer",
+            "older-adult-heart-failure-post-hospital",
+            "post-stroke-home-health-rehabilitation"
+          ]
+        },
+        "ageRange": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 65, "maximum": 100 }
+        },
+        "sexAtBirth": { "enum": ["female", "male", "unknown"] },
+        "complexity": { "enum": ["high", "moderate"] }
+      }
+    },
+    "episode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["program", "careSetting", "startDate", "durationDays"],
+      "properties": {
+        "program": { "enum": ["home-health", "hospice"] },
+        "careSetting": { "const": "home" },
+        "startDate": { "type": "string", "format": "date" },
+        "durationDays": { "type": "integer", "minimum": 1, "maximum": 120 }
+      }
+    },
+    "staff": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["actorId", "role", "documentationStyle"],
+        "properties": {
+          "actorId": { "type": "string", "minLength": 1 },
+          "role": {
+            "enum": [
+              "aide",
+              "chaplain",
+              "medical-social-worker",
+              "physician",
+              "physical-therapist",
+              "registered-nurse"
+            ]
+          },
+          "experienceLevel": { "enum": ["intermediate", "senior"] },
+          "workload": { "enum": ["high", "normal"] },
+          "documentationStyle": { "enum": ["brief", "concise"] },
+          "correctionBehavior": { "const": "responds-after-qa-query" }
+        }
+      }
+    },
+    "documents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vendorProfile", "include"],
+      "properties": {
+        "vendorProfile": {
+          "enum": [
+            "generic-post-acute-v1",
+            "alayacare-inspired-public-v1",
+            "wellsky-inspired-public-v1"
+          ]
+        },
+        "include": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 21,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "active-orders",
+              "aide-visit-note",
+              "allergy-profile",
+              "bereavement-plan",
+              "chaplain-note",
+              "death-visit-summary",
+              "discharge-summary",
+              "hope-assessment",
+              "idg-note",
+              "idt-care-plan",
+              "medical-social-work-note",
+              "medication-profile",
+              "oasis-e2-assessment",
+              "plan-of-care",
+              "prn-visit-note",
+              "recertification",
+              "referral-intake",
+              "rn-visit-note",
+              "start-of-care-assessment",
+              "therapy-visit-note",
+              "visit-signature-log"
+            ]
+          }
+        }
+      }
+    },
+    "mistakes": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["targetRule", "mutation", "introducedAt", "repairAfterHours"],
+        "properties": {
+          "targetRule": {
+            "enum": [
+              "ALL-001",
+              "DIS-001",
+              "IDT-001",
+              "MED-001",
+              "ORD-001",
+              "POC-001",
+              "SIG-001",
+              "TMP-001"
+            ]
+          },
+          "mutation": {
+            "enum": [
+              "document-treatment-without-active-order",
+              "omit-allergy-status-from-profile",
+              "omit-active-medication-from-profile",
+              "omit-discipline-concern-from-idt-plan",
+              "omit-new-symptom-from-care-plan",
+              "omit-timely-recertification",
+              "omit-unresolved-goal-from-discharge-summary",
+              "omit-visit-authentication"
+            ]
+          },
+          "introducedAt": { "type": "string", "format": "date-time" },
+          "repairAfterHours": { "type": "integer", "minimum": 1, "maximum": 168 }
+        }
+      }
+    },
+    "variants": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/variant" }
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formats", "pdf"],
+      "properties": {
+        "formats": {
+          "type": "array",
+          "minItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "c-cda",
+              "canonical-json",
+              "dicom",
+              "expected-qa-ledger",
+              "fhir-r4",
+              "page-images",
+              "pdf",
+              "scanner-artifacts"
+            ]
+          }
+        },
+        "pdf": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["watermark"],
+          "properties": { "watermark": { "const": "SYNTHETIC - NOT FOR CLINICAL USE" } }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "variant": {
+      "enum": [
+        "positive",
+        "matched-negative",
+        "repaired",
+        "incomplete-packet",
+        "historical-distractor",
+        "source-authority"
+      ]
+    }
+  }
+}

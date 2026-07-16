@@ -1,0 +1,30 @@
+{
+  "purpose": "Validate controlled variants and export self-contained, evidence-backed generation run bundles.",
+  "boundedContext": "evaluation-and-run-bundles",
+  "ownedAggregates": [
+    "GenerationRunBundle",
+    "ValidationResult",
+    "StageExecutionManifest",
+    "CrossSurfaceValidation"
+  ],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["RunBundleExported"],
+  "eventsConsumed": ["DocumentComposed", "ExpectedQaComposed"],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/image-artifacts",
+    "@synthetic-emr/provider-contracts",
+    "@synthetic-emr/schema-registry"
+  ],
+  "forbiddenDependencies": ["packages/providers", "clinical state mutation"],
+  "configurationSections": ["Output", "ImageArtifacts"],
+  "schemasOwned": ["schemas/run-bundle"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/evaluation test"],
+  "knownDecisionsAndLimitations": [
+    "Clinical semantic hashes exclude presentation data; profile locks and applied presentations have a separate presentation hash.",
+    "Run-bundle validation requires PDF, DocumentAst, FHIR, and emitted C-CDA surfaces to agree except for explicitly recorded planned discrepancies.",
+    "Image artifact validation distinguishes document-intelligence degradation from canonical clinical mutations."
+  ]
+}

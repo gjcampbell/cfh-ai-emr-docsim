@@ -1,0 +1,25 @@
+{
+  "purpose": "Capture official public research sources under explicit domain, redirect, DNS, timeout, and size policies.",
+  "boundedContext": "research-source-provider",
+  "ownedAggregates": [],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/provider-contracts"
+  ],
+  "forbiddenDependencies": [
+    "patient generation",
+    "authenticated scraping",
+    "evidence interpretation"
+  ],
+  "configurationSections": ["Research"],
+  "schemasOwned": [],
+  "providersImplemented": ["ResearchSourceProvider"],
+  "testCommands": ["pnpm --filter @synthetic-emr/research-source-http-allowlist test"],
+  "knownDecisionsAndLimitations": [
+    "The provider retains hashes and response metadata only; it never persists captured source bytes."
+  ]
+}

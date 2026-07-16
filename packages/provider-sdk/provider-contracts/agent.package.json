@@ -1,0 +1,36 @@
+{
+  "purpose": "Technology-independent provider ports and typed provider failures.",
+  "boundedContext": "provider-management",
+  "ownedAggregates": [
+    "LanguageModelRequest",
+    "PdfRenderResult",
+    "ArtifactStore",
+    "ResearchSourceProvider",
+    "EvidenceStore",
+    "ProprietaryStructuredExportProvider",
+    "PdfRasterizeProvider",
+    "ImageOverlayProvider",
+    "ScannerSimulationProvider",
+    "DicomExportProvider",
+    "CampaignRepository",
+    "CampaignSubmissionProvider",
+    "RunRepository",
+    "WorkQueue",
+    "HumanReviewRepository",
+    "RetentionEvaluationRepository",
+    "RunBundlePublisher",
+    "TelemetryProvider"
+  ],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": ["@synthetic-emr/contracts"],
+  "forbiddenDependencies": ["packages/providers", "playwright", "child_process"],
+  "configurationSections": [],
+  "schemasOwned": ["schemas/provider/language-model-request.schema.json"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/provider-contracts test"],
+  "knownDecisionsAndLimitations": [
+    "Task-specific application ports can wrap these generic provider contracts."
+  ]
+}

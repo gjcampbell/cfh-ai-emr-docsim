@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/industry-document-fixture-plan-1.0.json",
+  "title": "IndustryDocumentFixturePlan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "fixtureSetId",
+    "definitionSetId",
+    "dataClassification",
+    "baseAuthoredAt",
+    "documents"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "fixtureSetId": { "type": "string", "pattern": "^industry-fixtures-" },
+    "definitionSetId": { "type": "string", "pattern": "^document-set-industry-" },
+    "dataClassification": { "const": "synthetic" },
+    "baseAuthoredAt": { "type": "string", "format": "date-time" },
+    "documents": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["documentType", "cases"],
+        "properties": {
+          "documentType": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "cases": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fixtureId",
+                "caseType",
+                "mutation",
+                "expectedValid",
+                "expectedErrorCodes"
+              ],
+              "properties": {
+                "fixtureId": { "type": "string", "pattern": "^industry-fixture-" },
+                "caseType": { "enum": ["edge-case", "incomplete", "negative", "positive"] },
+                "mutation": {
+                  "enum": [
+                    "append-addendum",
+                    "blank-first-required-field",
+                    "none",
+                    "omit-first-required-section"
+                  ]
+                },
+                "expectedValid": { "type": "boolean" },
+                "expectedErrorCodes": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "addendum-required",
+                      "document-type-mismatch",
+                      "duplicate-section",
+                      "required-field-missing",
+                      "required-field-not-populated",
+                      "required-section-missing",
+                      "status-not-allowed",
+                      "unsupported-section"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

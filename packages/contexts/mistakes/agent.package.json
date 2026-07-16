@@ -1,0 +1,17 @@
+{
+  "purpose": "Apply typed, reversible record mutations and compose time-aware expected QA outcomes.",
+  "boundedContext": "mistakes-and-corrections",
+  "ownedAggregates": ["MistakeInstance", "CorrectionEvent", "ExpectedQaLedger"],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": ["RecordMutated", "CorrectionApplied", "ExpectedQaComposed"],
+  "eventsConsumed": ["CleanLedgerMaterialized"],
+  "allowedDependencies": ["@synthetic-emr/contracts", "@synthetic-emr/domain-kernel"],
+  "forbiddenDependencies": ["packages/providers", "playwright", "AI SDKs"],
+  "configurationSections": [],
+  "schemasOwned": ["schemas/mistakes", "schemas/expected-qa"],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/mistakes test"],
+  "knownDecisionsAndLimitations": [
+    "The initial mutation catalog implements OmitRecordFact for MED-001, ORD-001, and POC-001."
+  ]
+}

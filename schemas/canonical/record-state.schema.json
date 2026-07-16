@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/record-state-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["stateId", "effectiveAt", "surfaces"],
+  "properties": {
+    "stateId": { "type": "string" },
+    "effectiveAt": { "type": "string", "format": "date-time" },
+    "surfaces": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 9,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["surface", "availability", "effectiveAt", "facts", "unavailableReason"],
+        "properties": {
+          "surface": {
+            "enum": [
+              "active-orders",
+              "allergy-profile",
+              "care-plan",
+              "discharge-summary",
+              "idt-care-plan",
+              "medication-profile",
+              "narrative-note",
+              "recertification",
+              "visit-signature-log"
+            ]
+          },
+          "availability": { "enum": ["available", "unavailable"] },
+          "effectiveAt": { "type": "string", "format": "date-time" },
+          "facts": {
+            "type": "array",
+            "items": { "$ref": "https://synthetic-emr.example/schemas/record-fact-1.0.json" }
+          },
+          "unavailableReason": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

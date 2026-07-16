@@ -1,0 +1,111 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-94e4e15cb2ed",
+  "artifactType": "profile-evidence-set",
+  "createdAt": "2026-07-16T15:30:00.000Z",
+  "contentHash": "f3e47842d1750ce76fc15610726ca7b6cbbf7d4c89d7d75554e29a258fd02b8e",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": ["syn-research-artifact-f076fed1ab51"],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-generic-profile-authority-2026-07-16"
+  },
+  "dataClassification": "public-evidence",
+  "data": {
+    "schemaVersion": "1.0",
+    "evidenceSetId": "evidence-set-generic-post-acute-v1-2026-07-16",
+    "profileId": "generic-post-acute-v1",
+    "profileVersion": "1.0.0",
+    "createdAt": "2026-07-16T15:30:00.000Z",
+    "reviewStatus": "repository-reviewed-public-evidence",
+    "sourceIds": ["source-agent-implementation-guide-2026-07-16"],
+    "claims": [
+      {
+        "claimId": "claim-generic-eyebrow",
+        "propertyPath": "/presentation/eyebrow",
+        "statement": "The repository defines the default output as a qualified generic industry profile.",
+        "classification": "interpretation",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-agent-implementation-guide-2026-07-16",
+            "snapshotId": "snapshot-6fcc8c8d3cec5842",
+            "locator": "Section 4.7, Vendor fidelity is evidence-gated"
+          }
+        ]
+      },
+      {
+        "claimId": "claim-generic-banner-order",
+        "propertyPath": "/presentation/patientBannerFieldOrder",
+        "statement": "The generic banner order is a repository-owned presentation decision over required document metadata.",
+        "classification": "interpretation",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-agent-implementation-guide-2026-07-16",
+            "snapshotId": "snapshot-6fcc8c8d3cec5842",
+            "locator": "Sections 10.3 and 16.3"
+          }
+        ]
+      },
+      {
+        "claimId": "claim-generic-banner-labels",
+        "propertyPath": "/presentation/patientBannerLabels",
+        "statement": "Generic identifiers and timestamps are labeled without a vendor identity claim.",
+        "classification": "interpretation",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-agent-implementation-guide-2026-07-16",
+            "snapshotId": "snapshot-6fcc8c8d3cec5842",
+            "locator": "Sections 10.3 and 16.3"
+          }
+        ]
+      },
+      {
+        "claimId": "claim-generic-rn-section-order",
+        "propertyPath": "/presentation/sectionOrder/rn-visit-note",
+        "statement": "The current generic RN note exposes its controlled assessment and intervention content as one section.",
+        "classification": "interpretation",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-agent-implementation-guide-2026-07-16",
+            "snapshotId": "snapshot-6fcc8c8d3cec5842",
+            "locator": "Sections 15.1 and 15.2"
+          }
+        ]
+      },
+      {
+        "claimId": "claim-generic-accent",
+        "propertyPath": "/presentation/accentColor",
+        "statement": "A constrained neutral accent token is repository-owned and carries no vendor fidelity claim.",
+        "classification": "interpretation",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-agent-implementation-guide-2026-07-16",
+            "snapshotId": "snapshot-6fcc8c8d3cec5842",
+            "locator": "Sections 4.7 and 10.4"
+          }
+        ]
+      },
+      {
+        "claimId": "claim-generic-status-vocabulary",
+        "propertyPath": "/workflow/statusVocabulary",
+        "statement": "Final and amended are the controlled generic document states in the repository contract.",
+        "classification": "interpretation",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-agent-implementation-guide-2026-07-16",
+            "snapshotId": "snapshot-6fcc8c8d3cec5842",
+            "locator": "Sections 7.9 and 15.1"
+          }
+        ]
+      }
+    ]
+  }
+}

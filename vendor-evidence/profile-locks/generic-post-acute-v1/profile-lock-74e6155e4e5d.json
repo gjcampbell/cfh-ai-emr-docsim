@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-47407a2482b4",
+  "artifactType": "vendor-profile-lock",
+  "createdAt": "2026-07-16T15:30:00.000Z",
+  "contentHash": "7e3007761b49ba5a3693c2c75de09d1f7c55bb94d857b3f709fa83dc5f58d45b",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": ["syn-research-artifact-94e4e15cb2ed", "syn-research-artifact-f076fed1ab51"],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-generic-profile-authority-2026-07-16"
+  },
+  "dataClassification": "public-evidence",
+  "data": {
+    "schemaVersion": "1.0",
+    "lockId": "profile-lock-74e6155e4e5d",
+    "profileId": "generic-post-acute-v1",
+    "profileVersion": "1.0.0",
+    "profileContentHash": "30d340bc13be28fd2161e9337ce79ec85a7ee53e786bb23f7d56684b0009d00c",
+    "evidenceSetId": "evidence-set-generic-post-acute-v1-2026-07-16",
+    "evidenceSetContentHash": "f3e47842d1750ce76fc15610726ca7b6cbbf7d4c89d7d75554e29a258fd02b8e",
+    "sourceSnapshots": [
+      {
+        "sourceId": "source-agent-implementation-guide-2026-07-16",
+        "snapshotId": "snapshot-6fcc8c8d3cec5842",
+        "contentHash": "6fcc8c8d3cec5842b04c9f6e007b921c7fca74aea8af6008a3648b54651cfa67"
+      }
+    ],
+    "fidelityLevel": "generic-industry",
+    "legalReviewStatus": "not-required-generic",
+    "publicationStatus": "published-generic",
+    "lockedAt": "2026-07-16T15:30:00.000Z"
+  }
+}

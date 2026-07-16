@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "taskId": "research-task-post-acute-public-profiles-2026-07-16",
+  "requestedAt": "2026-07-16T15:30:00.000Z",
+  "purpose": "vendor-profile-public-evidence",
+  "networkPolicy": "research-allowlist",
+  "allowedDomains": ["alayacare.com", "learning.wellsky.com", "training.wellsky.com"],
+  "patientDataIncluded": false,
+  "sources": [
+    {
+      "sourceId": "source-alayacare-platform-functionality-2026-07-16",
+      "url": "https://alayacare.com/platform-functionality/",
+      "publisher": "AlayaCare",
+      "sourceType": "official-product-documentation",
+      "licenseNote": "Official public product page; retain metadata, hash, and paraphrased claims only."
+    },
+    {
+      "sourceId": "source-wellsky-home-health-training-2026-07-16",
+      "url": "https://training.wellsky.com/hh-training/",
+      "publisher": "WellSky",
+      "sourceType": "official-help-training",
+      "licenseNote": "Official public training index; retain metadata, hash, and paraphrased claims only."
+    },
+    {
+      "sourceId": "source-wellsky-focus-of-care-training-2026-07-16",
+      "url": "https://learning.wellsky.com/mod/resource/view.php?id=31519",
+      "publisher": "WellSky",
+      "sourceType": "official-help-training",
+      "licenseNote": "Official public training resource; retain metadata, hash, locators, and paraphrased claims only."
+    }
+  ]
+}

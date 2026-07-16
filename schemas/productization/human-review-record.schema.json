@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/human-review-record-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "reviewId",
+    "tenantId",
+    "workspaceId",
+    "targetType",
+    "targetId",
+    "targetContentHash",
+    "submittedBy",
+    "submittedAt",
+    "requiredRoles",
+    "decisions",
+    "status",
+    "synthetic"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "reviewId": { "type": "string", "pattern": "^syn-review-" },
+    "tenantId": { "type": "string", "pattern": "^syn-tenant-[a-z0-9-]+$" },
+    "workspaceId": { "type": "string", "pattern": "^syn-workspace-[a-z0-9-]+$" },
+    "targetType": { "enum": ["clinical-archetype", "golden-artifact", "vendor-profile"] },
+    "targetId": { "type": "string", "minLength": 1 },
+    "targetContentHash": { "$ref": "#/definitions/hash" },
+    "submittedBy": { "type": "string", "pattern": "^syn-user-[a-z0-9-]+$" },
+    "submittedAt": { "type": "string", "format": "date-time" },
+    "requiredRoles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/role" }
+    },
+    "decisions": { "type": "array", "items": { "$ref": "#/definitions/decision" } },
+    "status": { "enum": ["approved", "pending", "rejected"] },
+    "synthetic": { "const": true }
+  },
+  "definitions": {
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "role": { "enum": ["clinical", "legal", "visual"] },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decisionId", "role", "reviewerId", "disposition", "comment", "decidedAt"],
+      "properties": {
+        "decisionId": { "type": "string", "pattern": "^syn-review-decision-" },
+        "role": { "$ref": "#/definitions/role" },
+        "reviewerId": { "type": "string", "pattern": "^syn-reviewer-[a-z0-9-]+$" },
+        "disposition": { "enum": ["approved", "rejected"] },
+        "comment": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "decidedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-99d38aabcc80",
+  "artifactType": "profile-evidence-set",
+  "createdAt": "2026-07-16T15:30:00.000Z",
+  "contentHash": "8a4348e56e44b1e4ab33b7c373ef5accfde56ac8ac08ba0e69258b752cf5da90",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": ["syn-research-artifact-606a8fbb1569"],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-post-acute-public-profiles-2026-07-16"
+  },
+  "dataClassification": "public-evidence",
+  "data": {
+    "schemaVersion": "1.0",
+    "evidenceSetId": "evidence-set-alayacare-inspired-public-v1-2026-07-16",
+    "profileId": "alayacare-inspired-public-v1",
+    "profileVersion": "1.0.0",
+    "createdAt": "2026-07-16T15:30:00.000Z",
+    "reviewStatus": "repository-reviewed-public-evidence",
+    "sourceIds": ["source-alayacare-platform-functionality-2026-07-16"],
+    "claims": [
+      {
+        "claimId": "claim-alayacare-qualified-eyebrow",
+        "propertyPath": "/presentation/eyebrow",
+        "statement": "A qualified AlayaCare-inspired label identifies the public evidence shaping this candidate without claiming compatibility.",
+        "classification": "interpretation",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-alayacare-platform-functionality-2026-07-16",
+            "snapshotId": "snapshot-ae3b75ef2b018b48",
+            "locator": "Platform functionality overview"
+          }
+        ]
+      },
+      {
+        "claimId": "claim-alayacare-mobile-navigation",
+        "propertyPath": "/workflow/navigationGroups",
+        "statement": "The official mobile-functionality list groups client overview, care plans, progress notes, tasks, forms, medications, vitals, wounds, infusions, and facility visits.",
+        "classification": "public-evidence",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-alayacare-platform-functionality-2026-07-16",
+            "snapshotId": "snapshot-ae3b75ef2b018b48",
+            "locator": "Care Worker Mobile App feature list"
+          }
+        ]
+      }
+    ]
+  }
+}

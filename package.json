@@ -1,0 +1,48 @@
+{
+  "name": "synthetic-emr-factory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.13.1",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=11.0.0"
+  },
+  "scripts": {
+    "agent:format": "prettier --write .",
+    "agent:format:check": "prettier --check .",
+    "agent:typecheck": "nx run-many -t typecheck",
+    "agent:test": "nx run-many -t test",
+    "agent:boundaries": "node tools/verify-boundaries.mjs",
+    "agent:schema": "node tools/validate-repository.mjs",
+    "agent:synthetic": "node tools/verify-synthetic-data.mjs",
+    "agent:verify": "pnpm agent:format:check && pnpm agent:typecheck && pnpm agent:boundaries && pnpm agent:schema && pnpm agent:test && pnpm agent:synthetic",
+    "build": "nx run-many -t build",
+    "dev": "tsx --watch apps/generator-cli/src/main.ts",
+    "service:api": "tsx apps/generator-api/src/main.ts",
+    "service:init": "node tools/init-service-secrets.mjs",
+    "service:test:integration": "node tools/run-service-integration.mjs",
+    "service:worker": "tsx apps/generator-worker/src/main.ts",
+    "synth": "tsx apps/generator-cli/src/main.ts",
+    "test": "nx run-many -t test"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.0.2",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.1.200",
+    "playwright": "1.61.1",
+    "reflect-metadata": "0.2.2",
+    "tsyringe": "4.10.0",
+    "yaml": "2.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.1.1",
+    "nx": "23.1.0",
+    "prettier": "3.9.5",
+    "tsx": "4.23.1",
+    "typescript": "7.0.2",
+    "vitest": "4.1.10"
+  }
+}

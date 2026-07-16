@@ -1,0 +1,33 @@
+{
+  "catalogType": "release",
+  "catalogReleaseId": "catalog-post-acute-2.0.0",
+  "version": "2.0.0",
+  "status": "controlled-fixture",
+  "effectiveDate": "2026-07-16",
+  "dataClassification": "synthetic",
+  "members": [
+    "archetype-older-adult-heart-failure-longitudinal-v2",
+    "archetype-post-stroke-home-health-rehabilitation-v1",
+    "archetype-hospice-metastatic-lung-cancer-v1",
+    "archetype-hospice-end-stage-dementia-v1",
+    "document-set-post-acute-longitudinal-v2",
+    "ALL-001-omit-record-fact-v1",
+    "DIS-001-omit-record-fact-v1",
+    "IDT-001-omit-record-fact-v1",
+    "MED-001-omit-record-fact-v1",
+    "ORD-001-omit-record-fact-v1",
+    "POC-001-omit-record-fact-v1",
+    "SIG-001-omit-record-fact-v1",
+    "TMP-001-omit-record-fact-v1",
+    "generic-post-acute-v1"
+  ],
+  "sourceProvenance": [
+    {
+      "sourceId": "agent-implementation-guide-phase-2",
+      "sourceType": "repository-design-authority",
+      "location": "docs/agent-implementation-guide.md#phase-2--full-post-acute-episode-sets",
+      "retrievedAt": "2026-07-16",
+      "licenseNote": "Repository-authored implementation guidance."
+    }
+  ]
+}

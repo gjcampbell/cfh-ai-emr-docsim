@@ -1,0 +1,25 @@
+{
+  "purpose": "Service worker composition root for leased, recoverable generation, strict bundle validation, and completed-bundle publication.",
+  "boundedContext": "application-host",
+  "ownedAggregates": [],
+  "publicEntryPoints": ["src/main.ts", "src/worker.ts"],
+  "eventsPublished": ["GenerationRunCompleted", "GenerationRunFailed"],
+  "eventsConsumed": ["GenerationWorkQueued"],
+  "allowedDependencies": [
+    "apps/generator-cli",
+    "packages/contexts",
+    "packages/platform",
+    "packages/provider-sdk",
+    "packages/providers"
+  ],
+  "forbiddenDependencies": ["HTTP request handling", "clinical mutation logic in the host"],
+  "configurationSections": ["Service.Worker", "Service.Persistence", "Service.BundlePublication"],
+  "schemasOwned": [],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/generator-worker test"],
+  "knownDecisionsAndLimitations": [
+    "A worker resumes at whole-run granularity from an immutable scenario snapshot; partial local bundles are never published.",
+    "The initial hosted composition consumes the configured default tenant/workspace scope; additional scope discovery requires an explicit tenant registry.",
+    "A completion marker is written by the publisher only after strict local bundle validation succeeds."
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/campaign-plan-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "campaignId",
+    "tenantId",
+    "workspaceId",
+    "createdAt",
+    "createdBy",
+    "requestIdempotencyKey",
+    "status",
+    "dataClassification",
+    "maximumConcurrency",
+    "scenarios",
+    "requestContentHash",
+    "planContentHash"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "campaignId": { "type": "string", "pattern": "^syn-campaign-" },
+    "tenantId": { "type": "string", "pattern": "^syn-tenant-[a-z0-9-]+$" },
+    "workspaceId": { "type": "string", "pattern": "^syn-workspace-[a-z0-9-]+$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "createdBy": { "type": "string", "pattern": "^syn-user-[a-z0-9-]+$" },
+    "requestIdempotencyKey": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$"
+    },
+    "status": { "const": "planned" },
+    "dataClassification": { "const": "synthetic" },
+    "maximumConcurrency": { "type": "integer", "minimum": 1, "maximum": 256 },
+    "scenarios": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/item" } },
+    "requestContentHash": { "$ref": "#/definitions/hash" },
+    "planContentHash": { "$ref": "#/definitions/hash" }
+  },
+  "definitions": {
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "variant": {
+      "enum": [
+        "positive",
+        "matched-negative",
+        "repaired",
+        "incomplete-packet",
+        "historical-distractor",
+        "source-authority"
+      ]
+    },
+    "outputFormat": {
+      "enum": [
+        "c-cda",
+        "canonical-json",
+        "dicom",
+        "expected-qa-ledger",
+        "fhir-r4",
+        "page-images",
+        "pdf",
+        "scanner-artifacts"
+      ]
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workItemId",
+        "scenarioId",
+        "scenarioContentHash",
+        "scenario",
+        "variants",
+        "outputFormats",
+        "priority",
+        "idempotencyKey"
+      ],
+      "properties": {
+        "workItemId": { "type": "string", "pattern": "^syn-work-item-" },
+        "scenarioId": { "type": "string", "minLength": 1 },
+        "scenarioContentHash": { "$ref": "#/definitions/hash" },
+        "scenario": {
+          "$ref": "https://synthetic-emr.example/schemas/scenario-specification-1.0.json"
+        },
+        "variants": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/variant" }
+        },
+        "outputFormats": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/outputFormat" }
+        },
+        "priority": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "idempotencyKey": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    }
+  }
+}

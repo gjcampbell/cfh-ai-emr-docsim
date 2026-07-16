@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-36ed44a7cc97",
+  "artifactType": "vendor-profile-lock",
+  "createdAt": "2026-07-16T15:30:00.000Z",
+  "contentHash": "ac8ad64952a56a6c1785ef2f1a379b94e0fa19ca4d4ef7a0b6be37120cad6cc0",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": ["syn-research-artifact-99d38aabcc80", "syn-research-artifact-606a8fbb1569"],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-post-acute-public-profiles-2026-07-16"
+  },
+  "dataClassification": "public-evidence",
+  "data": {
+    "schemaVersion": "1.0",
+    "lockId": "profile-lock-e8f900e595d7",
+    "profileId": "alayacare-inspired-public-v1",
+    "profileVersion": "1.0.0",
+    "profileContentHash": "18d21de49a6091e09a92c20bc987fc5221e868b69fc97a581d70ccdd911b330f",
+    "evidenceSetId": "evidence-set-alayacare-inspired-public-v1-2026-07-16",
+    "evidenceSetContentHash": "8a4348e56e44b1e4ab33b7c373ef5accfde56ac8ac08ba0e69258b752cf5da90",
+    "sourceSnapshots": [
+      {
+        "sourceId": "source-alayacare-platform-functionality-2026-07-16",
+        "snapshotId": "snapshot-ae3b75ef2b018b48",
+        "contentHash": "ae3b75ef2b018b485c9f0866c2a6c8ce8f1cf831b68106d2fd571d8022020d16"
+      }
+    ],
+    "fidelityLevel": "vendor-inspired",
+    "legalReviewStatus": "pending-independent-legal-review",
+    "publicationStatus": "candidate-public-evidence",
+    "lockedAt": "2026-07-16T15:30:00.000Z"
+  }
+}

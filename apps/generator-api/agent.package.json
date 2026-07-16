@@ -1,0 +1,27 @@
+{
+  "purpose": "Expose an authenticated tenant-scoped HTTP API for campaign planning, status, coverage dashboards, review workflow, retention dry-runs, and template validation.",
+  "boundedContext": "generator-service-api",
+  "ownedAggregates": [],
+  "publicEntryPoints": ["src/main.ts", "src/auth.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": [
+    "packages/contexts",
+    "packages/platform",
+    "packages/provider-sdk",
+    "packages/providers",
+    "jose",
+    "node:http",
+    "yaml"
+  ],
+  "forbiddenDependencies": ["clinical mutation logic in the host", "inline credentials"],
+  "configurationSections": ["Service", "Research"],
+  "schemasOwned": [],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/generator-api test"],
+  "knownDecisionsAndLimitations": [
+    "Default offline tests use process-local memory state; hosted persistence requires the PostgreSQL provider.",
+    "The template studio validates controlled drafts but does not publish catalog releases.",
+    "Hosted mode verifies signed OIDC JWT issuer, audience, JWKS signature, and tenant/workspace claims; TLS and identity-provider operations remain deployment gates."
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/coverage-report-1.0.json",
+  "title": "CoverageReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reportId",
+    "schemaVersion",
+    "dataClassification",
+    "scenarioCount",
+    "rows",
+    "axes",
+    "availableVendorProfiles",
+    "gaps",
+    "releaseGates"
+  ],
+  "properties": {
+    "reportId": { "type": "string", "pattern": "^syn-coverage-report-" },
+    "schemaVersion": { "const": "1.0" },
+    "dataClassification": { "const": "synthetic" },
+    "scenarioCount": { "type": "integer", "minimum": 1 },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scenarioId",
+          "program",
+          "archetype",
+          "documentTypes",
+          "actorRoles",
+          "ruleIds",
+          "variants",
+          "outputFormats",
+          "vendorProfile",
+          "clinicalReviewStatus",
+          "automatedVisualGate"
+        ],
+        "properties": {
+          "scenarioId": { "type": "string" },
+          "program": { "enum": ["home-health", "hospice"] },
+          "archetype": { "type": "string" },
+          "documentTypes": { "$ref": "#/definitions/stringList" },
+          "actorRoles": { "$ref": "#/definitions/stringList" },
+          "ruleIds": { "$ref": "#/definitions/stringList" },
+          "variants": { "$ref": "#/definitions/stringList" },
+          "outputFormats": { "$ref": "#/definitions/stringList" },
+          "vendorProfile": { "type": "string" },
+          "clinicalReviewStatus": { "const": "pending-human-review" },
+          "automatedVisualGate": { "const": "required" }
+        }
+      }
+    },
+    "axes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "programs",
+        "archetypes",
+        "documentTypes",
+        "actorRoles",
+        "ruleIds",
+        "variants",
+        "outputFormats",
+        "vendorProfiles"
+      ],
+      "properties": {
+        "programs": { "$ref": "#/definitions/stringList" },
+        "archetypes": { "$ref": "#/definitions/stringList" },
+        "documentTypes": { "$ref": "#/definitions/stringList" },
+        "actorRoles": { "$ref": "#/definitions/stringList" },
+        "ruleIds": { "$ref": "#/definitions/stringList" },
+        "variants": { "$ref": "#/definitions/stringList" },
+        "outputFormats": { "$ref": "#/definitions/stringList" },
+        "vendorProfiles": { "$ref": "#/definitions/stringList" }
+      }
+    },
+    "availableVendorProfiles": { "$ref": "#/definitions/stringList" },
+    "gaps": { "$ref": "#/definitions/stringList" },
+    "releaseGates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "clinicalReview",
+        "visualReview",
+        "automatedContractValidation",
+        "vendorProfileLegalReview"
+      ],
+      "properties": {
+        "clinicalReview": { "const": "blocked-pending-human-review" },
+        "visualReview": { "const": "blocked-pending-phase2-golden-approval" },
+        "automatedContractValidation": { "const": "passed" },
+        "vendorProfileLegalReview": {
+          "enum": ["blocked-pending-independent-legal-review", "not-required"]
+        }
+      }
+    }
+  },
+  "definitions": {
+    "stringList": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    }
+  }
+}

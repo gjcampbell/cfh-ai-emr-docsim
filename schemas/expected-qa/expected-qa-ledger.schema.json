@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/expected-qa-ledger-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ledgerId", "scenarioId", "variantId", "evaluatedAt", "findings"],
+  "properties": {
+    "ledgerId": { "type": "string", "pattern": "^syn-expected-qa-ledger-" },
+    "scenarioId": { "type": "string" },
+    "variantId": { "type": "string", "pattern": "^syn-variant-" },
+    "evaluatedAt": { "type": "string", "format": "date-time" },
+    "findings": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "findingId",
+          "ruleId",
+          "disposition",
+          "severity",
+          "summary",
+          "activeAt",
+          "mistakeIds",
+          "evidence",
+          "sourceCompleteness"
+        ],
+        "properties": {
+          "findingId": { "type": "string", "pattern": "^syn-qa-finding-" },
+          "ruleId": {
+            "enum": [
+              "ALL-001",
+              "DIS-001",
+              "IDT-001",
+              "MED-001",
+              "ORD-001",
+              "POC-001",
+              "SIG-001",
+              "TMP-001"
+            ]
+          },
+          "disposition": {
+            "enum": ["finding", "insufficient-evidence", "needs-review", "no-finding", "resolved"]
+          },
+          "severity": { "enum": ["high", "medium", "none"] },
+          "summary": { "type": "string", "minLength": 1 },
+          "activeAt": { "type": "string", "format": "date-time" },
+          "mistakeIds": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^syn-mistake-" }
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["documentId", "evidenceAnchorId", "factIds", "role"],
+              "properties": {
+                "documentId": { "type": "string", "pattern": "^syn-document-" },
+                "evidenceAnchorId": { "type": "string", "pattern": "^anchor-" },
+                "factIds": { "type": "array", "items": { "type": "string" } },
+                "role": { "enum": ["comparison", "source", "trigger"] }
+              }
+            }
+          },
+          "sourceCompleteness": { "enum": ["complete", "conflicting-authority", "insufficient"] }
+        }
+      }
+    }
+  }
+}
