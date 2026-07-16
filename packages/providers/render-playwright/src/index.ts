@@ -114,12 +114,14 @@ h1 { font-size: 20pt; margin: 4px 0 3px; color: var(--accent); }
 .banner span { overflow-wrap: anywhere; }
 .label { color: #536979; font-size: 8pt; text-transform: uppercase; margin-right: 4px; }
 section { margin: 0 0 16px; break-inside: avoid; }
+section:has(> .narrative) { break-inside: auto; }
 h2 { font-size: 12pt; color: var(--accent); border-bottom: 1px solid #b8cdd5; padding-bottom: 5px; margin: 0 0 8px; }
+section:has(> .narrative) > h2 { break-after: avoid; }
 dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0; }
 .field { border: 1px solid #c7d5da; background: #f8fbfc; padding: 8px 10px; min-height: 48px; }
 .field dt { color: #536979; font-size: 8pt; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .field dd { margin: 4px 0 0; line-height: 1.35; overflow-wrap: anywhere; }
-.narrative { line-height: 1.5; margin: 0; white-space: normal; }
+.narrative { line-height: 1.5; margin: 0; white-space: normal; orphans: 3; widows: 3; }
 table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt; }
 th { background: var(--accent); color: white; text-align: left; padding: 7px 6px; }
 td { border: 1px solid #c7d5da; padding: 7px 6px; vertical-align: top; overflow-wrap: anywhere; }

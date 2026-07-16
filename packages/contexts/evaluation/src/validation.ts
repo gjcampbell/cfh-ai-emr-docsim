@@ -142,14 +142,24 @@ export function assertValidation(summary: BundleValidationSummary): void {
 }
 
 function normalizedVisibleText(value: string): string {
-  return value.replace(/\s+/g, ' ').trim();
+  return value
+    .replace(/\s+/g, ' ')
+    .replace(/\s*-\s*/g, '-')
+    .trim()
+    .toLowerCase();
+}
+
+function normalizedPdfText(value: string): string {
+  return normalizedVisibleText(value.replace(/\b\d+\s*\/\s*\d+\b/g, ' '))
+    .replaceAll('synthetic-not for clinical use', ' ')
+    .replaceAll('synthetic-not for clinica', ' ')
+    .replace(/\s+/g, ' ');
 }
 
 function requiredDocumentText(document: DocumentAst): string[] {
   return [
     document.title,
     document.documentId,
-    document.watermark,
     ...document.sections.flatMap((section) => [
       section.heading,
       ...section.blocks.flatMap((block) => {
@@ -157,6 +167,7 @@ function requiredDocumentText(document: DocumentAst): string[] {
           case 'field-list':
             return block.fields.flatMap((field) => [field.label, field.value]).filter(Boolean);
           case 'narrative':
+            return block.text.split(/(?<=[.!?;])\s+|:\s+/).filter(Boolean);
           case 'notice':
             return [block.text];
           case 'table':
@@ -175,9 +186,14 @@ export function validatePdfDocumentAgreement(
   return (
     documents.length === renders.length &&
     documents.every((document, index) => {
-      const visible = normalizedVisibleText(renders[index]?.extractedText ?? '');
-      return requiredDocumentText(document).every((required) =>
-        visible.includes(normalizedVisibleText(required)),
+      const extracted = renders[index]?.extractedText ?? '';
+      const watermarkPresent = extracted.includes(document.watermark);
+      const visible = normalizedPdfText(extracted);
+      return (
+        watermarkPresent &&
+        requiredDocumentText(document).every((required) =>
+          visible.includes(normalizedVisibleText(required)),
+        )
       );
     })
   );

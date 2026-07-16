@@ -1394,9 +1394,9 @@ Each narrative section receives a structured contract such as:
   "requiredFacts": ["SYM-001", "OBS-003"],
   "optionalFacts": ["SOC-009"],
   "forbiddenFacts": ["MED-SECRET-001"],
-  "styleProfile": "rn-concise-v1",
+  "styleProfile": "rn-comprehensive-v2",
   "temporalCutoff": "2026-06-10T10:00:00-05:00",
-  "maxWords": 180,
+  "maxWords": 450,
   "mustNotInvent": true
 }
 ```

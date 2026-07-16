@@ -202,6 +202,43 @@ describe('controlled mutations', () => {
     ).toBe(true);
   });
 
+  it('preserves untargeted peer facts on a dense comparison surface', () => {
+    const ledger = minimalLedger();
+    const peerMedication = {
+      ...ledger.clinicalReality[0]!,
+      factId: 'med-peer',
+      value: {
+        kind: 'medication' as const,
+        medicationId: 'med-peer',
+        name: 'Synthetic peer med',
+        dose: { value: 2, unit: 'mg' as const },
+        route: 'oral' as const,
+        frequency: 'once-daily' as const,
+        prn: false,
+        reason: 'heart-failure-or-hypertension' as const,
+      },
+    };
+    const denseLedger: CaseLedger = {
+      ...ledger,
+      clinicalReality: [...ledger.clinicalReality, peerMedication],
+      expectedRecordState: {
+        ...ledger.expectedRecordState,
+        surfaces: ledger.expectedRecordState.surfaces.map((surface) =>
+          surface.surface === 'medication-profile'
+            ? { ...surface, facts: [...surface.facts, peerMedication] }
+            : surface,
+        ),
+      },
+    };
+
+    const positive = materializeVariant(denseLedger, 'positive', mistakeInputs);
+    expect(
+      positive.actualRecordState.surfaces
+        .find((surface) => surface.surface === 'medication-profile')
+        ?.facts.map((fact) => fact.factId),
+    ).toEqual(['med-peer']);
+  });
+
   it('honors the scenario repair interval', () => {
     const ledger = minimalLedger();
     const customInputs = mistakeInputs.map((input) => ({ ...input, repairAfterHours: 48 }));

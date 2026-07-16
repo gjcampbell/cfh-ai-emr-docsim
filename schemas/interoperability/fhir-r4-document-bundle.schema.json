@@ -284,6 +284,11 @@
         "effectiveDateTime": { "type": "string", "format": "date-time" },
         "effectivePeriod": { "$ref": "#/definitions/period" },
         "valueCodeableConcept": { "$ref": "#/definitions/codeableConcept" },
+        "valueQuantity": { "$ref": "#/definitions/quantity" },
+        "interpretation": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/codeableConcept" }
+        },
         "medicationReference": { "$ref": "#/definitions/reference" },
         "context": { "$ref": "#/definitions/reference" },
         "dateAsserted": { "type": "string", "format": "date-time" },
@@ -293,6 +298,7 @@
         "authoredOn": { "type": "string", "format": "date-time" },
         "requester": { "$ref": "#/definitions/reference" },
         "reasonCode": { "type": "array", "items": { "$ref": "#/definitions/codeableConcept" } },
+        "quantityQuantity": { "$ref": "#/definitions/quantity" },
         "lifecycleStatus": { "type": "string", "minLength": 1 },
         "description": { "$ref": "#/definitions/codeableConcept" },
         "startDate": { "type": "string", "format": "date" },

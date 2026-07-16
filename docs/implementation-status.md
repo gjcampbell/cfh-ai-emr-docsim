@@ -21,6 +21,14 @@ reproducibility checks pass offline.
 - Six matched variants and correction/addendum paths for every rule family.
 - Campaign validation/generation and deterministic coverage reports.
 - One real longitudinal home-health campaign exercised through 96 validated PDFs.
+- A dense older-adult heart-failure profile with typed comprehensive assessment findings, five
+  medications, five orders, and four active care-plan problems.
+- Document-specific dense RN, medication, order, plan-of-care, start-of-care, and OASIS-E2
+  controlled-summary projections guarded by `home-health-richness-v1` thresholds.
+
+The OASIS-E2 output remains a repository-controlled synthetic summary. It does not reproduce the
+complete CMS instrument or claim submission/conformance fidelity. Dense content profiles for the
+post-stroke and hospice archetypes remain future work rather than inferred clinical content.
 
 The guide's Phase 2 clinical-review exit criterion is not self-certifying. Catalog entries and
 coverage reports remain `pending-human-review`, and Phase 2 goldens cannot be promoted until a

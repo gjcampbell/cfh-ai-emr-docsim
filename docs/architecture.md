@@ -37,6 +37,13 @@ document types, eight controlled QA-rule families, actor-knowledge asymmetry, te
 and six matched variants. Clinical facts continue to flow through the same ledger, record-state,
 mutation, evidence, AST, PDF, and bundle contracts.
 
+The home-health heart-failure richness profile extends that ledger with typed assessment findings,
+additional medications, orders, and care-plan problems. Document composition projects those facts
+by assessment domain and document purpose. `home-health-richness-v1` enforces source-fact, section,
+field, table-row, and narrative thresholds for the RN visit, medication profile, active orders,
+plan of care, start-of-care assessment, and OASIS-E2 controlled summary. Intentional QA mutations
+remove only their selected fact, preserving untargeted peer rows on dense surfaces.
+
 Phase 3 adds two bounded contexts. Research Evidence owns source metadata, exact response-byte
 hashes, immutable snapshots, citations, and profile evidence sets. Vendor Profiles requires every
 supported property to have matching evidence or a structured unknown, creates reproducible locks,

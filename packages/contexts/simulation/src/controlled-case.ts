@@ -1,9 +1,12 @@
 import type {
+  AssessmentDomain,
+  AssessmentResponse,
   ActorKnowledgeSnapshot,
   CareEpisode,
   CaseLedger,
   CompiledScenarioPlan,
   Encounter,
+  FactValue,
   RecordFact,
   RecordState,
   RecordSurface,
@@ -28,8 +31,9 @@ function recordState(
   const factKindsBySurface: Partial<Record<RecordSurface, readonly string[]>> = {
     'active-orders': ['order'],
     'care-plan': ['care-plan-problem'],
+    'comprehensive-assessment': ['assessment-finding'],
     'medication-profile': ['medication'],
-    'narrative-note': ['intervention', 'medication', 'symptom'],
+    'narrative-note': ['assessment-finding', 'intervention', 'medication', 'symptom'],
   };
   const qualitySurfaceByRule: Readonly<
     Record<Exclude<TargetRuleId, 'MED-001' | 'ORD-001' | 'POC-001'>, RecordSurface>
@@ -137,6 +141,498 @@ const displayNameByRole: Readonly<Record<StaffRole, string>> = {
   'registered-nurse': 'Riley Synthetic RN',
 };
 
+interface AssessmentSpec {
+  readonly domain: AssessmentDomain;
+  readonly itemCode: string;
+  readonly label: string;
+  readonly response: AssessmentResponse;
+  readonly clinicalSignificance: 'baseline' | 'needs-intervention' | 'needs-monitoring';
+}
+
+const codedResponse = (code: string, display: string): AssessmentResponse => ({
+  kind: 'coded',
+  code,
+  display,
+});
+
+const heartFailureAssessmentSpecs: readonly AssessmentSpec[] = [
+  {
+    domain: 'cardiopulmonary',
+    itemCode: 'systolic-blood-pressure-example',
+    label: 'Systolic blood pressure',
+    response: { kind: 'quantity', quantity: clinicalQuantity(138, 'mmHg') },
+    clinicalSignificance: 'needs-monitoring',
+  },
+  {
+    domain: 'cardiopulmonary',
+    itemCode: 'diastolic-blood-pressure-example',
+    label: 'Diastolic blood pressure',
+    response: { kind: 'quantity', quantity: clinicalQuantity(82, 'mmHg') },
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'cardiopulmonary',
+    itemCode: 'apical-pulse-example',
+    label: 'Apical pulse',
+    response: { kind: 'quantity', quantity: clinicalQuantity(76, 'bpm') },
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'cardiopulmonary',
+    itemCode: 'respiratory-rate-example',
+    label: 'Respiratory rate',
+    response: { kind: 'quantity', quantity: clinicalQuantity(20, 'breaths/min') },
+    clinicalSignificance: 'needs-monitoring',
+  },
+  {
+    domain: 'cardiopulmonary',
+    itemCode: 'oral-temperature-example',
+    label: 'Oral temperature',
+    response: { kind: 'quantity', quantity: clinicalQuantity(98.2, 'degF') },
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'cardiopulmonary',
+    itemCode: 'oxygen-saturation-example',
+    label: 'Oxygen saturation on room air',
+    response: { kind: 'quantity', quantity: clinicalQuantity(94, 'percent') },
+    clinicalSignificance: 'needs-monitoring',
+  },
+  {
+    domain: 'cardiopulmonary',
+    itemCode: 'body-weight-example',
+    label: 'Body weight',
+    response: { kind: 'quantity', quantity: clinicalQuantity(168, 'lb') },
+    clinicalSignificance: 'needs-monitoring',
+  },
+  {
+    domain: 'cardiopulmonary',
+    itemCode: 'lower-extremity-edema-example',
+    label: 'Lower-extremity edema',
+    response: codedResponse('bilateral-one-plus-edema-example', 'Bilateral 1+ ankle edema'),
+    clinicalSignificance: 'needs-monitoring',
+  },
+  {
+    domain: 'cardiopulmonary',
+    itemCode: 'heart-rhythm-example',
+    label: 'Heart rhythm',
+    response: codedResponse('regular-rhythm-example', 'Regular rhythm at assessment'),
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'cognition',
+    itemCode: 'orientation-example',
+    label: 'Orientation',
+    response: codedResponse(
+      'oriented-person-place-time-situation-example',
+      'Alert and oriented to person, place, time, and situation',
+    ),
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'cognition',
+    itemCode: 'decision-making-example',
+    label: 'Everyday decision-making',
+    response: codedResponse(
+      'independent-routine-decisions-example',
+      'Independent for routine decisions',
+    ),
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'cognition',
+    itemCode: 'short-term-memory-example',
+    label: 'Short-term memory',
+    response: codedResponse(
+      'mild-cueing-needed-example',
+      'Occasional cueing needed for new instructions',
+    ),
+    clinicalSignificance: 'needs-monitoring',
+  },
+  {
+    domain: 'functional-status',
+    itemCode: 'ambulation-assistance-example',
+    label: 'Ambulation assistance',
+    response: codedResponse(
+      'contact-guard-rolling-walker-example',
+      'Contact guard assistance with rolling walker',
+    ),
+    clinicalSignificance: 'needs-intervention',
+  },
+  {
+    domain: 'functional-status',
+    itemCode: 'transfer-assistance-example',
+    label: 'Transfer assistance',
+    response: codedResponse('minimum-assistance-example', 'Minimum assistance for chair transfers'),
+    clinicalSignificance: 'needs-intervention',
+  },
+  {
+    domain: 'functional-status',
+    itemCode: 'bathing-assistance-example',
+    label: 'Bathing assistance',
+    response: codedResponse('moderate-assistance-example', 'Moderate assistance for bathing'),
+    clinicalSignificance: 'needs-intervention',
+  },
+  {
+    domain: 'functional-status',
+    itemCode: 'activity-endurance-example',
+    label: 'Activity endurance',
+    response: codedResponse(
+      'thirty-feet-with-rest-example',
+      'Approximately 30 feet before seated rest is required',
+    ),
+    clinicalSignificance: 'needs-intervention',
+  },
+  {
+    domain: 'pain',
+    itemCode: 'pain-intensity-example',
+    label: 'Pain intensity',
+    response: { kind: 'quantity', quantity: clinicalQuantity(2, 'score') },
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'pain',
+    itemCode: 'pain-pattern-example',
+    label: 'Pain pattern',
+    response: codedResponse(
+      'intermittent-knee-ache-example',
+      'Intermittent bilateral knee ache with activity',
+    ),
+    clinicalSignificance: 'needs-monitoring',
+  },
+  {
+    domain: 'integumentary',
+    itemCode: 'skin-integrity-example',
+    label: 'Skin integrity',
+    response: codedResponse('intact-skin-example', 'Skin intact without open area'),
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'integumentary',
+    itemCode: 'pressure-injury-risk-example',
+    label: 'Controlled pressure-injury risk score',
+    response: { kind: 'quantity', quantity: clinicalQuantity(16, 'score') },
+    clinicalSignificance: 'needs-monitoring',
+  },
+  {
+    domain: 'nutrition-hydration',
+    itemCode: 'appetite-example',
+    label: 'Appetite',
+    response: codedResponse(
+      'fair-appetite-example',
+      'Fair appetite; completes about half to three quarters of meals',
+    ),
+    clinicalSignificance: 'needs-monitoring',
+  },
+  {
+    domain: 'nutrition-hydration',
+    itemCode: 'diet-adherence-example',
+    label: 'Low-sodium diet adherence',
+    response: codedResponse(
+      'reinforcement-needed-example',
+      'Needs reinforcement to identify high-sodium foods',
+    ),
+    clinicalSignificance: 'needs-intervention',
+  },
+  {
+    domain: 'elimination',
+    itemCode: 'bowel-status-example',
+    label: 'Bowel status',
+    response: codedResponse('continent-regular-example', 'Continent with regular pattern'),
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'elimination',
+    itemCode: 'urinary-status-example',
+    label: 'Urinary status',
+    response: codedResponse(
+      'urgency-occasional-leakage-example',
+      'Urgency with occasional leakage',
+    ),
+    clinicalSignificance: 'needs-monitoring',
+  },
+  {
+    domain: 'medication-management',
+    itemCode: 'medication-setup-example',
+    label: 'Medication setup',
+    response: codedResponse(
+      'caregiver-weekly-pillbox-example',
+      'Daughter fills weekly pill organizer',
+    ),
+    clinicalSignificance: 'needs-monitoring',
+  },
+  {
+    domain: 'medication-management',
+    itemCode: 'medication-teachback-example',
+    label: 'Medication teach-back',
+    response: codedResponse(
+      'partial-teachback-example',
+      'Explains routine schedule but needs reinforcement for PRN parameters',
+    ),
+    clinicalSignificance: 'needs-intervention',
+  },
+  {
+    domain: 'safety',
+    itemCode: 'fall-risk-score-example',
+    label: 'Controlled fall-risk score',
+    response: { kind: 'quantity', quantity: clinicalQuantity(8, 'score') },
+    clinicalSignificance: 'needs-intervention',
+  },
+  {
+    domain: 'safety',
+    itemCode: 'home-hazards-example',
+    label: 'Observed home hazards',
+    response: codedResponse(
+      'loose-rug-and-narrow-path-example',
+      'Loose hallway rug and narrow walker path',
+    ),
+    clinicalSignificance: 'needs-intervention',
+  },
+  {
+    domain: 'safety',
+    itemCode: 'emergency-plan-example',
+    label: 'Emergency plan',
+    response: codedResponse(
+      'teachback-complete-example',
+      'Patient and caregiver completed emergency-plan teach-back',
+    ),
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'psychosocial',
+    itemCode: 'observed-mood-example',
+    label: 'Observed mood',
+    response: codedResponse('calm-cooperative-example', 'Calm, cooperative, and engaged'),
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'caregiver-support',
+    itemCode: 'primary-caregiver-availability-example',
+    label: 'Primary caregiver availability',
+    response: codedResponse(
+      'daughter-daily-evening-example',
+      'Daughter visits daily and is available by phone',
+    ),
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'caregiver-support',
+    itemCode: 'backup-support-example',
+    label: 'Backup support',
+    response: codedResponse(
+      'neighbor-backup-example',
+      'Neighbor available for urgent nonclinical assistance',
+    ),
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'sensory',
+    itemCode: 'hearing-status-example',
+    label: 'Hearing status',
+    response: codedResponse(
+      'functional-conversation-example',
+      'Functional for normal conversation',
+    ),
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'sensory',
+    itemCode: 'vision-status-example',
+    label: 'Vision status',
+    response: codedResponse('corrected-with-glasses-example', 'Corrected with glasses'),
+    clinicalSignificance: 'baseline',
+  },
+  {
+    domain: 'homebound-status',
+    itemCode: 'assistive-device-to-leave-home-example',
+    label: 'Assistance needed to leave home',
+    response: codedResponse(
+      'walker-and-person-assistance-example',
+      'Requires walker and assistance of another person',
+    ),
+    clinicalSignificance: 'needs-intervention',
+  },
+  {
+    domain: 'homebound-status',
+    itemCode: 'leaving-home-effort-example',
+    label: 'Effort required to leave home',
+    response: codedResponse(
+      'considerable-taxing-effort-example',
+      'Leaving home requires considerable and taxing effort',
+    ),
+    clinicalSignificance: 'needs-intervention',
+  },
+  {
+    domain: 'service-needs',
+    itemCode: 'skilled-nursing-need-example',
+    label: 'Skilled nursing need',
+    response: codedResponse(
+      'cardiopulmonary-medication-teaching-example',
+      'Cardiopulmonary assessment and medication teaching',
+    ),
+    clinicalSignificance: 'needs-intervention',
+  },
+  {
+    domain: 'service-needs',
+    itemCode: 'physical-therapy-need-example',
+    label: 'Physical therapy need',
+    response: codedResponse(
+      'gait-transfer-endurance-example',
+      'Gait, transfer, and endurance training',
+    ),
+    clinicalSignificance: 'needs-intervention',
+  },
+  {
+    domain: 'service-needs',
+    itemCode: 'home-health-aide-need-example',
+    label: 'Home health aide need',
+    response: codedResponse(
+      'bathing-personal-care-example',
+      'Bathing and personal-care assistance',
+    ),
+    clinicalSignificance: 'needs-intervention',
+  },
+];
+
+function controlledFact(
+  factId: string,
+  value: FactValue,
+  occurrenceAt: string,
+  authorityType: RecordFact['authorityType'],
+  evidenceReference: string,
+): RecordFact {
+  return {
+    factId,
+    value,
+    truthStatus: 'true',
+    knowledgeStatus: 'known',
+    recordStatus: 'documented',
+    authorityType,
+    confidence: 'deterministic',
+    evidenceReferences: [evidenceReference],
+    occurrenceAt,
+    authoredAt: occurrenceAt,
+    effectiveStart: occurrenceAt,
+    effectiveEnd: null,
+  };
+}
+
+function richHeartFailureFacts(
+  episodeId: string,
+  dischargeAt: string,
+  socAt: string,
+): readonly RecordFact[] {
+  const medicationSpecs = [
+    [
+      'lisinopril',
+      'Lisinopril (synthetic example)',
+      10,
+      'once-daily',
+      false,
+      'heart-failure-or-hypertension',
+    ],
+    [
+      'metoprolol-succinate',
+      'Metoprolol succinate (synthetic example)',
+      25,
+      'once-daily',
+      false,
+      'heart-rate-control',
+    ],
+    ['aspirin', 'Aspirin (synthetic example)', 81, 'once-daily', false, 'vascular-protection'],
+    [
+      'atorvastatin',
+      'Atorvastatin (synthetic example)',
+      40,
+      'once-daily-evening',
+      false,
+      'hyperlipidemia',
+    ],
+  ] as const;
+  const medications = medicationSpecs.map(([key, name, dose, frequency, prn, reason]) => {
+    const medicationId = syntheticId('medication', { episodeId, name: key });
+    return controlledFact(
+      medicationId,
+      {
+        kind: 'medication',
+        medicationId,
+        name,
+        dose: clinicalQuantity(dose, 'mg'),
+        route: 'oral',
+        frequency,
+        prn,
+        reason,
+      },
+      dischargeAt,
+      'imported-record',
+      'hospital-discharge-medication-list',
+    );
+  });
+
+  const orderSpecs = [
+    ['daily-weight-monitoring', 'fluid-volume-management'],
+    ['low-sodium-diet', 'heart-failure-management'],
+    ['skilled-nursing-visits', 'heart-failure-management'],
+    ['physical-therapy-evaluation', 'home-safety-and-deconditioning'],
+  ] as const;
+  const orders = orderSpecs.map(([treatment, indication]) => {
+    const orderId = syntheticId('order', { episodeId, treatment });
+    return controlledFact(
+      orderId,
+      { kind: 'order', orderId, treatment, flowRate: null, indication, effectiveStart: socAt },
+      socAt,
+      'order',
+      'controlled-start-of-care-orders',
+    );
+  });
+
+  const carePlanSpecs = [
+    [
+      'activity-intolerance',
+      'tolerates-room-to-room-ambulation-with-rest-break',
+      'teach-energy-conservation-and-pacing',
+    ],
+    ['fall-risk', 'no-falls-through-episode', 'assess-fall-risk-and-reinforce-device-use'],
+    [
+      'medication-management-complexity',
+      'patient-or-caregiver-explains-medication-regimen',
+      'reconcile-medications-and-teach-high-risk-precautions',
+    ],
+  ] as const;
+  const carePlans = carePlanSpecs.map(([problem, goal, intervention]) => {
+    const problemId = syntheticId('care-plan-problem', { episodeId, problem });
+    return controlledFact(
+      problemId,
+      { kind: 'care-plan-problem', problemId, problem, goal, intervention },
+      socAt,
+      'profile',
+      'controlled-start-of-care-plan',
+    );
+  });
+
+  const assessments = heartFailureAssessmentSpecs.map((spec) => {
+    const findingId = syntheticId('assessment-finding', { episodeId, itemCode: spec.itemCode });
+    return controlledFact(
+      findingId,
+      {
+        kind: 'assessment-finding',
+        findingId,
+        domain: spec.domain,
+        itemCode: spec.itemCode,
+        label: spec.label,
+        response: spec.response,
+        observedAt: socAt,
+        clinicalSignificance: spec.clinicalSignificance,
+      },
+      socAt,
+      'assessment',
+      'controlled-home-health-comprehensive-assessment-v1',
+    );
+  });
+
+  return [...medications, ...orders, ...carePlans, ...assessments];
+}
+
 export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedger {
   const { scenario } = plan;
   const visitAt = dateAt(scenario.episode.startDate, 9, '10:00:00');
@@ -227,6 +723,7 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
       'active-orders',
       'allergy-profile',
       'care-plan',
+      'comprehensive-assessment',
       'discharge-summary',
       'idt-care-plan',
       'medication-profile',
@@ -354,6 +851,13 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
       effectiveEnd: null,
     },
   ];
+
+  if (
+    scenario.episode.program === 'home-health' &&
+    scenario.patient.archetype === 'older-adult-heart-failure-post-hospital'
+  ) {
+    facts.push(...richHeartFailureFacts(episodeId, dischargeAt, socAt));
+  }
 
   for (const input of scenario.mistakes) {
     if (!['ALL-001', 'DIS-001', 'IDT-001', 'SIG-001', 'TMP-001'].includes(input.targetRule)) {

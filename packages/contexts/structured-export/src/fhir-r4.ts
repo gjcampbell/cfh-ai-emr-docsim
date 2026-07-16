@@ -42,6 +42,11 @@ function concept(system: string, code: string, display: string) {
   return { coding: [coding(system, code, display)], text: display };
 }
 
+function humanize(value: string): string {
+  const text = value.replaceAll('-', ' ');
+  return `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;
+}
+
 function resource(value: Record<string, unknown>): FhirR4Resource {
   return value as unknown as FhirR4Resource;
 }
@@ -142,8 +147,8 @@ function clinicalResources(
             informationSource: reference('Practitioner', authorId),
             dosage: [
               {
-                text: `${fact.value.dose.value} ${fact.value.dose.unit} by mouth once daily as needed for edema or dyspnea`,
-                asNeededBoolean: true,
+                text: `${fact.value.dose.value} ${fact.value.dose.unit} by mouth; ${humanize(fact.value.frequency)}; reason: ${humanize(fact.value.reason)}`,
+                asNeededBoolean: fact.value.prn,
                 route: concept('http://snomed.info/sct', '26643006', 'Oral route'),
                 doseAndRate: [
                   {
@@ -171,18 +176,77 @@ function clinicalResources(
             meta: meta('ServiceRequest'),
             status: 'active',
             intent: 'order',
-            code: concept(`${LOCAL}/service`, fact.value.treatment, 'Oxygen via nasal cannula'),
+            code: concept(`${LOCAL}/service`, fact.value.treatment, humanize(fact.value.treatment)),
             subject: reference('Patient', ledger.patient.patientId, ledger.patient.displayName),
             ...(encounterReference ? { encounter: encounterReference } : {}),
             occurrenceDateTime: fact.value.effectiveStart,
             authoredOn: fact.authoredAt,
             requester: reference('Practitioner', authorId),
             reasonCode: [
-              concept(`${LOCAL}/indication`, fact.value.indication, 'Worsening dyspnea'),
+              concept(
+                `${LOCAL}/indication`,
+                fact.value.indication,
+                humanize(fact.value.indication),
+              ),
             ],
+            ...(fact.value.flowRate
+              ? {
+                  quantityQuantity: {
+                    value: fact.value.flowRate.value,
+                    unit: fact.value.flowRate.unit,
+                    system: 'http://unitsofmeasure.org',
+                    code: fact.value.flowRate.unit,
+                  },
+                }
+              : {}),
           }),
         );
         factReferences.set(fact.factId, reference('ServiceRequest', id));
+        break;
+      }
+      case 'assessment-finding': {
+        const id = fhirId(fact.factId);
+        const response =
+          fact.value.response.kind === 'coded'
+            ? {
+                valueCodeableConcept: concept(
+                  `${LOCAL}/assessment-response`,
+                  fact.value.response.code,
+                  fact.value.response.display,
+                ),
+              }
+            : {
+                valueQuantity: {
+                  value: fact.value.response.quantity.value,
+                  unit: fact.value.response.quantity.unit,
+                  system: 'http://unitsofmeasure.org',
+                  code: fact.value.response.quantity.unit,
+                },
+              };
+        add(
+          resource({
+            resourceType: 'Observation',
+            id,
+            meta: meta('Observation'),
+            status: 'final',
+            category: [
+              concept(`${LOCAL}/assessment-domain`, fact.value.domain, humanize(fact.value.domain)),
+            ],
+            code: concept(`${LOCAL}/assessment-item`, fact.value.itemCode, fact.value.label),
+            subject: reference('Patient', ledger.patient.patientId, ledger.patient.displayName),
+            ...(encounterReference ? { encounter: encounterReference } : {}),
+            effectiveDateTime: fact.value.observedAt,
+            interpretation: [
+              concept(
+                `${LOCAL}/clinical-significance`,
+                fact.value.clinicalSignificance,
+                humanize(fact.value.clinicalSignificance),
+              ),
+            ],
+            ...response,
+          }),
+        );
+        factReferences.set(fact.factId, reference('Observation', id));
         break;
       }
       case 'symptom': {
@@ -212,11 +276,7 @@ function clinicalResources(
             id: goalId,
             meta: meta('Goal'),
             lifecycleStatus: 'active',
-            description: concept(
-              `${LOCAL}/goal`,
-              fact.value.goal,
-              'Patient reports improved breathing',
-            ),
+            description: concept(`${LOCAL}/goal`, fact.value.goal, humanize(fact.value.goal)),
             subject: reference('Patient', ledger.patient.patientId, ledger.patient.displayName),
             startDate: fact.effectiveStart.slice(0, 10),
             statusDate: fact.authoredAt,
@@ -231,7 +291,7 @@ function clinicalResources(
             meta: meta('CarePlan'),
             status: 'active',
             intent: 'plan',
-            title: 'Synthetic respiratory plan of care',
+            title: `Synthetic ${humanize(fact.value.problem)} plan of care`,
             subject: reference('Patient', ledger.patient.patientId, ledger.patient.displayName),
             ...(encounterReference ? { encounter: encounterReference } : {}),
             period: {
@@ -247,10 +307,10 @@ function clinicalResources(
                   code: concept(
                     `${LOCAL}/intervention`,
                     fact.value.intervention,
-                    'Respiratory assessment and escalation',
+                    humanize(fact.value.intervention),
                   ),
                   status: 'scheduled',
-                  description: 'Assess respiratory status and escalate.',
+                  description: humanize(fact.value.intervention),
                 },
               },
             ],

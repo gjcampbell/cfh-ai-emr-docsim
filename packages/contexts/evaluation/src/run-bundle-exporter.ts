@@ -30,7 +30,7 @@ import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
 
 import { assertValidation, validatePdfDocumentAgreement, validateVariant } from './validation.js';
 
-export const GENERATION_PIPELINE_VERSION = '0.7.0';
+export const GENERATION_PIPELINE_VERSION = '0.8.1';
 
 export interface BundleExportInput {
   readonly plan: CompiledScenarioPlan;
@@ -294,7 +294,7 @@ function stageManifests(
                     ? 'dicom-export-provider'
                     : null,
       promptTemplateVersion:
-        stageType === 'narrative-realize' ? 'narrative-realization@1.0.0' : null,
+        stageType === 'narrative-realize' ? 'narrative-realization@2.0.0' : null,
       startedAt: input.plan.compiledAt,
       completedAt: input.plan.compiledAt,
       attempts: 1,

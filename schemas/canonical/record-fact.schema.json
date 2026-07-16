@@ -26,6 +26,71 @@
           "additionalProperties": false,
           "required": [
             "kind",
+            "findingId",
+            "domain",
+            "itemCode",
+            "label",
+            "response",
+            "observedAt",
+            "clinicalSignificance"
+          ],
+          "properties": {
+            "kind": { "const": "assessment-finding" },
+            "findingId": { "type": "string", "pattern": "^syn-assessment-finding-" },
+            "domain": {
+              "enum": [
+                "cardiopulmonary",
+                "caregiver-support",
+                "cognition",
+                "elimination",
+                "functional-status",
+                "homebound-status",
+                "integumentary",
+                "medication-management",
+                "nutrition-hydration",
+                "pain",
+                "psychosocial",
+                "safety",
+                "sensory",
+                "service-needs"
+              ]
+            },
+            "itemCode": { "type": "string", "pattern": "-example$" },
+            "label": { "type": "string", "minLength": 1 },
+            "response": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kind", "code", "display"],
+                  "properties": {
+                    "kind": { "const": "coded" },
+                    "code": { "type": "string", "pattern": "-example$" },
+                    "display": { "type": "string", "minLength": 1 }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kind", "quantity"],
+                  "properties": {
+                    "kind": { "const": "quantity" },
+                    "quantity": { "$ref": "#/definitions/assessmentQuantity" }
+                  }
+                }
+              ]
+            },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "clinicalSignificance": {
+              "enum": ["baseline", "needs-intervention", "needs-monitoring"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
             "medicationId",
             "name",
             "dose",
@@ -40,9 +105,19 @@
             "name": { "type": "string" },
             "dose": { "$ref": "#/definitions/mgQuantity" },
             "route": { "const": "oral" },
-            "frequency": { "const": "once-daily-as-needed" },
-            "prn": { "const": true },
-            "reason": { "const": "edema-or-dyspnea" }
+            "frequency": {
+              "enum": ["once-daily", "once-daily-as-needed", "once-daily-evening", "twice-daily"]
+            },
+            "prn": { "type": "boolean" },
+            "reason": {
+              "enum": [
+                "edema-or-dyspnea",
+                "heart-failure-or-hypertension",
+                "heart-rate-control",
+                "hyperlipidemia",
+                "vascular-protection"
+              ]
+            }
           }
         },
         {
@@ -52,9 +127,27 @@
           "properties": {
             "kind": { "const": "order" },
             "orderId": { "type": "string" },
-            "treatment": { "const": "oxygen-via-nasal-cannula" },
-            "flowRate": { "$ref": "#/definitions/flowQuantity" },
-            "indication": { "const": "worsening-dyspnea" },
+            "treatment": {
+              "enum": [
+                "daily-weight-monitoring",
+                "low-sodium-diet",
+                "oxygen-via-nasal-cannula",
+                "physical-therapy-evaluation",
+                "skilled-nursing-visits"
+              ]
+            },
+            "flowRate": {
+              "oneOf": [{ "$ref": "#/definitions/flowQuantity" }, { "type": "null" }]
+            },
+            "indication": {
+              "enum": [
+                "activity-intolerance",
+                "heart-failure-management",
+                "home-safety-and-deconditioning",
+                "fluid-volume-management",
+                "worsening-dyspnea"
+              ]
+            },
             "effectiveStart": { "type": "string", "format": "date-time" }
           }
         },
@@ -77,9 +170,30 @@
           "properties": {
             "kind": { "const": "care-plan-problem" },
             "problemId": { "type": "string" },
-            "problem": { "const": "worsening-dyspnea" },
-            "goal": { "const": "patient-reports-improved-breathing" },
-            "intervention": { "const": "assess-respiratory-status-and-escalate" }
+            "problem": {
+              "enum": [
+                "activity-intolerance",
+                "fall-risk",
+                "medication-management-complexity",
+                "worsening-dyspnea"
+              ]
+            },
+            "goal": {
+              "enum": [
+                "no-falls-through-episode",
+                "patient-or-caregiver-explains-medication-regimen",
+                "patient-reports-improved-breathing",
+                "tolerates-room-to-room-ambulation-with-rest-break"
+              ]
+            },
+            "intervention": {
+              "enum": [
+                "assess-fall-risk-and-reinforce-device-use",
+                "assess-respiratory-status-and-escalate",
+                "reconcile-medications-and-teach-high-risk-precautions",
+                "teach-energy-conservation-and-pacing"
+              ]
+            }
           }
         },
         {
@@ -157,6 +271,80 @@
     "effectiveEnd": { "type": ["string", "null"], "format": "date-time" }
   },
   "definitions": {
+    "assessmentQuantity": {
+      "oneOf": [
+        { "$ref": "#/definitions/bpmQuantity" },
+        { "$ref": "#/definitions/breathsQuantity" },
+        { "$ref": "#/definitions/temperatureQuantity" },
+        { "$ref": "#/definitions/weightQuantity" },
+        { "$ref": "#/definitions/pressureQuantity" },
+        { "$ref": "#/definitions/percentQuantity" },
+        { "$ref": "#/definitions/scoreQuantity" }
+      ]
+    },
+    "bpmQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 20, "maximum": 250 },
+        "unit": { "const": "bpm" }
+      }
+    },
+    "breathsQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 4, "maximum": 80 },
+        "unit": { "const": "breaths/min" }
+      }
+    },
+    "temperatureQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 85, "maximum": 115 },
+        "unit": { "const": "degF" }
+      }
+    },
+    "weightQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 1, "maximum": 1500 },
+        "unit": { "const": "lb" }
+      }
+    },
+    "pressureQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 20, "maximum": 350 },
+        "unit": { "const": "mmHg" }
+      }
+    },
+    "percentQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 0, "maximum": 100 },
+        "unit": { "const": "percent" }
+      }
+    },
+    "scoreQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 0, "maximum": 100 },
+        "unit": { "const": "score" }
+      }
+    },
     "mgQuantity": {
       "type": "object",
       "additionalProperties": false,

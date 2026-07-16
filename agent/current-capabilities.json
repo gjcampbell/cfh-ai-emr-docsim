@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "release": "0.7.0-productization-service-slice",
+  "release": "0.8.1-dense-home-health-slice",
   "status": "phase-7-automated-slice-complete-external-certification-and-human-gates-pending",
   "implemented": [
     "strict-versioned-contracts-and-artifact-envelopes",
@@ -55,7 +55,11 @@
     "independent-role-human-review-state-machine",
     "persisted-legal-hold-aware-dry-run-retention-evaluations",
     "one-hundred-scenario-campaign-performance-smoke-test",
-    "containerized-postgresql-minio-collector-and-trace-viewer-service-profile"
+    "containerized-postgresql-minio-collector-and-trace-viewer-service-profile",
+    "typed-comprehensive-home-health-assessment-facts",
+    "dense-home-health-document-specific-projections",
+    "home-health-richness-v1-density-gates",
+    "versioned-rn-comprehensive-narrative-contract"
   ],
   "plannedNext": [
     "production-tls-ingress-secret-manager-identity-provider-and-operations-validation",
@@ -65,7 +69,8 @@
     "external-DICOM-validator-toolchain",
     "first-product-version-export-adapter-after-authority-is-supplied",
     "phase-2-clinical-and-visual-golden-approval",
-    "independent-legal-review-of-vendor-inspired-candidates"
+    "independent-legal-review-of-vendor-inspired-candidates",
+    "typed-dense-profiles-for-post-stroke-and-hospice-archetypes"
   ],
   "knownLimitations": [
     "Phase 2 clinical plausibility and visual golden approval require qualified human review.",
@@ -82,6 +87,8 @@
     "The standalone worker currently consumes one configured tenant/workspace scope; broader hosted scope discovery requires an explicit tenant registry.",
     "Template Studio validates drafts only and cannot publish a catalog release or approve a golden.",
     "Retention is intentionally evaluation-only; no destructive deletion path exists.",
-    "Human review records enforce independent roles and immutable targets but cannot establish reviewer qualifications or supply the pending clinical, visual, and legal approvals."
+    "Human review records enforce independent roles and immutable targets but cannot establish reviewer qualifications or supply the pending clinical, visual, and legal approvals.",
+    "The OASIS-E2 artifact is a controlled synthetic summary and does not reproduce CMS item wording or claim submission or conformance fidelity.",
+    "Dense clinical content currently covers the older-adult heart-failure home-health profile; post-stroke and hospice documents remain compact projections."
   ]
 }

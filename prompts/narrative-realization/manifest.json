@@ -1,7 +1,7 @@
 {
   "promptTemplateId": "narrative-realization",
-  "version": "1.0.0",
-  "asset": "v1.md",
+  "version": "2.0.0",
+  "asset": "v2.md",
   "taskType": "narrative-realization",
   "networkPolicy": "offline",
   "dataClassification": "synthetic",

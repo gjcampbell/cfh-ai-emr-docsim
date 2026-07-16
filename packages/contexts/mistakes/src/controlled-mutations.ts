@@ -166,19 +166,18 @@ function triggerFact(ledger: CaseLedger, control: RuleControl): RecordFact {
   return fact;
 }
 
-function omitFromSurface(state: RecordState, control: RuleControl): RecordState {
+function omitFromSurface(
+  state: RecordState,
+  control: RuleControl,
+  targetFactId: string,
+): RecordState {
   return {
     ...state,
     surfaces: state.surfaces.map((surface) =>
       surface.surface === control.surface
         ? {
             ...surface,
-            facts: surface.facts.filter(
-              (fact) =>
-                fact.value.kind !== control.factKind ||
-                (fact.value.kind === 'quality-obligation' &&
-                  fact.value.ruleId !== control.qualityRuleId),
-            ),
+            facts: surface.facts.filter((fact) => fact.factId !== targetFactId),
           }
         : surface,
     ),
@@ -315,7 +314,9 @@ export function materializeVariant(
       });
 
   if (variant === 'positive') {
-    for (const control of selectedControls) actual = omitFromSurface(actual, control);
+    for (const control of selectedControls) {
+      actual = omitFromSurface(actual, control, targetFact(ledger, control).factId);
+    }
   } else if (variant === 'incomplete-packet') {
     actual = unavailableSources(actual);
   } else if (variant === 'source-authority') {
