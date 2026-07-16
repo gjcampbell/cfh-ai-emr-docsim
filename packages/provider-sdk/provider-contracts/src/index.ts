@@ -1,6 +1,8 @@
 import type {
+  ArtifactEnvelope,
   CaseLedger,
   CampaignPlan,
+  ClinicalArchetypeDraftRecord,
   DicomSecondaryCaptureArtifact,
   DocumentAst,
   GenerationRunRecord,
@@ -15,6 +17,7 @@ import type {
   ResearchSource,
   ResearchTaskSource,
   RunBundleLocator,
+  RunBundleManifest,
   VariantRecord,
   VendorDocumentPresentation,
 } from '@synthetic-emr/contracts';
@@ -215,6 +218,7 @@ export abstract class RunRepository {
     scope: TenantWorkspaceScope,
     campaignId: string,
   ): Promise<readonly GenerationRunRecord[]>;
+  abstract list(scope: TenantWorkspaceScope): Promise<readonly GenerationRunRecord[]>;
 }
 
 export interface RunBundlePublishRequest extends TenantWorkspaceScope {
@@ -227,6 +231,37 @@ export interface RunBundlePublishRequest extends TenantWorkspaceScope {
 export abstract class RunBundlePublisher {
   abstract publish(request: RunBundlePublishRequest): Promise<RunBundleLocator>;
   abstract healthCheck(): Promise<{ readonly healthy: boolean; readonly detail: string }>;
+}
+
+export interface RunBundleReadRequest extends TenantWorkspaceScope {
+  readonly locator: RunBundleLocator;
+}
+
+export interface RunBundleArtifactReadResult {
+  readonly artifactId: string;
+  readonly relativePath: string;
+  readonly contentHash: string;
+  readonly contentType: string;
+  readonly bytes: Uint8Array;
+}
+
+export abstract class RunBundleReader {
+  abstract readManifest(
+    request: RunBundleReadRequest,
+  ): Promise<ArtifactEnvelope<RunBundleManifest>>;
+  abstract readArtifact(
+    request: RunBundleReadRequest & { readonly artifactId: string },
+  ): Promise<RunBundleArtifactReadResult>;
+  abstract healthCheck(): Promise<{ readonly healthy: boolean; readonly detail: string }>;
+}
+
+export abstract class ClinicalArchetypeDraftRepository {
+  abstract save(record: ClinicalArchetypeDraftRecord): Promise<void>;
+  abstract get(
+    scope: TenantWorkspaceScope,
+    draftId: string,
+  ): Promise<ClinicalArchetypeDraftRecord | null>;
+  abstract list(scope: TenantWorkspaceScope): Promise<readonly ClinicalArchetypeDraftRecord[]>;
 }
 
 export abstract class HumanReviewRepository {

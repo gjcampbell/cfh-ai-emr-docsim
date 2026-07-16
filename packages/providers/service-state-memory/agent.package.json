@@ -1,7 +1,7 @@
 {
   "purpose": "Provide deterministic in-memory campaign, run, review, queue, and telemetry state for offline service tests and local development.",
   "boundedContext": "service-state-infrastructure",
-  "ownedAggregates": ["InMemoryServiceState"],
+  "ownedAggregates": ["InMemoryServiceState", "ClinicalArchetypeDraftRecord"],
   "publicEntryPoints": ["src/index.ts"],
   "eventsPublished": [],
   "eventsConsumed": [],
@@ -13,6 +13,7 @@
     "CampaignRepository",
     "CampaignSubmissionProvider",
     "RunRepository",
+    "ClinicalArchetypeDraftRepository",
     "HumanReviewRepository",
     "RetentionEvaluationRepository",
     "WorkQueue",

@@ -1,5 +1,6 @@
 import type {
   CampaignPlan,
+  ClinicalArchetypeDraftRecord,
   GenerationRunRecord,
   HumanReviewRecord,
   RetentionEvaluation,
@@ -9,6 +10,7 @@ import type {
 import {
   CampaignRepository,
   CampaignSubmissionProvider,
+  ClinicalArchetypeDraftRepository,
   HumanReviewRepository,
   RetentionEvaluationRepository,
   RunRepository,
@@ -18,6 +20,7 @@ import {
 } from '@synthetic-emr/provider-contracts';
 
 interface MemoryState {
+  readonly archetypeDrafts: Map<string, ClinicalArchetypeDraftRecord>;
   readonly campaigns: Map<string, CampaignPlan>;
   readonly workItems: Map<string, ServiceWorkItem>;
   readonly reviews: Map<string, HumanReviewRecord>;
@@ -28,6 +31,7 @@ interface MemoryState {
 
 function createState(): MemoryState {
   return {
+    archetypeDrafts: new Map(),
     campaigns: new Map(),
     workItems: new Map(),
     reviews: new Map(),
@@ -116,6 +120,48 @@ export class MemoryRunRepository extends RunRepository {
           run.campaignId === campaignId,
       )
       .sort((left, right) => left.generationRunRecordId.localeCompare(right.generationRunRecordId));
+  }
+
+  override async list(scope: TenantWorkspaceScope): Promise<readonly GenerationRunRecord[]> {
+    return [...this.state.runs.values()]
+      .filter((run) => run.tenantId === scope.tenantId && run.workspaceId === scope.workspaceId)
+      .sort((left, right) => right.requestedAt.localeCompare(left.requestedAt));
+  }
+}
+
+export class MemoryClinicalArchetypeDraftRepository extends ClinicalArchetypeDraftRepository {
+  public constructor(private readonly state: MemoryState) {
+    super();
+  }
+
+  override async save(record: ClinicalArchetypeDraftRecord): Promise<void> {
+    const key = `${scopeKey(record)}/${record.draftId}`;
+    const existing = this.state.archetypeDrafts.get(key);
+    if (existing && JSON.stringify(existing) !== JSON.stringify(record)) {
+      throw new Error('A clinical archetype draft revision is immutable.');
+    }
+    this.state.archetypeDrafts.set(key, record);
+  }
+
+  override async get(
+    scope: TenantWorkspaceScope,
+    draftId: string,
+  ): Promise<ClinicalArchetypeDraftRecord | null> {
+    return this.state.archetypeDrafts.get(`${scopeKey(scope)}/${draftId}`) ?? null;
+  }
+
+  override async list(
+    scope: TenantWorkspaceScope,
+  ): Promise<readonly ClinicalArchetypeDraftRecord[]> {
+    return [...this.state.archetypeDrafts.values()]
+      .filter(
+        (draft) => draft.tenantId === scope.tenantId && draft.workspaceId === scope.workspaceId,
+      )
+      .sort(
+        (left, right) =>
+          left.candidate.archetypeId.localeCompare(right.candidate.archetypeId) ||
+          right.revision - left.revision,
+      );
   }
 }
 
@@ -453,6 +499,7 @@ export class MemoryTelemetryProvider extends TelemetryProvider {
 }
 
 export interface MemoryServiceProviders {
+  readonly archetypeDrafts: MemoryClinicalArchetypeDraftRepository;
   readonly campaigns: MemoryCampaignRepository;
   readonly submissions: MemoryCampaignSubmissionProvider;
   readonly reviews: MemoryHumanReviewRepository;
@@ -467,6 +514,7 @@ export function createMemoryServiceProviders(): MemoryServiceProviders {
   const campaigns = new MemoryCampaignRepository(state);
   const queue = new MemoryWorkQueue(state);
   return {
+    archetypeDrafts: new MemoryClinicalArchetypeDraftRepository(state),
     campaigns,
     submissions: new MemoryCampaignSubmissionProvider(campaigns, queue),
     reviews: new MemoryHumanReviewRepository(state),

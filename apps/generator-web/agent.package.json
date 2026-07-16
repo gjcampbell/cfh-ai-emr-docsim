@@ -1,0 +1,23 @@
+{
+  "purpose": "Provide the local-first Generation Studio shell for browsing verified synthetic bundles, submitting controlled scenarios, and authoring non-executable clinical archetype drafts.",
+  "boundedContext": "generation-studio-presentation",
+  "ownedAggregates": [],
+  "publicEntryPoints": ["src/index.ts"],
+  "eventsPublished": [],
+  "eventsConsumed": [],
+  "allowedDependencies": [],
+  "forbiddenDependencies": [
+    "clinical materialization logic",
+    "provider implementations",
+    "filesystem access",
+    "inline credentials"
+  ],
+  "configurationSections": ["Service.Api"],
+  "schemasOwned": [],
+  "providersImplemented": [],
+  "testCommands": ["pnpm --filter @synthetic-emr/generator-web test"],
+  "knownDecisionsAndLimitations": [
+    "The first Generation Studio shell is local/service-profile oriented and stores local bearer and scope values only in sessionStorage.",
+    "Clinical archetype drafts are versioned authoring proposals and are never generation-eligible in this slice."
+  ]
+}

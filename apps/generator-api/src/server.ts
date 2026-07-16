@@ -2,6 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
 import type {
+  ClinicalArchetypeCandidate,
+  GenerationRunRecord,
   HumanReviewRole,
   HumanReviewTargetType,
   RetentionArtifactDescriptor,
@@ -12,6 +14,7 @@ import type {
 import type { CoverageReport } from '@synthetic-emr/evaluation';
 import {
   CampaignPlanningService,
+  ClinicalArchetypeDraftService,
   coverageDashboardHtml,
   generationRunRecordId,
   HumanReviewService,
@@ -21,13 +24,16 @@ import {
 import type {
   CampaignRepository,
   CampaignSubmissionProvider,
+  ClinicalArchetypeDraftRepository,
   HumanReviewRepository,
   RunRepository,
   RetentionEvaluationRepository,
+  RunBundleReader,
   TelemetryProvider,
   WorkQueue,
 } from '@synthetic-emr/provider-contracts';
 import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
+import { generationStudioHtml } from '@synthetic-emr/generator-web';
 
 const outputFormats: readonly ServiceOutputFormat[] = [
   'c-cda',
@@ -51,6 +57,7 @@ export interface GeneratorApiOptions {
   readonly bodyLimitBytes: number;
   readonly providers: {
     readonly campaigns: CampaignRepository;
+    readonly archetypeDrafts: ClinicalArchetypeDraftRepository;
     readonly submissions: CampaignSubmissionProvider;
     readonly reviews: HumanReviewRepository;
     readonly runs: RunRepository;
@@ -58,6 +65,7 @@ export interface GeneratorApiOptions {
     readonly queue: WorkQueue;
     readonly telemetry: TelemetryProvider;
   };
+  readonly bundleReader: RunBundleReader;
   readonly healthChecks?: readonly (() => Promise<{
     readonly healthy: boolean;
     readonly detail: string;
@@ -69,6 +77,8 @@ export interface GeneratorApiOptions {
     readonly archetypes: readonly unknown[];
     readonly vendorProfiles: readonly unknown[];
   };
+  readonly scenarioTemplates: readonly ScenarioSpecification[];
+  readonly compileScenario: (scenario: unknown) => void;
   readonly now: () => string;
   readonly tenancy: {
     readonly maximumScenariosPerCampaign: number;
@@ -90,7 +100,7 @@ class HttpError extends Error {
 function applySecurityHeaders(response: ServerResponse): void {
   response.setHeader(
     'Content-Security-Policy',
-    "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-src blob:; img-src blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
   );
   response.setHeader('Referrer-Policy', 'no-referrer');
   response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -110,6 +120,20 @@ function html(response: ServerResponse, value: string): void {
   response.statusCode = 200;
   response.setHeader('Content-Type', 'text/html; charset=utf-8');
   response.end(value);
+}
+
+function bytes(
+  response: ServerResponse,
+  value: Uint8Array,
+  contentType: string,
+  fileName: string,
+): void {
+  applySecurityHeaders(response);
+  response.statusCode = 200;
+  response.setHeader('Content-Type', contentType);
+  response.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+  response.setHeader('Content-Length', String(value.byteLength));
+  response.end(Buffer.from(value));
 }
 
 function authorized(request: IncomingMessage, expected: string): boolean {
@@ -188,9 +212,41 @@ function routeId(pathname: string, prefix: string, suffix = ''): string | null {
   return value && !value.includes('/') ? decodeURIComponent(value) : null;
 }
 
+function routeParts(pathname: string, pattern: RegExp): readonly string[] | null {
+  const match = pattern.exec(pathname);
+  return match ? match.slice(1).map((value) => decodeURIComponent(value)) : null;
+}
+
+function browsableRun(record: GenerationRunRecord): Omit<GenerationRunRecord, 'bundleLocators'> & {
+  readonly publishedBundles: readonly {
+    readonly runId: string;
+    readonly totalBytes: number;
+    readonly manifestContentHash: string;
+    readonly publishedAt: string;
+  }[];
+} {
+  const { bundleLocators, ...summary } = record;
+  return {
+    ...summary,
+    publishedBundles: bundleLocators.map(
+      ({ runId, totalBytes, manifestContentHash, publishedAt }) => ({
+        runId,
+        totalBytes,
+        manifestContentHash,
+        publishedAt,
+      }),
+    ),
+  };
+}
+
 export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
   const campaignPlanning = new CampaignPlanningService(
     options.providers.submissions,
+    options.providers.telemetry,
+    options.schemas,
+  );
+  const archetypeDrafts = new ClinicalArchetypeDraftService(
+    options.providers.archetypeDrafts,
     options.providers.telemetry,
     options.schemas,
   );
@@ -220,6 +276,10 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
         });
         return;
       }
+      if (request.method === 'GET' && url.pathname === '/generation-studio') {
+        html(response, generationStudioHtml());
+        return;
+      }
       const externallyAuthenticated = options.authenticate
         ? await options.authenticate(request)
         : null;
@@ -233,6 +293,22 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
 
       if (request.method === 'GET' && url.pathname === '/v1/coverage') {
         json(response, 200, options.coverage);
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/v1/campaigns') {
+        json(response, 200, await options.providers.campaigns.list(scope));
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/v1/generation-runs') {
+        json(response, 200, (await options.providers.runs.list(scope)).map(browsableRun));
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/v1/scenario-templates') {
+        json(response, 200, options.scenarioTemplates);
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/v1/schemas/scenario') {
+        json(response, 200, options.schemas.schema(SchemaIds.scenario));
         return;
       }
       if (request.method === 'GET' && url.pathname === '/v1/catalog/document-types') {
@@ -270,7 +346,27 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
       if (request.method === 'POST' && url.pathname === '/v1/scenarios/validate') {
         const value = await body<ScenarioSpecification>(request, options.bodyLimitBytes);
         const validation = options.schemas.validate(SchemaIds.scenario, value);
-        json(response, validation.valid ? 200 : 422, validation);
+        if (!validation.valid) {
+          json(response, 422, validation);
+          return;
+        }
+        try {
+          options.compileScenario(value);
+          json(response, 200, validation);
+        } catch (error) {
+          json(response, 422, {
+            valid: false,
+            errors: [
+              {
+                keyword: 'controlledScenario',
+                instancePath: '',
+                schemaPath: '#/controlledScenario',
+                params: {},
+                message: error instanceof Error ? error.message : String(error),
+              },
+            ],
+          });
+        }
         return;
       }
       if (request.method === 'POST' && url.pathname === '/v1/campaigns') {
@@ -282,6 +378,7 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
           readonly scenarios: readonly ScenarioSpecification[];
           readonly createdBy: string;
         }>(request, options.bodyLimitBytes);
+        for (const scenario of value.scenarios) options.compileScenario(scenario);
         const plan = await campaignPlanning.planAndEnqueue({
           policy: policy(scope, options),
           scenarios: value.scenarios,
@@ -309,6 +406,7 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
           readonly scenario: ScenarioSpecification;
           readonly createdBy: string;
         }>(request, options.bodyLimitBytes);
+        options.compileScenario(value.scenario);
         const plan = await campaignPlanning.planAndEnqueue({
           policy: policy(scope, options),
           scenarios: [value.scenario],
@@ -322,6 +420,47 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
         options.schemas.assert(SchemaIds.generationRunRecord, run);
         await options.providers.runs.save(run);
         json(response, 202, run);
+        return;
+      }
+      const manifestParts = routeParts(
+        url.pathname,
+        /^\/v1\/generation-runs\/([^/]+)\/bundles\/([^/]+)\/manifest$/,
+      );
+      if (request.method === 'GET' && manifestParts) {
+        const [generationRunRecordId, runId] = manifestParts;
+        const run = await options.providers.runs.get(scope, generationRunRecordId!);
+        if (!run) throw new HttpError(404, 'Generation run not found.');
+        if (run.status !== 'completed') throw new HttpError(409, 'Generation bundle is not ready.');
+        const locator = run.bundleLocators.find((candidate) => candidate.runId === runId);
+        if (!locator) throw new HttpError(404, 'Published run bundle not found.');
+        const manifest = await options.bundleReader.readManifest({ ...scope, locator });
+        options.schemas.assert(SchemaIds.artifactEnvelope, manifest);
+        options.schemas.assert(SchemaIds.runBundleManifest, manifest.data);
+        json(response, 200, manifest);
+        return;
+      }
+      const artifactParts = routeParts(
+        url.pathname,
+        /^\/v1\/generation-runs\/([^/]+)\/bundles\/([^/]+)\/artifacts\/([^/]+)$/,
+      );
+      if (request.method === 'GET' && artifactParts) {
+        const [generationRunRecordId, runId, artifactId] = artifactParts;
+        const run = await options.providers.runs.get(scope, generationRunRecordId!);
+        if (!run) throw new HttpError(404, 'Generation run not found.');
+        if (run.status !== 'completed') throw new HttpError(409, 'Generation bundle is not ready.');
+        const locator = run.bundleLocators.find((candidate) => candidate.runId === runId);
+        if (!locator) throw new HttpError(404, 'Published run bundle not found.');
+        const artifact = await options.bundleReader.readArtifact({
+          ...scope,
+          locator,
+          artifactId: artifactId!,
+        });
+        const fileName =
+          artifact.relativePath
+            .split('/')
+            .at(-1)
+            ?.replace(/[^A-Za-z0-9._-]/g, '_') ?? 'synthetic-artifact';
+        bytes(response, artifact.bytes, artifact.contentType, fileName);
         return;
       }
       const campaignId = routeId(url.pathname, '/v1/campaigns/');
@@ -387,6 +526,31 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
           submittedAt: options.now(),
         });
         json(response, 201, record);
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/v1/clinical-archetype-drafts') {
+        json(response, 200, await options.providers.archetypeDrafts.list(scope));
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/v1/clinical-archetype-drafts') {
+        const value = await body<{
+          readonly candidate: ClinicalArchetypeCandidate;
+          readonly authoredBy: string;
+        }>(request, options.bodyLimitBytes);
+        const record = await archetypeDrafts.create({
+          scope,
+          candidate: value.candidate,
+          authoredBy: value.authoredBy,
+          createdAt: options.now(),
+        });
+        json(response, 201, record);
+        return;
+      }
+      const archetypeDraftId = routeId(url.pathname, '/v1/clinical-archetype-drafts/');
+      if (request.method === 'GET' && archetypeDraftId) {
+        const record = await options.providers.archetypeDrafts.get(scope, archetypeDraftId);
+        if (!record) throw new HttpError(404, 'Clinical archetype draft not found.');
+        json(response, 200, record);
         return;
       }
       const reviewDecisionId = routeId(url.pathname, '/v1/reviews/', '/decisions');

@@ -4,6 +4,7 @@ import { Pool, type PoolClient } from 'pg';
 
 import type {
   CampaignPlan,
+  ClinicalArchetypeDraftRecord,
   GenerationRunRecord,
   HumanReviewRecord,
   RetentionEvaluation,
@@ -12,6 +13,7 @@ import type {
 import {
   CampaignRepository,
   CampaignSubmissionProvider,
+  ClinicalArchetypeDraftRepository,
   HumanReviewRepository,
   RetentionEvaluationRepository,
   RunRepository,
@@ -524,6 +526,81 @@ export class PostgresRunRepository extends RunRepository {
       return result.rows.map((row) => row.record);
     });
   }
+
+  override async list(scope: TenantWorkspaceScope): Promise<readonly GenerationRunRecord[]> {
+    return scoped(this.pool, scope, async (client) => {
+      const result = await client.query<JsonRow<GenerationRunRecord>>(
+        `SELECT record FROM service_generation_runs
+         WHERE tenant_id=$1 AND workspace_id=$2
+         ORDER BY (record->>'requestedAt') DESC,generation_run_record_id`,
+        [scope.tenantId, scope.workspaceId],
+      );
+      return result.rows.map((row) => row.record);
+    });
+  }
+}
+
+export class PostgresClinicalArchetypeDraftRepository extends ClinicalArchetypeDraftRepository {
+  public constructor(private readonly pool: Pool) {
+    super();
+  }
+
+  override async save(record: ClinicalArchetypeDraftRecord): Promise<void> {
+    await scoped(this.pool, record, async (client) => {
+      await client.query(
+        `INSERT INTO service_clinical_archetype_drafts
+          (tenant_id,workspace_id,draft_id,archetype_id,revision,candidate_content_hash,record,created_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT (tenant_id,workspace_id,draft_id) DO NOTHING`,
+        [
+          record.tenantId,
+          record.workspaceId,
+          record.draftId,
+          record.candidate.archetypeId,
+          record.revision,
+          record.candidateContentHash,
+          record,
+          record.createdAt,
+        ],
+      );
+      const existing = await client.query<JsonRow<ClinicalArchetypeDraftRecord>>(
+        `SELECT record FROM service_clinical_archetype_drafts
+         WHERE tenant_id=$1 AND workspace_id=$2 AND draft_id=$3`,
+        [record.tenantId, record.workspaceId, record.draftId],
+      );
+      if (JSON.stringify(existing.rows[0]?.record) !== JSON.stringify(record)) {
+        throw new Error('A clinical archetype draft revision is immutable.');
+      }
+    });
+  }
+
+  override async get(
+    scope: TenantWorkspaceScope,
+    draftId: string,
+  ): Promise<ClinicalArchetypeDraftRecord | null> {
+    return scoped(this.pool, scope, async (client) => {
+      const result = await client.query<JsonRow<ClinicalArchetypeDraftRecord>>(
+        `SELECT record FROM service_clinical_archetype_drafts
+         WHERE tenant_id=$1 AND workspace_id=$2 AND draft_id=$3`,
+        [scope.tenantId, scope.workspaceId, draftId],
+      );
+      return result.rows[0]?.record ?? null;
+    });
+  }
+
+  override async list(
+    scope: TenantWorkspaceScope,
+  ): Promise<readonly ClinicalArchetypeDraftRecord[]> {
+    return scoped(this.pool, scope, async (client) => {
+      const result = await client.query<JsonRow<ClinicalArchetypeDraftRecord>>(
+        `SELECT record FROM service_clinical_archetype_drafts
+         WHERE tenant_id=$1 AND workspace_id=$2
+         ORDER BY archetype_id,revision DESC`,
+        [scope.tenantId, scope.workspaceId],
+      );
+      return result.rows.map((row) => row.record);
+    });
+  }
 }
 
 export class PostgresHumanReviewRepository extends HumanReviewRepository {
@@ -627,6 +704,7 @@ export class PostgresRetentionEvaluationRepository extends RetentionEvaluationRe
 }
 
 export interface PostgresServiceProviders {
+  readonly archetypeDrafts: PostgresClinicalArchetypeDraftRepository;
   readonly pool: Pool;
   readonly campaigns: PostgresCampaignRepository;
   readonly submissions: PostgresCampaignSubmissionProvider;
@@ -641,6 +719,7 @@ export interface PostgresServiceProviders {
 export function createPostgresServiceProviders(connectionString: string): PostgresServiceProviders {
   const pool = new Pool({ connectionString, max: 10, application_name: 'synthetic-emr-service' });
   return {
+    archetypeDrafts: new PostgresClinicalArchetypeDraftRepository(pool),
     pool,
     campaigns: new PostgresCampaignRepository(pool),
     submissions: new PostgresCampaignSubmissionProvider(pool),

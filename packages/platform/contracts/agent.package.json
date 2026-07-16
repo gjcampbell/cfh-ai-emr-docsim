@@ -18,6 +18,7 @@
     "TenantWorkspacePolicy",
     "CampaignPlan",
     "GenerationRunRecord",
+    "ClinicalArchetypeDraftRecord",
     "ServiceWorkItem",
     "HumanReviewRecord",
     "RetentionEvaluation",

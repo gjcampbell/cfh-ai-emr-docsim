@@ -1,7 +1,7 @@
 {
   "purpose": "Publish completed, validated synthetic run bundles atomically to a tenant-scoped filesystem hierarchy.",
   "boundedContext": "service-artifact-infrastructure",
-  "ownedAggregates": ["PublishedRunBundle"],
+  "ownedAggregates": ["PublishedRunBundle", "BrowsableRunBundle"],
   "publicEntryPoints": ["src/index.ts"],
   "eventsPublished": [],
   "eventsConsumed": ["GenerationRunCompleted"],
@@ -9,7 +9,7 @@
   "forbiddenDependencies": ["clinical mutation logic", "rendering libraries", "database clients"],
   "configurationSections": ["Service.BundlePublication"],
   "schemasOwned": [],
-  "providersImplemented": ["RunBundlePublisher"],
+  "providersImplemented": ["RunBundlePublisher", "RunBundleReader"],
   "testCommands": ["pnpm --filter @synthetic-emr/run-bundle-publisher-filesystem test"],
   "knownDecisionsAndLimitations": [
     "The publisher accepts only already-generated local bundles and verifies the manifest identity and synthetic labels before publication.",

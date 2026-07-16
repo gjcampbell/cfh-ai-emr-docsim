@@ -3,12 +3,14 @@ import {
   cp,
   mkdir,
   readFile,
+  realpath,
   readdir,
   rename,
   rm,
   stat,
   writeFile,
 } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 
 import type {
@@ -17,8 +19,11 @@ import type {
   RunBundleManifest,
 } from '@synthetic-emr/contracts';
 import {
+  RunBundleReader,
   RunBundlePublisher,
+  type RunBundleArtifactReadResult,
   type RunBundlePublishRequest,
+  type RunBundleReadRequest,
 } from '@synthetic-emr/provider-contracts';
 
 interface CompletionMarker {
@@ -46,6 +51,18 @@ function safeSegment(value: string, label: string): string {
     throw new Error(`${label} is not a safe publication path segment.`);
   }
   return value;
+}
+
+const browseableArtifactTypes = new Map([
+  ['pdf', 'application/pdf'],
+  ['image-only-pdf', 'application/pdf'],
+  ['page-image-png', 'image/png'],
+  ['overlay-image-png', 'image/png'],
+  ['degraded-image-jpeg', 'image/jpeg'],
+]);
+
+function rawSha256(bytes: Uint8Array): string {
+  return createHash('sha256').update(bytes).digest('hex');
 }
 
 async function markerAt(directory: string): Promise<CompletionMarker | null> {
@@ -162,5 +179,106 @@ export class FilesystemRunBundlePublisher extends RunBundlePublisher {
       synthetic: true,
       dataClassification: 'synthetic',
     };
+  }
+}
+
+export class FilesystemRunBundleReader extends RunBundleReader {
+  public constructor(private readonly publicationRoot: string) {
+    super();
+  }
+
+  override async readManifest(
+    request: RunBundleReadRequest,
+  ): Promise<ArtifactEnvelope<RunBundleManifest>> {
+    const directory = this.bundleDirectory(request);
+    const marker = await markerAt(directory);
+    if (
+      !marker ||
+      marker.runId !== request.locator.runId ||
+      marker.manifestContentHash !== request.locator.manifestContentHash ||
+      marker.synthetic !== true ||
+      marker.dataClassification !== 'synthetic'
+    ) {
+      throw new Error(
+        'The requested filesystem bundle is not completed or does not match its locator.',
+      );
+    }
+    const manifest = JSON.parse(
+      await readFile(path.join(directory, 'manifest.json'), 'utf8'),
+    ) as ArtifactEnvelope<RunBundleManifest>;
+    if (
+      manifest.contentHash !== marker.manifestContentHash ||
+      manifest.dataClassification !== 'synthetic' ||
+      manifest.data.runId !== marker.runId ||
+      manifest.data.synthetic !== true ||
+      manifest.data.watermark !== 'SYNTHETIC - NOT FOR CLINICAL USE'
+    ) {
+      throw new Error('The completed filesystem bundle manifest failed identity checks.');
+    }
+    return manifest;
+  }
+
+  override async readArtifact(
+    request: RunBundleReadRequest & { readonly artifactId: string },
+  ): Promise<RunBundleArtifactReadResult> {
+    const manifest = await this.readManifest(request);
+    const artifact = manifest.data.artifacts.find(
+      (candidate) => candidate.artifactId === request.artifactId,
+    );
+    if (!artifact)
+      throw new Error('The requested artifact is not declared by the bundle manifest.');
+    const contentType = browseableArtifactTypes.get(artifact.artifactType);
+    if (!contentType) throw new Error('The requested artifact type is not browser-previewable.');
+    const directory = this.bundleDirectory(request);
+    const target = path.resolve(directory, artifact.relativePath);
+    if (!target.startsWith(`${directory}${path.sep}`)) {
+      throw new Error('The requested bundle artifact path escapes the completed bundle.');
+    }
+    const [resolvedDirectory, resolvedTarget] = await Promise.all([
+      realpath(directory),
+      realpath(target),
+    ]);
+    if (!resolvedTarget.startsWith(`${resolvedDirectory}${path.sep}`)) {
+      throw new Error('The requested bundle artifact resolves outside the completed bundle.');
+    }
+    const bytes = await readFile(resolvedTarget);
+    if (rawSha256(bytes) !== artifact.contentHash) {
+      throw new Error('The requested bundle artifact failed its content-hash check.');
+    }
+    return {
+      artifactId: artifact.artifactId,
+      relativePath: artifact.relativePath,
+      contentHash: artifact.contentHash,
+      contentType,
+      bytes,
+    };
+  }
+
+  override async healthCheck(): Promise<{ readonly healthy: boolean; readonly detail: string }> {
+    try {
+      await access(this.safePath('.'));
+      return { healthy: true, detail: 'Filesystem bundle reader root is accessible.' };
+    } catch (error) {
+      return { healthy: false, detail: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
+  private bundleDirectory(request: RunBundleReadRequest): string {
+    const expected = [request.tenantId, request.workspaceId, request.locator.runId]
+      .map((value, index) => safeSegment(value, ['tenantId', 'workspaceId', 'runId'][index]!))
+      .join('/');
+    if (request.locator.objectKey.replaceAll('\\', '/') !== expected) {
+      throw new Error('The filesystem bundle locator is outside the authenticated scope.');
+    }
+    return this.safePath(expected);
+  }
+
+  private safePath(relativePath: string): string {
+    const root = path.resolve(this.publicationRoot);
+    const target = path.resolve(root, relativePath);
+    if (target !== root && !target.startsWith(`${root}${path.sep}`)) {
+      throw new Error('Publication path escapes the configured root.');
+    }
+    return target;
   }
 }

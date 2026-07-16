@@ -6,14 +6,19 @@ import { parse as parseYaml } from 'yaml';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type {
+  ArtifactEnvelope,
   CampaignPlan,
+  ClinicalArchetypeDraftRecord,
   GenerationRunRecord,
   HumanReviewRecord,
+  RunBundleManifest,
   ScenarioSpecification,
 } from '@synthetic-emr/contracts';
 import { buildCoverageReport } from '@synthetic-emr/evaluation';
 import { GenerationWorkCoordinator } from '@synthetic-emr/productization';
+import { RunBundleReader } from '@synthetic-emr/provider-contracts';
 import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
+import { ScenarioCompiler } from '@synthetic-emr/scenarios';
 import {
   createMemoryServiceProviders,
   type MemoryServiceProviders,
@@ -26,10 +31,36 @@ const token = 'local-test-bearer-token';
 const tenantId = 'syn-tenant-api-test';
 const workspaceId = 'syn-workspace-primary';
 
+class RecordedBundleReader extends RunBundleReader {
+  manifest: ArtifactEnvelope<RunBundleManifest> | null = null;
+  artifact: {
+    readonly artifactId: string;
+    readonly relativePath: string;
+    readonly contentHash: string;
+    readonly contentType: string;
+    readonly bytes: Uint8Array;
+  } | null = null;
+
+  override async readManifest(): Promise<ArtifactEnvelope<RunBundleManifest>> {
+    if (!this.manifest) throw new Error('No bundle fixture was configured for this API test.');
+    return this.manifest;
+  }
+
+  override async readArtifact(): Promise<NonNullable<RecordedBundleReader['artifact']>> {
+    if (!this.artifact) throw new Error('No artifact fixture was configured for this API test.');
+    return this.artifact;
+  }
+
+  override async healthCheck(): Promise<{ readonly healthy: boolean; readonly detail: string }> {
+    return { healthy: true, detail: 'Test bundle reader is available.' };
+  }
+}
+
 describe('generator service API', () => {
   let providers: MemoryServiceProviders;
   let server: ReturnType<typeof createGeneratorApiServer>;
   let baseUrl: string;
+  let bundleReader: RecordedBundleReader;
   let scenario: ScenarioSpecification;
   let schemas: SchemaRegistry;
 
@@ -39,12 +70,19 @@ describe('generator service API', () => {
       await readFile(path.join(repositoryRoot, 'fixtures/cases/hh-heart-failure.yaml'), 'utf8'),
     ) as ScenarioSpecification;
     providers = createMemoryServiceProviders();
+    const compiler = new ScenarioCompiler(schemas);
+    bundleReader = new RecordedBundleReader();
     server = createGeneratorApiServer({
       token,
       bodyLimitBytes: 1_048_576,
       providers,
+      bundleReader,
       schemas,
       coverage: buildCoverageReport([scenario]),
+      scenarioTemplates: [scenario],
+      compileScenario: (value) => {
+        compiler.compile(value);
+      },
       now: () => '2026-07-16T12:00:00.000Z',
       tenancy: {
         maximumScenariosPerCampaign: 100,
@@ -99,6 +137,8 @@ describe('generator service API', () => {
     expect(repeatedResponse.status).toBe(202);
     const repeated = (await repeatedResponse.json()) as CampaignPlan;
     expect(repeated).toEqual(first);
+    const campaigns = await fetch(`${baseUrl}/v1/campaigns`, { headers: headers() });
+    expect((await campaigns.json()) as CampaignPlan[]).toEqual([first]);
 
     const conflictResponse = await submitCampaign({ ...scenario, seed: scenario.seed + 1 });
     expect(conflictResponse.status).toBe(409);
@@ -148,11 +188,105 @@ describe('generator service API', () => {
       ],
     });
     expect(completed.status).toBe('completed');
+    const previewArtifacts = Array.from({ length: 10 }, (_, index) => ({
+      artifactId: `syn-artifact-api-preview-${index + 1}`,
+      artifactType: index === 0 ? 'pdf' : 'canonical-json',
+      relativePath:
+        index === 0 ? 'documents/pdf/rn-visit-note.pdf' : `canonical/artifact-${index + 1}.json`,
+      contentHash: String((index % 9) + 1).repeat(64),
+    }));
+    const manifestData = {
+      runId: 'syn-run-service-test',
+      scenarioId: scenario.scenarioId,
+      variant: 'positive',
+      generatedAt: '2026-07-16T12:00:12.000Z',
+      synthetic: true,
+      watermark: 'SYNTHETIC - NOT FOR CLINICAL USE',
+      semanticHash: 'a'.repeat(64),
+      artifacts: previewArtifacts,
+      stages: [
+        {
+          stageId: 'syn-stage-api-preview',
+          stageType: 'run-bundle-export',
+          implementationVersion: '0.8.1',
+          inputArtifacts: [],
+          outputArtifacts: [
+            {
+              artifactId: previewArtifacts[0]!.artifactId,
+              contentHash: previewArtifacts[0]!.contentHash,
+            },
+          ],
+          configurationHash: 'c'.repeat(64),
+          providerIdentity: null,
+          promptTemplateVersion: null,
+          startedAt: '2026-07-16T12:00:11.000Z',
+          completedAt: '2026-07-16T12:00:12.000Z',
+          attempts: 1,
+          cacheDisposition: 'not-applicable',
+          status: 'completed',
+          error: null,
+        },
+      ],
+      validation: {
+        schemaValid: true,
+        referentialValid: true,
+        temporalValid: true,
+        mutationPrecisionValid: true,
+        renderValid: true,
+      },
+    } satisfies RunBundleManifest;
+    bundleReader.manifest = {
+      schemaVersion: '1.0',
+      artifactId: 'syn-artifact-api-preview-manifest',
+      artifactType: 'run-bundle-manifest',
+      createdAt: manifestData.generatedAt,
+      contentHash: 'b'.repeat(64),
+      producer: 'synthetic-emr-factory',
+      producerVersion: '0.8.1',
+      sourceArtifactIds: [],
+      configurationHash: 'c'.repeat(64),
+      scenarioId: scenario.scenarioId,
+      generationSeed: scenario.seed,
+      catalogReleaseIds: ['catalog-post-acute-1.0.0'],
+      dataClassification: 'synthetic',
+      data: manifestData,
+    };
+    bundleReader.artifact = {
+      ...previewArtifacts[0]!,
+      contentType: 'application/pdf',
+      bytes: Buffer.from('%PDF-1.7\nSYNTHETIC - NOT FOR CLINICAL USE\n%%EOF'),
+    };
+    const browseResponse = await fetch(`${baseUrl}/v1/generation-runs`, {
+      headers: headers(),
+    });
+    const browsableRuns = (await browseResponse.json()) as {
+      readonly publishedBundles: readonly Record<string, unknown>[];
+    }[];
+    expect(browsableRuns[0]?.publishedBundles[0]).toMatchObject({
+      runId: 'syn-run-service-test',
+      manifestContentHash: 'b'.repeat(64),
+    });
+    expect(browsableRuns[0]?.publishedBundles[0]).not.toHaveProperty('artifactUri');
+    expect(browsableRuns[0]?.publishedBundles[0]).not.toHaveProperty('objectKey');
     const runStatus = await fetch(
       `${baseUrl}/v1/generation-runs/${completed.generationRunRecordId}`,
       { headers: headers() },
     );
     expect((await runStatus.json()) as GenerationRunRecord).toEqual(completed);
+    const manifest = await fetch(
+      `${baseUrl}/v1/generation-runs/${completed.generationRunRecordId}/bundles/syn-run-service-test/manifest`,
+      { headers: headers() },
+    );
+    expect(manifest.status).toBe(200);
+    expect((await manifest.json()) as ArtifactEnvelope<RunBundleManifest>).toEqual(
+      bundleReader.manifest,
+    );
+    const preview = await fetch(
+      `${baseUrl}/v1/generation-runs/${completed.generationRunRecordId}/bundles/syn-run-service-test/artifacts/${previewArtifacts[0]!.artifactId}`,
+      { headers: headers() },
+    );
+    expect(preview.headers.get('content-type')).toBe('application/pdf');
+    expect(Buffer.from(await preview.arrayBuffer())).toEqual(bundleReader.artifact.bytes);
     const bundle = await fetch(
       `${baseUrl}/v1/generation-runs/${completed.generationRunRecordId}/bundle`,
       { headers: headers() },
@@ -164,12 +298,34 @@ describe('generator service API', () => {
   });
 
   it('validates and submits a single asynchronous generation run with resumable status', async () => {
+    const studio = await fetch(`${baseUrl}/generation-studio`);
+    expect(studio.status).toBe(200);
+    expect(await studio.text()).toContain('Generation Studio');
+    const templates = await fetch(`${baseUrl}/v1/scenario-templates`, { headers: headers() });
+    expect(await templates.json()).toEqual([scenario]);
+    const scenarioSchema = await fetch(`${baseUrl}/v1/schemas/scenario`, {
+      headers: headers(),
+    });
+    expect((await scenarioSchema.json())['$id']).toBe(SchemaIds.scenario);
+
     const validation = await fetch(`${baseUrl}/v1/scenarios/validate`, {
       method: 'POST',
       headers: headers(),
       body: JSON.stringify(scenario),
     });
     expect(validation.status).toBe(200);
+    const compilerInvalid = await fetch(`${baseUrl}/v1/scenarios/validate`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({
+        ...scenario,
+        mistakes: scenario.mistakes.map((mistake, index) =>
+          index === 0 ? { ...mistake, introducedAt: '2026-07-11T10:00:00-05:00' } : mistake,
+        ),
+      }),
+    });
+    expect(compilerInvalid.status).toBe(422);
+    expect(JSON.stringify(await compilerInvalid.json())).toContain('controlled obligation time');
 
     const submitted = await fetch(`${baseUrl}/v1/generation-runs`, {
       method: 'POST',
@@ -180,6 +336,14 @@ describe('generator service API', () => {
     const run = (await submitted.json()) as GenerationRunRecord;
     schemas.assert(SchemaIds.generationRunRecord, run);
     expect(run.status).toBe('queued');
+    const runs = await fetch(`${baseUrl}/v1/generation-runs`, { headers: headers() });
+    const listedRuns = (await runs.json()) as Record<string, unknown>[];
+    expect(listedRuns).toHaveLength(1);
+    expect(listedRuns[0]).toMatchObject({
+      generationRunRecordId: run.generationRunRecordId,
+      publishedBundles: [],
+    });
+    expect(listedRuns[0]).not.toHaveProperty('bundleLocators');
 
     const status = await fetch(`${baseUrl}/v1/generation-runs/${run.generationRunRecordId}`, {
       headers: headers(),
@@ -357,5 +521,66 @@ describe('generator service API', () => {
     expect(await dashboard.text()).toContain('SYNTHETIC - NOT FOR CLINICAL USE');
     const studio = await fetch(`${baseUrl}/template-studio`, { headers: headers() });
     expect(await studio.text()).toContain('validation workspace');
+  });
+
+  it('creates immutable, workspace-scoped, generation-ineligible archetype drafts', async () => {
+    const candidate = {
+      archetypeId: 'synthetic-cardiopulmonary-recovery',
+      displayName: 'Synthetic cardiopulmonary recovery',
+      summary: 'A controlled synthetic archetype proposal for Generation Studio API tests.',
+      programs: ['home-health'] as const,
+      careSettings: ['home'] as const,
+      ageRange: [65, 90] as const,
+      complexity: 'high' as const,
+      documentObligations: [
+        'start-of-care-assessment',
+        'rn-visit-note',
+        'medication-profile',
+        'plan-of-care',
+      ],
+      contentTargets: {
+        assessmentDomains: ['cardiopulmonary', 'functional', 'medication-management'],
+        minimumAssessmentFindings: 24,
+        minimumMedications: 4,
+        minimumOrders: 4,
+        minimumCarePlanProblems: 3,
+        narrativeDensity: 'dense' as const,
+      },
+      sourceProvenance: [
+        {
+          sourceId: 'generation-studio-api-test',
+          sourceType: 'synthetic-authoring-input' as const,
+          location: 'synthetic://generation-studio-api-test',
+          retrievedAt: '2026-07-16',
+          licenseNote: 'Repository-authored synthetic API test input.',
+        },
+      ],
+    };
+    const createdResponse = await fetch(`${baseUrl}/v1/clinical-archetype-drafts`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({ candidate, authoredBy: 'syn-user-generation-studio' }),
+    });
+    expect(createdResponse.status).toBe(201);
+    const created = (await createdResponse.json()) as ClinicalArchetypeDraftRecord;
+    schemas.assert(SchemaIds.clinicalArchetypeDraftRecord, created);
+    expect(created.generationEligibility).toBe('not-published');
+    expect(created.revision).toBe(1);
+
+    const repeated = await fetch(`${baseUrl}/v1/clinical-archetype-drafts`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({ candidate, authoredBy: 'syn-user-generation-studio' }),
+    });
+    expect((await repeated.json()) as ClinicalArchetypeDraftRecord).toEqual(created);
+
+    const list = await fetch(`${baseUrl}/v1/clinical-archetype-drafts`, {
+      headers: headers(),
+    });
+    expect((await list.json()) as ClinicalArchetypeDraftRecord[]).toEqual([created]);
+    const isolated = await fetch(`${baseUrl}/v1/clinical-archetype-drafts`, {
+      headers: headers('syn-workspace-other'),
+    });
+    expect(await isolated.json()).toEqual([]);
   });
 });

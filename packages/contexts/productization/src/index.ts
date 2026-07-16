@@ -1,5 +1,7 @@
 import type {
   CampaignPlan,
+  ClinicalArchetypeCandidate,
+  ClinicalArchetypeDraftRecord,
   GenerationRunRecord,
   HumanReviewRecord,
   HumanReviewRole,
@@ -15,6 +17,7 @@ import type {
 import { sha256, syntheticId } from '@synthetic-emr/domain-kernel';
 import type {
   CampaignSubmissionProvider,
+  ClinicalArchetypeDraftRepository,
   HumanReviewRepository,
   RunRepository,
   RetentionEvaluationRepository,
@@ -161,6 +164,69 @@ export class CampaignPlanningService {
       }),
     );
     return plan;
+  }
+}
+
+export class ClinicalArchetypeDraftService {
+  public constructor(
+    private readonly drafts: ClinicalArchetypeDraftRepository,
+    private readonly telemetry: TelemetryProvider,
+    private readonly schemas: SchemaRegistry,
+  ) {}
+
+  async create(request: {
+    readonly scope: TenantWorkspaceScope;
+    readonly candidate: ClinicalArchetypeCandidate;
+    readonly authoredBy: string;
+    readonly createdAt: string;
+  }): Promise<ClinicalArchetypeDraftRecord> {
+    if (request.candidate.ageRange[0] > request.candidate.ageRange[1]) {
+      throw new Error('Clinical archetype candidate ageRange must be ordered from low to high.');
+    }
+    const candidateContentHash = sha256(request.candidate);
+    const existing = await this.drafts.list(request.scope);
+    const unchanged = existing.find(
+      (draft) =>
+        draft.candidate.archetypeId === request.candidate.archetypeId &&
+        draft.candidateContentHash === candidateContentHash,
+    );
+    if (unchanged) return unchanged;
+    const revision =
+      Math.max(
+        0,
+        ...existing
+          .filter((draft) => draft.candidate.archetypeId === request.candidate.archetypeId)
+          .map((draft) => draft.revision),
+      ) + 1;
+    const record: ClinicalArchetypeDraftRecord = {
+      schemaVersion: '1.0',
+      draftId: syntheticId('clinical-archetype-draft', {
+        ...request.scope,
+        archetypeId: request.candidate.archetypeId,
+        revision,
+        candidateContentHash,
+      }),
+      ...request.scope,
+      revision,
+      candidate: request.candidate,
+      candidateContentHash,
+      authoredBy: request.authoredBy,
+      createdAt: request.createdAt,
+      generationEligibility: 'not-published',
+      reviewRequirement: 'clinical-and-visual',
+      synthetic: true,
+      dataClassification: 'synthetic',
+    };
+    this.schemas.assert(SchemaIds.clinicalArchetypeDraftRecord, record);
+    await this.drafts.save(record);
+    await this.telemetry.record(
+      telemetryEvent('archetype-draft-created', request.scope, request.createdAt, record.draftId, {
+        archetypeId: record.candidate.archetypeId,
+        draftId: record.draftId,
+        revision: record.revision,
+      }),
+    );
+    return record;
   }
 }
 

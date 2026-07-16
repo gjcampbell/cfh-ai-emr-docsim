@@ -60,6 +60,12 @@ export class SchemaRegistry {
     return { valid, errors: validator.errors ? [...validator.errors] : [] };
   }
 
+  schema(schemaId: string): Record<string, unknown> {
+    const validator = this.validators.get(schemaId);
+    if (!validator) throw new Error(`Unknown schema: ${schemaId}`);
+    return structuredClone(validator.schema as Record<string, unknown>);
+  }
+
   assert(schemaId: string, value: unknown): void {
     const result = this.validate(schemaId, value);
     if (!result.valid) {
@@ -102,6 +108,8 @@ export const SchemaIds = {
   proprietaryExportAuthorization:
     'https://synthetic-emr.example/schemas/proprietary-export-authorization-1.0.json',
   campaignPlan: 'https://synthetic-emr.example/schemas/campaign-plan-1.0.json',
+  clinicalArchetypeDraftRecord:
+    'https://synthetic-emr.example/schemas/clinical-archetype-draft-record-1.0.json',
   humanReviewRecord: 'https://synthetic-emr.example/schemas/human-review-record-1.0.json',
   generationRunRecord: 'https://synthetic-emr.example/schemas/generation-run-record-1.0.json',
   retentionEvaluation: 'https://synthetic-emr.example/schemas/retention-evaluation-1.0.json',

@@ -114,6 +114,48 @@ export interface GenerationRunRecord {
   readonly lastError: ServiceWorkItem['lastError'];
 }
 
+export interface ClinicalArchetypeCandidate {
+  readonly archetypeId: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly programs: readonly ('home-health' | 'hospice')[];
+  readonly careSettings: readonly 'home'[];
+  readonly ageRange: readonly [number, number];
+  readonly complexity: 'high' | 'moderate';
+  readonly documentObligations: readonly string[];
+  readonly contentTargets: {
+    readonly assessmentDomains: readonly string[];
+    readonly minimumAssessmentFindings: number;
+    readonly minimumMedications: number;
+    readonly minimumOrders: number;
+    readonly minimumCarePlanProblems: number;
+    readonly narrativeDensity: 'dense' | 'standard';
+  };
+  readonly sourceProvenance: readonly {
+    readonly sourceId: string;
+    readonly sourceType: 'repository-design-authority' | 'synthetic-authoring-input';
+    readonly location: string;
+    readonly retrievedAt: string;
+    readonly licenseNote: string;
+  }[];
+}
+
+export interface ClinicalArchetypeDraftRecord {
+  readonly schemaVersion: '1.0';
+  readonly draftId: string;
+  readonly tenantId: string;
+  readonly workspaceId: string;
+  readonly revision: number;
+  readonly candidate: ClinicalArchetypeCandidate;
+  readonly candidateContentHash: string;
+  readonly authoredBy: string;
+  readonly createdAt: string;
+  readonly generationEligibility: 'not-published';
+  readonly reviewRequirement: 'clinical-and-visual';
+  readonly synthetic: true;
+  readonly dataClassification: 'synthetic';
+}
+
 export type HumanReviewRole = 'clinical' | 'legal' | 'visual';
 export type HumanReviewTargetType = 'clinical-archetype' | 'golden-artifact' | 'vendor-profile';
 
@@ -175,6 +217,7 @@ export interface ServiceTelemetryEvent {
   readonly tenantId: string;
   readonly workspaceId: string;
   readonly operation:
+    | 'archetype-draft-created'
     | 'campaign-planned'
     | 'retention-evaluated'
     | 'review-decided'

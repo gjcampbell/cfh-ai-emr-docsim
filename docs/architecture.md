@@ -122,6 +122,17 @@ Publication begins only after validation passes. Filesystem publication swaps an
 MinIO uploads immutable files under a scoped prefix and writes `COMPLETED.json` last. Consumers
 receive locators only from a completed logical generation record.
 
+Generation Studio remains a presentation application over the service API. The browser never opens
+raw `file://` or `s3://` locators. A provider-backed bundle reader first verifies the authenticated
+tenant/workspace prefix, completion marker, manifest identity, declared artifact identifier, safe
+relative path, previewable media type, and byte hash. Scenario submission calls the same controlled
+compiler used by generation rather than reproducing compiler rules in browser code.
+
+Clinical-archetype authoring is a separate productization aggregate from vendor presentation
+profiles. Each immutable draft revision carries proposed document obligations, density targets,
+synthetic provenance, and an explicit `not-published` generation status. Draft approval alone does
+not create clinical ledger materialization; publication remains a future reviewed capability.
+
 Local bearer authentication is restricted to the loopback Compose profile. The hosted profile uses
 OIDC signature, issuer, audience, and signed tenant/workspace claims; request scope headers cannot
 override them. TLS ingress and identity-provider operations remain deployment responsibilities.

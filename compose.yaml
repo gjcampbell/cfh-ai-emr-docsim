@@ -11,6 +11,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./deployments/postgres/001_service_state.sql:/docker-entrypoint-initdb.d/001_service_state.sql:ro
+      - ./deployments/postgres/002_generation_studio.sql:/docker-entrypoint-initdb.d/002_generation_studio.sql:ro
     ports:
       - '127.0.0.1:5432:5432'
     healthcheck:

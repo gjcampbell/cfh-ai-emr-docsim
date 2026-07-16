@@ -3,7 +3,11 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import type { CampaignPlan, ServiceWorkItem } from '@synthetic-emr/contracts';
+import type {
+  CampaignPlan,
+  ClinicalArchetypeDraftRecord,
+  ServiceWorkItem,
+} from '@synthetic-emr/contracts';
 
 import { createPostgresServiceProviders } from './index.js';
 
@@ -61,6 +65,51 @@ integration('PostgreSQL service state integration', () => {
       createdAt: campaign.createdAt,
       updatedAt: campaign.createdAt,
     };
+    const draft: ClinicalArchetypeDraftRecord = {
+      schemaVersion: '1.0',
+      draftId: `syn-clinical-archetype-draft-${'1'.repeat(12)}`,
+      ...scope,
+      revision: 1,
+      candidate: {
+        archetypeId: `postgres-integration-${process.pid}`,
+        displayName: 'PostgreSQL synthetic integration archetype',
+        summary: 'A controlled synthetic clinical archetype proposal for PostgreSQL isolation.',
+        programs: ['home-health'],
+        careSettings: ['home'],
+        ageRange: [65, 90],
+        complexity: 'high',
+        documentObligations: [
+          'start-of-care-assessment',
+          'rn-visit-note',
+          'medication-profile',
+          'plan-of-care',
+        ],
+        contentTargets: {
+          assessmentDomains: ['cardiopulmonary', 'functional', 'medication-management'],
+          minimumAssessmentFindings: 24,
+          minimumMedications: 4,
+          minimumOrders: 4,
+          minimumCarePlanProblems: 3,
+          narrativeDensity: 'dense',
+        },
+        sourceProvenance: [
+          {
+            sourceId: 'postgres-integration-test',
+            sourceType: 'synthetic-authoring-input',
+            location: 'synthetic://postgres-integration-test',
+            retrievedAt: '2026-07-16',
+            licenseNote: 'Repository-authored synthetic integration input.',
+          },
+        ],
+      },
+      candidateContentHash: '8'.repeat(64),
+      authoredBy: 'syn-user-integration',
+      createdAt: campaign.createdAt,
+      generationEligibility: 'not-published',
+      reviewRequirement: 'clinical-and-visual',
+      synthetic: true,
+      dataClassification: 'synthetic',
+    };
     try {
       await providers.submissions.submit(campaign, [item]);
       const duplicateCampaign: CampaignPlan = {
@@ -84,6 +133,14 @@ integration('PostgreSQL service state integration', () => {
           campaign.campaignId,
         ),
       ).toBeNull();
+      await providers.archetypeDrafts.save(draft);
+      expect(await providers.archetypeDrafts.list(scope)).toContainEqual(draft);
+      expect(
+        await providers.archetypeDrafts.list({
+          ...scope,
+          workspaceId: 'syn-workspace-isolated',
+        }),
+      ).toEqual([]);
       const claims = await Promise.all([
         providers.queue.claim(scope, 'syn-worker-one', campaign.createdAt, 30),
         providers.queue.claim(scope, 'syn-worker-two', campaign.createdAt, 30),

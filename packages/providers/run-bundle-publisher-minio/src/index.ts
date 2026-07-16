@@ -9,8 +9,11 @@ import type {
   RunBundleManifest,
 } from '@synthetic-emr/contracts';
 import {
+  RunBundleReader,
   RunBundlePublisher,
+  type RunBundleArtifactReadResult,
   type RunBundlePublishRequest,
+  type RunBundleReadRequest,
 } from '@synthetic-emr/provider-contracts';
 import { Client } from 'minio';
 
@@ -79,19 +82,38 @@ async function streamText(stream: NodeJS.ReadableStream): Promise<string> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
+async function streamBytes(stream: NodeJS.ReadableStream): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream)
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  return Buffer.concat(chunks);
+}
+
+const browseableArtifactTypes = new Map([
+  ['pdf', 'application/pdf'],
+  ['image-only-pdf', 'application/pdf'],
+  ['page-image-png', 'image/png'],
+  ['overlay-image-png', 'image/png'],
+  ['degraded-image-jpeg', 'image/jpeg'],
+]);
+
+function minioClient(options: MinioRunBundlePublisherOptions): Client {
+  return new Client({
+    endPoint: options.endPoint,
+    accessKey: options.accessKey,
+    secretKey: options.secretKey,
+    ...(options.port === undefined ? {} : { port: options.port }),
+    ...(options.useSSL === undefined ? {} : { useSSL: options.useSSL }),
+    ...(options.region === undefined ? {} : { region: options.region }),
+  });
+}
+
 export class MinioRunBundlePublisher extends RunBundlePublisher {
   private readonly client: Client;
 
   public constructor(private readonly options: MinioRunBundlePublisherOptions) {
     super();
-    this.client = new Client({
-      endPoint: options.endPoint,
-      accessKey: options.accessKey,
-      secretKey: options.secretKey,
-      ...(options.port === undefined ? {} : { port: options.port }),
-      ...(options.useSSL === undefined ? {} : { useSSL: options.useSSL }),
-      ...(options.region === undefined ? {} : { region: options.region }),
-    });
+    this.client = minioClient(options);
   }
 
   override async publish(request: RunBundlePublishRequest): Promise<RunBundleLocator> {
@@ -201,5 +223,106 @@ export class MinioRunBundlePublisher extends RunBundlePublisher {
       synthetic: true,
       dataClassification: 'synthetic',
     };
+  }
+}
+
+export class MinioRunBundleReader extends RunBundleReader {
+  private readonly client: Client;
+
+  public constructor(private readonly options: MinioRunBundlePublisherOptions) {
+    super();
+    this.client = minioClient(options);
+  }
+
+  override async readManifest(
+    request: RunBundleReadRequest,
+  ): Promise<ArtifactEnvelope<RunBundleManifest>> {
+    const prefix = this.bundlePrefix(request);
+    const marker = JSON.parse(
+      await streamText(
+        await this.client.getObject(this.options.bucket, `${prefix}/COMPLETED.json`),
+      ),
+    ) as CompletionMarker;
+    if (
+      marker.runId !== request.locator.runId ||
+      marker.manifestContentHash !== request.locator.manifestContentHash ||
+      marker.synthetic !== true ||
+      marker.dataClassification !== 'synthetic'
+    ) {
+      throw new Error('The requested MinIO bundle is not completed or does not match its locator.');
+    }
+    const manifest = JSON.parse(
+      await streamText(await this.client.getObject(this.options.bucket, `${prefix}/manifest.json`)),
+    ) as ArtifactEnvelope<RunBundleManifest>;
+    if (
+      manifest.contentHash !== marker.manifestContentHash ||
+      manifest.dataClassification !== 'synthetic' ||
+      manifest.data.runId !== marker.runId ||
+      manifest.data.synthetic !== true ||
+      manifest.data.watermark !== 'SYNTHETIC - NOT FOR CLINICAL USE'
+    ) {
+      throw new Error('The completed MinIO bundle manifest failed identity checks.');
+    }
+    return manifest;
+  }
+
+  override async readArtifact(
+    request: RunBundleReadRequest & { readonly artifactId: string },
+  ): Promise<RunBundleArtifactReadResult> {
+    const manifest = await this.readManifest(request);
+    const artifact = manifest.data.artifacts.find(
+      (candidate) => candidate.artifactId === request.artifactId,
+    );
+    if (!artifact)
+      throw new Error('The requested artifact is not declared by the bundle manifest.');
+    const contentType = browseableArtifactTypes.get(artifact.artifactType);
+    if (!contentType) throw new Error('The requested artifact type is not browser-previewable.');
+    const relativePath = artifact.relativePath.replaceAll('\\', '/');
+    if (
+      relativePath.startsWith('/') ||
+      relativePath.split('/').some((segment) => !segment || segment === '.' || segment === '..')
+    ) {
+      throw new Error('The requested bundle artifact path is unsafe.');
+    }
+    const bytes = await streamBytes(
+      await this.client.getObject(
+        this.options.bucket,
+        `${this.bundlePrefix(request)}/${relativePath}`,
+      ),
+    );
+    if (createHash('sha256').update(bytes).digest('hex') !== artifact.contentHash) {
+      throw new Error('The requested bundle artifact failed its content-hash check.');
+    }
+    return {
+      artifactId: artifact.artifactId,
+      relativePath,
+      contentHash: artifact.contentHash,
+      contentType,
+      bytes,
+    };
+  }
+
+  override async healthCheck(): Promise<{ readonly healthy: boolean; readonly detail: string }> {
+    try {
+      const exists = await this.client.bucketExists(this.options.bucket);
+      return {
+        healthy: exists,
+        detail: exists
+          ? `MinIO bucket ${this.options.bucket} is accessible.`
+          : `MinIO bucket ${this.options.bucket} does not exist.`,
+      };
+    } catch (error) {
+      return { healthy: false, detail: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
+  private bundlePrefix(request: RunBundleReadRequest): string {
+    const prefix = [request.tenantId, request.workspaceId, request.locator.runId]
+      .map((value, index) => objectSegment(value, ['tenantId', 'workspaceId', 'runId'][index]!))
+      .join('/');
+    if (request.locator.objectKey !== `${prefix}/COMPLETED.json`) {
+      throw new Error('The MinIO bundle locator is outside the authenticated scope.');
+    }
+    return prefix;
   }
 }

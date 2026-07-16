@@ -11,6 +11,7 @@
   "entryPoints": [
     "apps/generator-cli/src/main.ts",
     "apps/generator-api/src/main.ts",
+    "apps/generator-web/src/index.ts",
     "apps/generator-worker/src/main.ts"
   ],
   "sourceOfTruth": "case-ledger",

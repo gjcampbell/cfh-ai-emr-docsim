@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "release": "0.8.1-dense-home-health-slice",
+  "release": "0.9.0-generation-studio-local-slice",
   "status": "phase-7-automated-slice-complete-external-certification-and-human-gates-pending",
   "implemented": [
     "strict-versioned-contracts-and-artifact-envelopes",
@@ -59,7 +59,10 @@
     "typed-comprehensive-home-health-assessment-facts",
     "dense-home-health-document-specific-projections",
     "home-health-richness-v1-density-gates",
-    "versioned-rn-comprehensive-narrative-contract"
+    "versioned-rn-comprehensive-narrative-contract",
+    "generation-studio-run-browser-and-safe-completed-bundle-preview",
+    "controlled-scenario-template-editor-with-compiler-validation",
+    "immutable-workspace-scoped-clinical-archetype-draft-revisions"
   ],
   "plannedNext": [
     "production-tls-ingress-secret-manager-identity-provider-and-operations-validation",
@@ -89,6 +92,8 @@
     "Retention is intentionally evaluation-only; no destructive deletion path exists.",
     "Human review records enforce independent roles and immutable targets but cannot establish reviewer qualifications or supply the pending clinical, visual, and legal approvals.",
     "The OASIS-E2 artifact is a controlled synthetic summary and does not reproduce CMS item wording or claim submission or conformance fidelity.",
-    "Dense clinical content currently covers the older-adult heart-failure home-health profile; post-stroke and hospice documents remain compact projections."
+    "Dense clinical content currently covers the older-adult heart-failure home-health profile; post-stroke and hospice documents remain compact projections.",
+    "Generation Studio is local/service-profile oriented and previews only completed service-published bundles; it does not index ordinary CLI output directories.",
+    "Clinical archetype drafts are metadata and density proposals only. They are not generation-eligible until a later reviewed catalog publication and ledger-materialization workflow is implemented."
   ]
 }

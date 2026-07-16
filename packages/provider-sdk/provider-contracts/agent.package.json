@@ -15,10 +15,12 @@
     "CampaignRepository",
     "CampaignSubmissionProvider",
     "RunRepository",
+    "ClinicalArchetypeDraftRepository",
     "WorkQueue",
     "HumanReviewRepository",
     "RetentionEvaluationRepository",
     "RunBundlePublisher",
+    "RunBundleReader",
     "TelemetryProvider"
   ],
   "publicEntryPoints": ["src/index.ts"],

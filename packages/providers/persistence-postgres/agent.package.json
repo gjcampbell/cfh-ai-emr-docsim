@@ -1,18 +1,22 @@
 {
   "purpose": "Persist tenant-scoped campaigns, leased work, generation runs, human reviews, and transactional outbox events in PostgreSQL.",
   "boundedContext": "service-state-infrastructure",
-  "ownedAggregates": ["PostgresServiceState"],
+  "ownedAggregates": ["PostgresServiceState", "ClinicalArchetypeDraftRecord"],
   "publicEntryPoints": ["src/index.ts"],
   "eventsPublished": ["OutboxEventPersisted"],
   "eventsConsumed": [],
   "allowedDependencies": ["@synthetic-emr/contracts", "@synthetic-emr/provider-contracts", "pg"],
   "forbiddenDependencies": ["clinical mutation logic", "rendering libraries", "storage SDKs"],
   "configurationSections": ["Service.Persistence"],
-  "schemasOwned": ["deployments/postgres/001_service_state.sql"],
+  "schemasOwned": [
+    "deployments/postgres/001_service_state.sql",
+    "deployments/postgres/002_generation_studio.sql"
+  ],
   "providersImplemented": [
     "CampaignRepository",
     "CampaignSubmissionProvider",
     "RunRepository",
+    "ClinicalArchetypeDraftRepository",
     "HumanReviewRepository",
     "RetentionEvaluationRepository",
     "WorkQueue"

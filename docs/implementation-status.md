@@ -130,6 +130,10 @@ certification claim.
 - The authenticated API exposes asynchronous run status, completed-bundle locators, whole-run
   resume, campaign work/run listings, catalogs, coverage/dashboard projections, reviews, retention
   evaluation history, and validation-only Template Studio workflows.
+- Generation Studio provides workspace-wide run browsing, hash-verified completed PDF/image
+  previews, controlled scenario-template validation/submission, and immutable clinical-archetype
+  draft revisions. Drafts are explicitly not generation-eligible and require later reviewed catalog
+  publication plus ledger materialization.
 - PostgreSQL persistence uses forced tenant/workspace row-level security, transactional campaign +
   work + outbox submission, exclusive `SKIP LOCKED` leasing, heartbeats, attempt limits, and expired
   lease recovery.

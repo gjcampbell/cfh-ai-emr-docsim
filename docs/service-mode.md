@@ -19,6 +19,7 @@ docker compose ps
 loopback only:
 
 - API health: `http://127.0.0.1:4310/health`
+- Generation Studio: `http://127.0.0.1:4310/generation-studio`
 - MinIO console: `http://127.0.0.1:9001`
 - Jaeger traces: `http://127.0.0.1:16686`
 - PostgreSQL: `127.0.0.1:5432`
@@ -26,6 +27,18 @@ loopback only:
 The service API token is the generated `api_token` secret. Local authenticated requests require
 `Authorization: Bearer`, `X-Synthetic-Tenant-Id`, and `X-Synthetic-Workspace-Id`. The default worker
 polls `syn-tenant-local` / `syn-workspace-default`.
+
+Generation Studio keeps the local bearer token and scope only in browser `sessionStorage`. It can
+list campaigns and runs, open only manifest-declared PDF/image artifacts from completed published
+bundles, validate and submit controlled scenario templates, and create immutable clinical-archetype
+draft revisions. Bundle bytes are proxied through the authenticated API: raw filesystem and MinIO
+locators are never exposed as directly navigable document URLs, and artifact hashes are checked
+before preview.
+
+Clinical-archetype drafts record proposed document obligations and content-density targets. They
+are always marked `not-published`, require clinical and visual review, and cannot be selected for
+generation. Catalog publication and patient-ledger materialization for new archetypes remain a
+separate future capability.
 
 Useful verification commands:
 
@@ -39,6 +52,15 @@ docker compose down
 The integration command checks PostgreSQL row-level scope isolation and exclusive leasing, then
 performs a real MinIO publication and idempotent retry. Volumes are retained by ordinary `down`.
 
+An existing PostgreSQL volume created before Generation Studio needs the idempotent `002` migration
+once before archetype drafting is used:
+
+```text
+Get-Content deployments/postgres/002_generation_studio.sql -Raw | docker compose exec -T postgres psql -U synthetic_service -d synthetic_emr
+```
+
+Fresh Compose volumes apply both numbered migrations automatically.
+
 ## API slice
 
 Implemented routes include scenario validation, single generation submission, batch campaigns,
@@ -46,6 +68,11 @@ campaign work/run listings, generation status/resume/bundle locators, catalog re
 and dashboard HTML, human review submission/decisions, retention dry-run evaluation history, and a
 validation-only Template Studio. Generation submission and campaign planning require an
 `Idempotency-Key`.
+
+Generation Studio adds workspace-wide campaign/run listing, controlled scenario-template and schema
+reads, clinical-archetype draft create/list/get, and completed-bundle manifest/artifact reads. The
+scenario validation and submission routes invoke the controlled compiler after JSON-schema
+validation, so a schema-valid but unsupported clinical packet is rejected before queueing.
 
 Resume is whole-run recovery. It can requeue queued, expired, or failed work when attempts remain;
 it rejects a completed run, an active lease, and an exhausted run. A retry starts from the immutable

@@ -4,6 +4,7 @@
   "ownedAggregates": [
     "CampaignPlan",
     "GenerationRunRecord",
+    "ClinicalArchetypeDraftRecord",
     "HumanReviewRecord",
     "RetentionEvaluation"
   ],
@@ -13,7 +14,8 @@
     "WorkLeased",
     "WorkRecovered",
     "HumanReviewDecided",
-    "RetentionEvaluated"
+    "RetentionEvaluated",
+    "ClinicalArchetypeDraftCreated"
   ],
   "eventsConsumed": ["ScenarioValidated", "RunBundleExported"],
   "allowedDependencies": [

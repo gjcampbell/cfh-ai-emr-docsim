@@ -10,27 +10,38 @@ import type { ArtifactEnvelope, ScenarioSpecification } from '@synthetic-emr/con
 import { buildCoverageReport, type CoverageReport } from '@synthetic-emr/evaluation';
 import { OtlpHttpTelemetryProvider } from '@synthetic-emr/observability-opentelemetry';
 import { createPostgresServiceProviders } from '@synthetic-emr/persistence-postgres';
+import { FilesystemRunBundleReader } from '@synthetic-emr/run-bundle-publisher-filesystem';
+import { MinioRunBundleReader } from '@synthetic-emr/run-bundle-publisher-minio';
 import { SchemaRegistry } from '@synthetic-emr/schema-registry';
+import { ScenarioCompiler } from '@synthetic-emr/scenarios';
 import { createMemoryServiceProviders } from '@synthetic-emr/service-state-memory';
 
 import { createOidcAuthenticator } from './auth.js';
 import { createGeneratorApiServer } from './server.js';
 
-async function coverage(repositoryRoot: string): Promise<CoverageReport> {
+async function scenarioTemplates(
+  repositoryRoot: string,
+): Promise<readonly ScenarioSpecification[]> {
+  const fixtureRoot = path.join(repositoryRoot, 'fixtures', 'cases');
+  const files = (await readdir(fixtureRoot)).filter((file) => /\.ya?ml$/.test(file)).sort();
+  return Promise.all(
+    files.map(
+      async (file) =>
+        parseYaml(await readFile(path.join(fixtureRoot, file), 'utf8')) as ScenarioSpecification,
+    ),
+  );
+}
+
+async function coverage(
+  repositoryRoot: string,
+  scenarios: readonly ScenarioSpecification[],
+): Promise<CoverageReport> {
   try {
     const wrapped = JSON.parse(
       await readFile(path.join(repositoryRoot, 'output/runs/coverage/coverage.json'), 'utf8'),
     ) as ArtifactEnvelope<CoverageReport>;
     return wrapped.data;
   } catch {
-    const fixtureRoot = path.join(repositoryRoot, 'fixtures', 'cases');
-    const files = (await readdir(fixtureRoot)).filter((file) => /\.ya?ml$/.test(file)).sort();
-    const scenarios = await Promise.all(
-      files.map(
-        async (file) =>
-          parseYaml(await readFile(path.join(fixtureRoot, file), 'utf8')) as ScenarioSpecification,
-      ),
-    );
     return buildCoverageReport(scenarios);
   }
 }
@@ -57,6 +68,7 @@ export async function main(): Promise<void> {
   }
   const secrets = await loadServiceSecrets(configuration);
   const schemas = await SchemaRegistry.load(repositoryRoot);
+  const templates = await scenarioTemplates(repositoryRoot);
   const recorded = createMemoryServiceProviders();
   const telemetry =
     configuration.service.telemetry.provider === 'opentelemetry'
@@ -78,6 +90,28 @@ export async function main(): Promise<void> {
         )
       : null;
   const state = postgres ?? recorded;
+  const publication = configuration.service.bundlePublication;
+  const bundleReader =
+    publication.provider === 'minio'
+      ? (() => {
+          const endpoint = new URL(required(publication.endpoint, 'MinIO endpoint'));
+          return new MinioRunBundleReader({
+            endPoint: endpoint.hostname,
+            port: endpoint.port ? Number(endpoint.port) : endpoint.protocol === 'https:' ? 443 : 80,
+            useSSL: endpoint.protocol === 'https:',
+            accessKey: required(secrets.minioAccessKey, 'MinIO access key secret'),
+            secretKey: required(secrets.minioSecretKey, 'MinIO secret key secret'),
+            bucket: publication.bucket,
+          });
+        })()
+      : new FilesystemRunBundleReader(
+          path.resolve(
+            repositoryRoot,
+            configuration.service.worker.scratchRootDirectory,
+            'published',
+          ),
+        );
+  const compiler = new ScenarioCompiler(schemas);
   const oidc = configuration.service.api.oidc;
   const authenticate =
     configuration.service.api.authentication === 'oidc-jwt'
@@ -95,6 +129,7 @@ export async function main(): Promise<void> {
       : { token: required(secrets.apiToken, 'Local service API token secret') }),
     bodyLimitBytes: configuration.service.api.bodyLimitBytes,
     providers: {
+      archetypeDrafts: state.archetypeDrafts,
       campaigns: state.campaigns,
       submissions: state.submissions,
       reviews: state.reviews,
@@ -103,13 +138,18 @@ export async function main(): Promise<void> {
       retention: state.retention,
       telemetry,
     },
+    bundleReader,
     healthChecks: [...(postgres ? [postgres.healthCheck] : []), () => telemetry.healthCheck()],
     schemas,
-    coverage: await coverage(repositoryRoot),
+    coverage: await coverage(repositoryRoot, templates),
     catalogs: {
       documentTypes: await jsonCatalog(path.join(repositoryRoot, 'catalogs/document-definitions')),
       archetypes: await jsonCatalog(path.join(repositoryRoot, 'catalogs/clinical-archetypes')),
       vendorProfiles: await jsonCatalog(path.join(repositoryRoot, 'catalogs/vendor-profiles')),
+    },
+    scenarioTemplates: templates,
+    compileScenario: (scenario) => {
+      compiler.compile(scenario);
     },
     now: () => new Date().toISOString(),
     tenancy: {
