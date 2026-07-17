@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { runBundleId, type RunBundleIdentity } from './run-bundle-exporter.js';
+import {
+  GENERATION_PIPELINE_VERSION,
+  runBundleId,
+  type RunBundleIdentity,
+} from './run-bundle-exporter.js';
 
 const identity: RunBundleIdentity = {
   scenarioId: 'HH-HF-001',
@@ -12,6 +16,10 @@ const identity: RunBundleIdentity = {
 };
 
 describe('runBundleId', () => {
+  it('uses the current output-affecting pipeline release in generation provenance', () => {
+    expect(GENERATION_PIPELINE_VERSION).toBe('0.9.2');
+  });
+
   it('is stable for identical deterministic inputs', () => {
     expect(runBundleId({ ...identity })).toBe(runBundleId(identity));
   });

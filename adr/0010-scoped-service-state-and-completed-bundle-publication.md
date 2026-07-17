@@ -30,7 +30,9 @@ settings, and the prompt asset; it excludes physical paths, credentials, timeout
 service topology. Deterministic run IDs include the immutable scenario-content hash and this
 provenance hash in addition to the variant and vendor-profile lock. A deployment relocation
 therefore reuses identical run identity, while a real generation-input change cannot collide with
-an already published immutable bundle.
+an already published immutable bundle. Output-affecting implementation releases must advance
+`GENERATION_PIPELINE_VERSION`, which participates in the provenance hash; publication never
+overwrites an older immutable bundle when a release was incorrectly left unchanged.
 Chromium PDF wall-clock metadata is canonicalized to the document's controlled authored timestamp
 before hashing so retries remain byte-identical rather than merely semantically equivalent.
 Filesystem publication uses an atomic directory rename. MinIO publication uploads every immutable
@@ -40,6 +42,13 @@ Published locators retain the run ID, manifest hash, byte count, synthetic class
 publication time.
 
 The service API supports local bearer authentication only for a loopback development deployment.
+For the same loopback boundary, Generation Studio receives an opaque process-local browser-session
+cookie mapped to the configured default tenant/workspace; the bearer token is never exposed to
+browser JavaScript. The cookie is host-only, `HttpOnly`, `SameSite=Strict`, and accepted only with a
+Studio-specific custom request header after loopback Host and optional Origin validation. An
+explicit `Authorization` header always takes bearer precedence and cannot fall back to the browser
+session. Restarting the API rotates the opaque session. This convenience does not extend to hosted
+deployments.
 The hosted configuration uses signed OIDC JWTs with a remote JWKS, exact issuer and audience checks,
 and signed tenant/workspace claims; caller-supplied scope headers are ignored in that mode. The API
 does not embed TLS or an identity provider. Those controls belong at the hosted ingress and identity

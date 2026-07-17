@@ -35,6 +35,8 @@ import type {
 import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
 import { generationStudioHtml } from '@synthetic-emr/generator-web';
 
+import type { LocalStudioSession } from './studio-session.js';
+
 const outputFormats: readonly ServiceOutputFormat[] = [
   'c-cda',
   'canonical-json',
@@ -54,6 +56,7 @@ export interface AuthenticatedScope {
 export interface GeneratorApiOptions {
   readonly token?: string;
   readonly authenticate?: (request: IncomingMessage) => Promise<AuthenticatedScope | null>;
+  readonly localStudioSession?: LocalStudioSession;
   readonly bodyLimitBytes: number;
   readonly providers: {
     readonly campaigns: CampaignRepository;
@@ -240,6 +243,7 @@ function browsableRun(record: GenerationRunRecord): Omit<GenerationRunRecord, 'b
 }
 
 export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
+  const localStudioSession = options.authenticate ? undefined : options.localStudioSession;
   const campaignPlanning = new CampaignPlanningService(
     options.providers.submissions,
     options.providers.telemetry,
@@ -277,19 +281,22 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
         return;
       }
       if (request.method === 'GET' && url.pathname === '/generation-studio') {
-        html(response, generationStudioHtml());
+        const studioCookie = localStudioSession?.issueCookie(request);
+        if (studioCookie) response.setHeader('Set-Cookie', studioCookie);
+        html(response, generationStudioHtml({ automaticLocalSession: Boolean(studioCookie) }));
         return;
       }
-      const externallyAuthenticated = options.authenticate
-        ? await options.authenticate(request)
-        : null;
-      if (options.authenticate && !externallyAuthenticated) {
-        throw new HttpError(401, 'Unauthorized.');
+      let authenticatedScope: AuthenticatedScope | null = null;
+      if (options.authenticate) {
+        authenticatedScope = await options.authenticate(request);
+      } else if (request.headers.authorization !== undefined) {
+        authenticatedScope =
+          options.token && authorized(request, options.token) ? scopeFrom(request) : null;
+      } else {
+        authenticatedScope = localStudioSession?.authenticate(request) ?? null;
       }
-      if (!options.authenticate && (!options.token || !authorized(request, options.token))) {
-        throw new HttpError(401, 'Unauthorized.');
-      }
-      const scope = validatedScope(externallyAuthenticated ?? scopeFrom(request));
+      if (!authenticatedScope) throw new HttpError(401, 'Unauthorized.');
+      const scope = validatedScope(authenticatedScope);
 
       if (request.method === 'GET' && url.pathname === '/v1/coverage') {
         json(response, 200, options.coverage);

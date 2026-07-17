@@ -18,6 +18,7 @@ import { createMemoryServiceProviders } from '@synthetic-emr/service-state-memor
 
 import { createOidcAuthenticator } from './auth.js';
 import { createGeneratorApiServer } from './server.js';
+import { createLocalStudioSession } from './studio-session.js';
 
 async function scenarioTemplates(
   repositoryRoot: string,
@@ -123,10 +124,21 @@ export async function main(): Promise<void> {
           workspaceClaim: oidc.workspaceClaim,
         })
       : undefined;
+  const localStudioSession =
+    configuration.service.api.authentication === 'local-bearer' &&
+    configuration.service.api.automaticLocalStudioSession
+      ? createLocalStudioSession({
+          scope: {
+            tenantId: configuration.service.tenancy.defaultTenantId,
+            workspaceId: configuration.service.tenancy.defaultWorkspaceId,
+          },
+        })
+      : undefined;
   const server = createGeneratorApiServer({
     ...(authenticate
       ? { authenticate }
       : { token: required(secrets.apiToken, 'Local service API token secret') }),
+    ...(localStudioSession ? { localStudioSession } : {}),
     bodyLimitBytes: configuration.service.api.bodyLimitBytes,
     providers: {
       archetypeDrafts: state.archetypeDrafts,

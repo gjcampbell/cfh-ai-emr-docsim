@@ -161,11 +161,21 @@
         "api": {
           "type": "object",
           "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": { "automaticLocalStudioSession": { "const": true } },
+                "required": ["automaticLocalStudioSession"]
+              },
+              "then": { "properties": { "authentication": { "const": "local-bearer" } } }
+            }
+          ],
           "required": [
             "host",
             "port",
             "bodyLimitBytes",
             "authentication",
+            "automaticLocalStudioSession",
             "tokenSecretFile",
             "oidc"
           ],
@@ -174,6 +184,7 @@
             "port": { "type": "integer", "minimum": 1024, "maximum": 65535 },
             "bodyLimitBytes": { "type": "integer", "minimum": 1024, "maximum": 10485760 },
             "authentication": { "enum": ["local-bearer", "oidc-jwt"] },
+            "automaticLocalStudioSession": { "type": "boolean" },
             "tokenSecretFile": { "type": ["string", "null"] },
             "oidc": {
               "type": "object",

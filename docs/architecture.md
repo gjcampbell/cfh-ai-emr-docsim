@@ -18,7 +18,8 @@ generator-cli
       -> taxonomy + complete definitions -> controlled fixture materialization
       -> definition validation -> shared DocumentAst -> shared PDF renderer
 generator-api
-  -> local loopback bearer or hosted OIDC/JWKS authentication -> signed tenant/workspace scope
+  -> local bearer API clients + opaque fixed-scope loopback Studio session, or hosted OIDC/JWKS
+  -> authenticated tenant/workspace scope
   -> productization context -> campaigns, runs, reviews, retention, dashboard/studio projections
   -> memory state for tests or PostgreSQL state with forced row-level security
 generator-worker
@@ -135,7 +136,12 @@ not create clinical ledger materialization; publication remains a future reviewe
 
 Local bearer authentication is restricted to the loopback Compose profile. The hosted profile uses
 OIDC signature, issuer, audience, and signed tenant/workspace claims; request scope headers cannot
-override them. TLS ingress and identity-provider operations remain deployment responsibilities.
+override them. The local Studio receives only an opaque, process-local, host-only `HttpOnly`
+browser-session cookie mapped to the configured default scope; the API bearer is never sent to
+browser JavaScript. Loopback Host/Origin validation and a custom same-origin request marker bound
+this convenience to the local UI. A trusted deployment flag enables it only in the
+loopback-published Service profile. Hosted OIDC neither issues nor accepts the local Studio session.
+TLS ingress and identity-provider operations remain deployment responsibilities.
 Telemetry contracts permit only operational metadata, not scenario bodies or generated clinical
 content. Review and retention workflows are auditable state machines, but approval qualifications
 and destructive deletion are intentionally outside automated authority.

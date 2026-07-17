@@ -53,3 +53,29 @@ describe('generationConfigurationSnapshot', () => {
     );
   });
 });
+
+describe('service API configuration', () => {
+  it('enables automatic Studio sessions only in the explicit loopback-published Service profile', async () => {
+    const development = await loadConfiguration(repositoryRoot);
+    const service = await loadConfiguration(
+      repositoryRoot,
+      {},
+      {
+        SYNTHETICEMR__ENVIRONMENT: 'Service',
+      },
+    );
+    const hosted = await loadConfiguration(
+      repositoryRoot,
+      {},
+      {
+        SYNTHETICEMR__ENVIRONMENT: 'Hosted',
+      },
+    );
+
+    expect(development.service.api.automaticLocalStudioSession).toBe(false);
+    expect(service.service.api.authentication).toBe('local-bearer');
+    expect(service.service.api.automaticLocalStudioSession).toBe(true);
+    expect(hosted.service.api.authentication).toBe('oidc-jwt');
+    expect(hosted.service.api.automaticLocalStudioSession).toBe(false);
+  });
+});

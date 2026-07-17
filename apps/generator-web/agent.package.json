@@ -17,7 +17,9 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/generator-web test"],
   "knownDecisionsAndLimitations": [
-    "The first Generation Studio shell is local/service-profile oriented and stores local bearer and scope values only in sessionStorage.",
+    "The local Generation Studio receives an automatic fixed-scope HttpOnly session; bearer and tenant/workspace values are absent from browser JavaScript.",
+    "The default document library groups completed service publications by patient archetype and scenario content, presents document files as a tree, and switches the selected file across available variants without exposing storage locators.",
+    "The explicit bearer connection form remains a non-default fallback when the API host does not provide an automatic local Studio session.",
     "Clinical archetype drafts are versioned authoring proposals and are never generation-eligible in this slice."
   ]
 }

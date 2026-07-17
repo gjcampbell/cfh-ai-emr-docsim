@@ -130,10 +130,13 @@ certification claim.
 - The authenticated API exposes asynchronous run status, completed-bundle locators, whole-run
   resume, campaign work/run listings, catalogs, coverage/dashboard projections, reviews, retention
   evaluation history, and validation-only Template Studio workflows.
-- Generation Studio provides workspace-wide run browsing, hash-verified completed PDF/image
-  previews, controlled scenario-template validation/submission, and immutable clinical-archetype
-  draft revisions. Drafts are explicitly not generation-eligible and require later reviewed catalog
-  publication plus ledger materialization.
+- Generation Studio provides a document-centric, scenario-deduplicated library grouped by patient
+  archetype, with file-tree navigation and variant switching over hash-verified completed PDF/image
+  previews. Workspace generation history remains a separate view alongside controlled
+  scenario-template validation/submission and immutable clinical-archetype draft revisions. Drafts
+  are explicitly not generation-eligible and require later reviewed catalog publication plus ledger
+  materialization. Its loopback UI opens with an opaque, process-local, fixed-scope `HttpOnly`
+  browser session and contains no bearer or tenant/workspace controls.
 - PostgreSQL persistence uses forced tenant/workspace row-level security, transactional campaign +
   work + outbox submission, exclusive `SKIP LOCKED` leasing, heartbeats, attempt limits, and expired
   lease recovery.
@@ -142,8 +145,10 @@ certification claim.
   the same scoped run.
 - Deterministic run identity hashes exact scenario content and generation-relevant configuration;
   deployment paths and service topology are excluded, so worker relocation preserves idempotency.
-- Local bearer mode binds to loopback. The hosted profile verifies signed OIDC JWTs through JWKS,
-  issuer, audience, and tenant/workspace claims.
+- Local bearer mode binds to loopback and remains available for CLI/API clients; its Studio browser
+  session is automatic only under the explicit Service-profile deployment flag and cannot override
+  the configured default scope. The hosted profile disables that flag and verifies signed OIDC JWTs
+  through JWKS, issuer, audience, and tenant/workspace claims.
 - OTLP/HTTP traces carry operational metadata only. The Compose profile includes PostgreSQL, MinIO,
   OpenTelemetry Collector, Jaeger, API, and worker containers with generated file-mounted secrets.
 - Human review requires independent role decisions against an immutable content hash. Retention

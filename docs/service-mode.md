@@ -24,16 +24,35 @@ loopback only:
 - Jaeger traces: `http://127.0.0.1:16686`
 - PostgreSQL: `127.0.0.1:5432`
 
-The service API token is the generated `api_token` secret. Local authenticated requests require
+The service API token is the generated `api_token` secret. Local CLI and direct API requests require
 `Authorization: Bearer`, `X-Synthetic-Tenant-Id`, and `X-Synthetic-Workspace-Id`. The default worker
 polls `syn-tenant-local` / `syn-workspace-default`.
 
-Generation Studio keeps the local bearer token and scope only in browser `sessionStorage`. It can
-list campaigns and runs, open only manifest-declared PDF/image artifacts from completed published
-bundles, validate and submit controlled scenario templates, and create immutable clinical-archetype
-draft revisions. Bundle bytes are proxied through the authenticated API: raw filesystem and MinIO
-locators are never exposed as directly navigable document URLs, and artifact hashes are checked
-before preview.
+Generation Studio opens already connected. On the loopback Studio route, the API issues an opaque,
+process-local, host-only browser-session cookie that is `HttpOnly`, `SameSite=Strict`, and fixed to
+the configured default tenant/workspace. The API token and scope controls are not placed in HTML,
+JavaScript, `localStorage`, or `sessionStorage`. Studio requests also carry a same-origin-only custom
+marker; the session is rejected for non-loopback hosts, mismatched origins, and requests without the
+marker. Refreshing Studio reissues the current process session; restarting the API rotates it and
+invalidates the old cookie. This behavior additionally requires the trusted deployment setting
+`service.api.automaticLocalStudioSession=true`, which is enabled only by the loopback-published
+Service profile and must remain disabled for other network topologies. It is a trusted-local-machine
+convenience, not a hosted identity mechanism. Cookies do not isolate ports, so unrelated local
+processes remain part of that trusted-machine boundary.
+
+Studio opens on a document-centric library. It deduplicates repeated completed submissions by
+scenario content, groups documents under the patient archetype and scenario, shows document and
+variant counts plus creation time, and switches a selected file across positive, matched-negative,
+repaired, incomplete, historical-distractor, and source-authority variants. Generation-run history
+remains available on a separate tab. Studio opens only manifest-declared PDF/image artifacts from
+completed published bundles, validates and submits controlled scenario templates, and creates
+immutable clinical-archetype draft revisions. Bundle bytes are proxied through the authenticated
+API: raw filesystem and MinIO locators are never exposed as directly navigable document URLs, and
+artifact hashes are checked before preview.
+
+The library indexes service submissions in the authenticated tenant/workspace. Maintained scenario
+templates and ordinary CLI output directories do not appear until they are submitted and published
+through the service workflow.
 
 Clinical-archetype drafts record proposed document obligations and content-density targets. They
 are always marked `not-published`, require clinical and visual review, and cannot be selected for
@@ -89,8 +108,9 @@ deterministic input creates a new immutable run.
 
 `config/appsettings.Hosted.json` selects OIDC JWT validation. The API verifies the signature through
 the configured remote JWKS, exact issuer and audience, and signed tenant/workspace claims. In hosted
-mode, scope headers do not grant access. The example `.synthetic.example` endpoints are deliberate
-placeholders and cannot be deployed unchanged.
+mode, `automaticLocalStudioSession` is false; no local session cookie is issued, and scope headers
+and local Studio cookies do not grant access. The example
+`.synthetic.example` endpoints are deliberate placeholders and cannot be deployed unchanged.
 
 The repository does not claim a production-certified hosted service. A deployment owner must still
 supply and validate TLS ingress, a real identity provider and claim policy, secret management and

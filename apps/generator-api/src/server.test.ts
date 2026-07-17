@@ -25,6 +25,7 @@ import {
 } from '@synthetic-emr/service-state-memory';
 
 import { createGeneratorApiServer } from './server.js';
+import { createLocalStudioSession } from './studio-session.js';
 
 const repositoryRoot = path.resolve(import.meta.dirname, '../../..');
 const token = 'local-test-bearer-token';
@@ -83,6 +84,10 @@ describe('generator service API', () => {
       compileScenario: (value) => {
         compiler.compile(value);
       },
+      localStudioSession: createLocalStudioSession({
+        scope: { tenantId, workspaceId },
+        sessionToken: 'synthetic-studio-session-server-test-token',
+      }),
       now: () => '2026-07-16T12:00:00.000Z',
       tenancy: {
         maximumScenariosPerCampaign: 100,
@@ -110,6 +115,141 @@ describe('generator service API', () => {
       'x-synthetic-workspace-id': workspace,
     };
   }
+
+  it('opens Generation Studio with an automatic fixed-scope local session', async () => {
+    const studio = await fetch(`${baseUrl}/generation-studio`);
+    const cookieHeader = studio.headers.get('set-cookie');
+    const studioHtml = await studio.text();
+    expect(cookieHeader).toContain('HttpOnly');
+    expect(cookieHeader).toContain('SameSite=Strict');
+    expect(cookieHeader).toContain('Path=/v1');
+    expect(studioHtml).toContain('Connected automatically');
+    expect(studioHtml).not.toContain('Local bearer token');
+    expect(studioHtml).not.toContain('sessionStorage');
+    if (!cookieHeader) throw new Error('Expected the local Studio session cookie.');
+    const cookie = cookieHeader.split(';', 1)[0]!;
+    const studioHeaders = {
+      cookie,
+      origin: baseUrl,
+      'x-synthetic-studio-request': '1',
+    };
+    const seededCampaignResponse = await submitCampaign(
+      scenario,
+      'automatic-session-scope-campaign',
+    );
+    expect(seededCampaignResponse.status).toBe(202);
+    const seededCampaign = (await seededCampaignResponse.json()) as CampaignPlan;
+
+    const automatic = await fetch(`${baseUrl}/v1/campaigns`, {
+      headers: {
+        ...studioHeaders,
+        'x-synthetic-tenant-id': 'syn-tenant-ignored',
+        'x-synthetic-workspace-id': 'syn-workspace-ignored',
+      },
+    });
+    expect(automatic.status).toBe(200);
+    expect(await automatic.json()).toEqual([seededCampaign]);
+
+    const unmarked = await fetch(`${baseUrl}/v1/campaigns`, { headers: { cookie } });
+    expect(unmarked.status).toBe(401);
+    const wrongOrigin = await fetch(`${baseUrl}/v1/campaigns`, {
+      headers: {
+        cookie,
+        origin: 'http://127.0.0.1:4311',
+        'x-synthetic-studio-request': '1',
+      },
+    });
+    expect(wrongOrigin.status).toBe(401);
+    const invalidExplicitBearer = await fetch(`${baseUrl}/v1/campaigns`, {
+      headers: {
+        ...studioHeaders,
+        authorization: 'Bearer synthetic-invalid-explicit-token',
+      },
+    });
+    expect(invalidExplicitBearer.status).toBe(401);
+  });
+
+  it('does not issue or accept the local Studio session when external authentication is configured', async () => {
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
+    const compiler = new ScenarioCompiler(schemas);
+    const externalTenantId = 'syn-tenant-hosted-test';
+    const externalWorkspaceId = 'syn-workspace-hosted-test';
+    const localSessionToken = 'synthetic-local-session-disabled-in-hosted-mode';
+    server = createGeneratorApiServer({
+      authenticate: async (request) =>
+        request.headers.authorization === 'Bearer synthetic-oidc-test-token'
+          ? { tenantId: externalTenantId, workspaceId: externalWorkspaceId }
+          : null,
+      localStudioSession: createLocalStudioSession({
+        scope: { tenantId, workspaceId },
+        sessionToken: localSessionToken,
+      }),
+      bodyLimitBytes: 1_048_576,
+      providers,
+      bundleReader,
+      schemas,
+      coverage: buildCoverageReport([scenario]),
+      scenarioTemplates: [scenario],
+      compileScenario: (value) => {
+        compiler.compile(value);
+      },
+      now: () => '2026-07-16T12:00:00.000Z',
+      tenancy: {
+        maximumScenariosPerCampaign: 100,
+        maximumConcurrentJobs: 2,
+        maximumAttempts: 3,
+        artifactRetentionDays: 90,
+      },
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address() as AddressInfo;
+    baseUrl = `http://127.0.0.1:${address.port}`;
+
+    const studio = await fetch(`${baseUrl}/generation-studio`);
+    expect(studio.headers.get('set-cookie')).toBeNull();
+    expect(await studio.text()).not.toContain('Connected automatically');
+
+    const rejectedLocalCookie = await fetch(`${baseUrl}/v1/campaigns`, {
+      headers: {
+        cookie: `synthetic_emr_studio_session=${localSessionToken}`,
+        origin: baseUrl,
+        'x-synthetic-studio-request': '1',
+      },
+    });
+    expect(rejectedLocalCookie.status).toBe(401);
+
+    const externallyAuthenticated = await fetch(`${baseUrl}/v1/campaigns`, {
+      headers: {
+        authorization: 'Bearer synthetic-oidc-test-token',
+        'x-synthetic-tenant-id': tenantId,
+        'x-synthetic-workspace-id': workspaceId,
+      },
+    });
+    expect(externallyAuthenticated.status).toBe(200);
+    expect(await externallyAuthenticated.json()).toEqual([]);
+
+    const submitted = await fetch(`${baseUrl}/v1/generation-runs`, {
+      method: 'POST',
+      headers: {
+        authorization: 'Bearer synthetic-oidc-test-token',
+        'content-type': 'application/json',
+        'idempotency-key': 'hosted-scope-request-0001',
+        'x-synthetic-tenant-id': tenantId,
+        'x-synthetic-workspace-id': workspaceId,
+      },
+      body: JSON.stringify({ scenario, createdBy: 'syn-user-hosted-test' }),
+    });
+    expect(submitted.status).toBe(202);
+    expect(
+      await providers.runs.list({
+        tenantId: externalTenantId,
+        workspaceId: externalWorkspaceId,
+      }),
+    ).toHaveLength(1);
+    expect(await providers.runs.list({ tenantId, workspaceId })).toEqual([]);
+  });
 
   async function submitCampaign(
     submittedScenario: ScenarioSpecification = scenario,
