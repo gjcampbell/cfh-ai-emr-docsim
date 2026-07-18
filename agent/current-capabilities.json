@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "release": "0.7.0-productization-service-slice",
+  "release": "0.8.3-all-archetype-document-realism",
   "status": "phase-7-automated-slice-complete-external-certification-and-human-gates-pending",
   "implemented": [
     "strict-versioned-contracts-and-artifact-envelopes",
@@ -55,7 +55,17 @@
     "independent-role-human-review-state-machine",
     "persisted-legal-hold-aware-dry-run-retention-evaluations",
     "one-hundred-scenario-campaign-performance-smoke-test",
-    "containerized-postgresql-minio-collector-and-trace-viewer-service-profile"
+    "containerized-postgresql-minio-collector-and-trace-viewer-service-profile",
+    "typed-comprehensive-home-health-assessment-facts",
+    "dense-home-health-document-specific-projections",
+    "home-health-richness-v1-density-gates",
+    "versioned-rn-comprehensive-narrative-contract",
+    "sixteen-document-dense-heart-failure-projections",
+    "cross-document-medication-order-plan-assessment-snapshots",
+    "complete-controlled-content-for-thirteen-industry-document-types",
+    "careficient-source-rule-to-generation-coverage-map",
+    "typed-dense-profiles-for-post-stroke-and-hospice-archetypes",
+    "post-acute-profile-v1-all-document-density-gate"
   ],
   "plannedNext": [
     "production-tls-ingress-secret-manager-identity-provider-and-operations-validation",
@@ -82,6 +92,11 @@
     "The standalone worker currently consumes one configured tenant/workspace scope; broader hosted scope discovery requires an explicit tenant registry.",
     "Template Studio validates drafts only and cannot publish a catalog release or approve a golden.",
     "Retention is intentionally evaluation-only; no destructive deletion path exists.",
-    "Human review records enforce independent roles and immutable targets but cannot establish reviewer qualifications or supply the pending clinical, visual, and legal approvals."
+    "Human review records enforce independent roles and immutable targets but cannot establish reviewer qualifications or supply the pending clinical, visual, and legal approvals.",
+    "The OASIS-E2 artifact is a controlled synthetic summary and does not reproduce CMS item wording or claim submission or conformance fidelity.",
+    "Dense controlled assessment profiles cover the heart-failure and post-stroke home-health archetypes and both hospice archetypes, but their clinical plausibility remains pending qualified human approval.",
+    "The dense archetype profiles model a controlled current-state assessment rather than repeated observations or calculated longitudinal trends.",
+    "Eight source-rule concepts have deterministic mutations and expected-QA behavior; the remaining Careficient AI QA rule-table rows are comparison guidance, not implemented detector claims.",
+    "The industry taxonomy contains seventeen families, while thirteen document types currently have complete renderable definitions and controlled clinical fixtures."
   ]
 }

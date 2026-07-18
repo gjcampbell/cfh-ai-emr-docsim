@@ -46,7 +46,7 @@ export class OtlpHttpTelemetryProvider extends TelemetryProvider {
           resource: {
             attributes: [
               { key: 'service.name', value: { stringValue: this.serviceName } },
-              { key: 'service.version', value: { stringValue: '0.7.0' } },
+              { key: 'service.version', value: { stringValue: '0.8.1' } },
               {
                 key: 'synthetic.data_classification',
                 value: { stringValue: 'operational-metadata' },
@@ -55,7 +55,7 @@ export class OtlpHttpTelemetryProvider extends TelemetryProvider {
           },
           scopeSpans: [
             {
-              scope: { name: 'synthetic-emr-service', version: '0.7.0' },
+              scope: { name: 'synthetic-emr-service', version: '0.8.1' },
               spans: [
                 {
                   traceId: randomBytes(16).toString('hex'),

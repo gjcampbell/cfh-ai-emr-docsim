@@ -21,6 +21,27 @@ reproducibility checks pass offline.
 - Six matched variants and correction/addendum paths for every rule family.
 - Campaign validation/generation and deterministic coverage reports.
 - One real longitudinal home-health campaign exercised through 96 validated PDFs.
+- A dense older-adult heart-failure profile with typed comprehensive assessment findings, five
+  medications, five orders, and four active care-plan problems.
+- Document-specific dense RN, medication, order, plan-of-care, start-of-care, and OASIS-E2
+  controlled-summary projections guarded by `home-health-richness-v1` thresholds.
+- Patient/episode context and source-fact-backed clinical projections for all 16 documents in the
+  older-adult heart-failure longitudinal set. Visit, plan, team, recertification, and closure
+  documents carry the medication, order, assessment, and goal snapshots required for record-story
+  comparisons.
+- Complete positive fixtures for all 13 renderable industry definitions. Every defined required
+  and optional section and field now has document-specific controlled clinical content; missing
+  content mappings fail fixture materialization instead of falling back to placeholder text.
+- A source-rule-to-generation crosswalk in `docs/careficient-ai-qa-generation-coverage.md` that
+  distinguishes visible document comparisons from the eight deterministic defect targets.
+- Archetype-specific, typed comprehensive-assessment profiles for post-stroke home health and
+  hospice metastatic lung cancer and end-stage dementia. A shared `post-acute-profile-v1` gate
+  prevents every applicable document family from regressing to a sparse shell.
+
+The OASIS-E2 and HOPE outputs remain repository-controlled synthetic summaries. They do not
+reproduce complete official instruments or claim submission/conformance fidelity. Typed dense
+assessment profiles now cover heart failure, post-stroke rehabilitation, metastatic lung cancer,
+and end-stage dementia; their clinical plausibility still requires qualified human approval.
 
 The guide's Phase 2 clinical-review exit criterion is not self-certifying. Catalog entries and
 coverage reports remain `pending-human-review`, and Phase 2 goldens cannot be promoted until a

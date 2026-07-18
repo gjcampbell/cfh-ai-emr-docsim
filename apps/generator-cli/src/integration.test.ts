@@ -58,7 +58,7 @@ describe('first vertical slice', () => {
         await readFile(path.join(repositoryRoot, 'fixtures/cases/hh-heart-failure.yaml'), 'utf8'),
       ) as ScenarioSpecification;
       const prompt = await readFile(
-        path.join(repositoryRoot, 'prompts/narrative-realization/v1.md'),
+        path.join(repositoryRoot, 'prompts/narrative-realization/v2.md'),
         'utf8',
       );
       const application = new GenerationApplication(
@@ -66,7 +66,7 @@ describe('first vertical slice', () => {
         new DocumentComposer(
           new NarrativeRealizer(
             new RecordedLanguageModelProvider(),
-            { id: 'narrative-realization', version: '1.0.0', content: prompt },
+            { id: 'narrative-realization', version: '2.0.0', content: prompt },
             30_000,
           ),
         ),
@@ -223,7 +223,7 @@ describe('first vertical slice', () => {
         new DocumentComposer(
           new NarrativeRealizer(
             new RecordedLanguageModelProvider(),
-            { id: 'narrative-realization', version: '1.0.0', content: prompt },
+            { id: 'narrative-realization', version: '2.0.0', content: prompt },
             30_000,
           ),
         ),

@@ -4,7 +4,7 @@ import type { LanguageModelProvider } from '@synthetic-emr/provider-contracts';
 
 export interface PromptAsset {
   readonly id: 'narrative-realization';
-  readonly version: '1.0.0';
+  readonly version: '2.0.0';
   readonly content: string;
 }
 
@@ -13,9 +13,9 @@ export interface NarrativeContract {
   readonly requiredFacts: readonly RecordFact[];
   readonly approvedStatements: readonly string[];
   readonly forbiddenFactIds: readonly string[];
-  readonly styleProfile: 'rn-concise-v1';
+  readonly styleProfile: 'rn-comprehensive-v2';
   readonly temporalCutoff: string;
-  readonly maxWords: 180;
+  readonly maxWords: 450;
   readonly mustNotInvent: true;
 }
 
@@ -27,7 +27,7 @@ const outputSchema: Record<string, unknown> = {
   type: 'object',
   additionalProperties: false,
   required: ['text'],
-  properties: { text: { type: 'string', minLength: 40, maxLength: 1_400 } },
+  properties: { text: { type: 'string', minLength: 40, maxLength: 5_000 } },
 };
 
 function allowedCriticalValues(contract: NarrativeContract): string[] {
@@ -37,6 +37,9 @@ function allowedCriticalValues(contract: NarrativeContract): string[] {
       values.push(`${fact.value.dose.value} ${fact.value.dose.unit}`);
     if (fact.value.kind === 'intervention') {
       values.push(`${fact.value.flowRate.value} ${fact.value.flowRate.unit}`);
+    }
+    if (fact.value.kind === 'assessment-finding' && fact.value.response.kind === 'quantity') {
+      values.push(`${fact.value.response.quantity.value} ${fact.value.response.quantity.unit}`);
     }
   }
   return values;
@@ -52,7 +55,9 @@ function assertNarrativeContract(contract: NarrativeContract, text: string): voi
       throw new Error(`Narrative omitted required concept: ${required}.`);
   }
   const allowed = new Set(allowedCriticalValues(contract));
-  const criticalValues = text.match(/\b\d+(?:\.\d+)?\s*(?:mg|L\/min)\b/g) ?? [];
+  const criticalValues =
+    text.match(/\b\d+(?:\.\d+)?\s*(?:mg|L\/min|bpm|breaths\/min|degF|lb|mmHg|percent|score)\b/g) ??
+    [];
   for (const value of criticalValues) {
     if (!allowed.has(value.replace(/\s+/, ' '))) {
       throw new Error(`Narrative invented or altered a critical value: ${value}.`);

@@ -50,7 +50,7 @@ describe('filesystem run-bundle publication', () => {
       createdAt: data.generatedAt,
       contentHash: 'b'.repeat(64),
       producer: 'synthetic-emr-factory',
-      producerVersion: '0.7.0',
+      producerVersion: '0.8.1',
       sourceArtifactIds: [],
       configurationHash: 'c'.repeat(64),
       scenarioId: data.scenarioId,

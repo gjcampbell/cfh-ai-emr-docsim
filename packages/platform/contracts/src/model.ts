@@ -19,6 +19,7 @@ export type RecordSurface =
   | 'active-orders'
   | 'allergy-profile'
   | 'care-plan'
+  | 'comprehensive-assessment'
   | 'discharge-summary'
   | 'idt-care-plan'
   | 'medication-profile'
@@ -91,12 +92,53 @@ export interface ActorKnowledgeSnapshot {
 }
 
 export type FactValue =
+  | AssessmentFindingFactValue
   | CarePlanProblemFactValue
   | InterventionFactValue
   | MedicationFactValue
   | OrderFactValue
   | QualityObligationFactValue
   | SymptomFactValue;
+
+export type AssessmentDomain =
+  | 'cardiopulmonary'
+  | 'caregiver-support'
+  | 'cognition'
+  | 'elimination'
+  | 'functional-status'
+  | 'homebound-status'
+  | 'integumentary'
+  | 'medication-management'
+  | 'nutrition-hydration'
+  | 'pain'
+  | 'psychosocial'
+  | 'safety'
+  | 'sensory'
+  | 'service-needs';
+
+export type AssessmentResponse =
+  | {
+      readonly kind: 'coded';
+      readonly code: string;
+      readonly display: string;
+    }
+  | {
+      readonly kind: 'quantity';
+      readonly quantity: ClinicalQuantity<
+        'bpm' | 'breaths/min' | 'degF' | 'lb' | 'mmHg' | 'percent' | 'score'
+      >;
+    };
+
+export interface AssessmentFindingFactValue {
+  readonly kind: 'assessment-finding';
+  readonly findingId: string;
+  readonly domain: AssessmentDomain;
+  readonly itemCode: string;
+  readonly label: string;
+  readonly response: AssessmentResponse;
+  readonly observedAt: string;
+  readonly clinicalSignificance: 'baseline' | 'needs-intervention' | 'needs-monitoring';
+}
 
 export interface QualityObligationFactValue {
   readonly kind: 'quality-obligation';
@@ -118,17 +160,32 @@ export interface MedicationFactValue {
   readonly name: string;
   readonly dose: ClinicalQuantity<'mg'>;
   readonly route: 'oral';
-  readonly frequency: 'once-daily-as-needed';
-  readonly prn: true;
-  readonly reason: 'edema-or-dyspnea';
+  readonly frequency: 'once-daily' | 'once-daily-as-needed' | 'once-daily-evening' | 'twice-daily';
+  readonly prn: boolean;
+  readonly reason:
+    | 'edema-or-dyspnea'
+    | 'heart-failure-or-hypertension'
+    | 'heart-rate-control'
+    | 'hyperlipidemia'
+    | 'vascular-protection';
 }
 
 export interface OrderFactValue {
   readonly kind: 'order';
   readonly orderId: string;
-  readonly treatment: 'oxygen-via-nasal-cannula';
-  readonly flowRate: ClinicalQuantity<'L/min'>;
-  readonly indication: 'worsening-dyspnea';
+  readonly treatment:
+    | 'daily-weight-monitoring'
+    | 'low-sodium-diet'
+    | 'oxygen-via-nasal-cannula'
+    | 'physical-therapy-evaluation'
+    | 'skilled-nursing-visits';
+  readonly flowRate: ClinicalQuantity<'L/min'> | null;
+  readonly indication:
+    | 'activity-intolerance'
+    | 'heart-failure-management'
+    | 'home-safety-and-deconditioning'
+    | 'fluid-volume-management'
+    | 'worsening-dyspnea';
   readonly effectiveStart: string;
 }
 
@@ -143,9 +200,18 @@ export interface SymptomFactValue {
 export interface CarePlanProblemFactValue {
   readonly kind: 'care-plan-problem';
   readonly problemId: string;
-  readonly problem: 'worsening-dyspnea';
-  readonly goal: 'patient-reports-improved-breathing';
-  readonly intervention: 'assess-respiratory-status-and-escalate';
+  readonly problem:
+    'activity-intolerance' | 'fall-risk' | 'medication-management-complexity' | 'worsening-dyspnea';
+  readonly goal:
+    | 'no-falls-through-episode'
+    | 'patient-or-caregiver-explains-medication-regimen'
+    | 'patient-reports-improved-breathing'
+    | 'tolerates-room-to-room-ambulation-with-rest-break';
+  readonly intervention:
+    | 'assess-fall-risk-and-reinforce-device-use'
+    | 'assess-respiratory-status-and-escalate'
+    | 'reconcile-medications-and-teach-high-risk-precautions'
+    | 'teach-energy-conservation-and-pacing';
 }
 
 export interface InterventionFactValue {

@@ -69,4 +69,55 @@ describe('Phase 4 industry documents', () => {
     expect(matrix.gaps).toContain('output-format:fhir-r4');
     expect(matrix.gaps).toContain('vendor-profile:industry-generic-not-yet-defined');
   });
+
+  it('materializes complete, non-placeholder positive fixtures for every definition', async () => {
+    const definitions = await readJson<IndustryDocumentDefinitionSet>(
+      'catalogs/document-definitions/industry-expansion-v1.json',
+    );
+    const fixturePlan = await readJson<IndustryDocumentFixturePlan>(
+      'fixtures/documents/industry/industry-fixtures-v1.json',
+    );
+    const positiveFixtures = materializeIndustryFixtures(definitions, fixturePlan).filter(
+      (fixture) => fixture.caseType === 'positive',
+    );
+    const fixturesByType = new Map(
+      positiveFixtures.map((fixture) => [fixture.document.documentType, fixture]),
+    );
+
+    for (const definition of definitions.definitions) {
+      const fixture = fixturesByType.get(definition.documentType);
+      expect(fixture, definition.documentType).toBeDefined();
+      const sectionsById = new Map(
+        fixture!.document.sections.map((section) => [section.sectionId, section]),
+      );
+      const requirements = [...definition.requiredSections, ...definition.optionalSections];
+      expect([...sectionsById.keys()].sort(), definition.documentType).toEqual(
+        requirements.map((section) => section.sectionId).sort(),
+      );
+
+      const values: string[] = [];
+      for (const requirement of requirements) {
+        const section = sectionsById.get(requirement.sectionId);
+        expect(section, `${definition.documentType}/${requirement.sectionId}`).toBeDefined();
+        const fields = section!.blocks.flatMap((block) =>
+          block.type === 'field-list' ? block.fields : [],
+        );
+        const expectedLabels = [...requirement.requiredFields, ...requirement.optionalFields].map(
+          (field) => field.label,
+        );
+        expect(
+          fields.map((field) => field.label),
+          `${definition.documentType}/${requirement.sectionId}`,
+        ).toEqual(expectedLabels);
+        values.push(...fields.map((field) => field.value));
+      }
+
+      const combined = values.join(' ');
+      expect(combined, definition.documentType).not.toContain('Controlled synthetic');
+      expect(combined.trim().split(/\s+/).length, definition.documentType).toBeGreaterThanOrEqual(
+        40,
+      );
+      expect(new Set(values).size, definition.documentType).toBe(values.length);
+    }
+  });
 });

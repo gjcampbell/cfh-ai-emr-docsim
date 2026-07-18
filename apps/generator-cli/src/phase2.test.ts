@@ -25,13 +25,13 @@ describe('Phase 2 longitudinal episode sets', () => {
   it('controls eight rule families across two home-health and two hospice archetypes', async () => {
     const schemas = await SchemaRegistry.load(repositoryRoot);
     const prompt = await readFile(
-      path.join(repositoryRoot, 'prompts/narrative-realization/v1.md'),
+      path.join(repositoryRoot, 'prompts/narrative-realization/v2.md'),
       'utf8',
     );
     const composer = new DocumentComposer(
       new NarrativeRealizer(
         new RecordedLanguageModelProvider(),
-        { id: 'narrative-realization', version: '1.0.0', content: prompt },
+        { id: 'narrative-realization', version: '2.0.0', content: prompt },
         30_000,
       ),
     );
@@ -54,6 +54,16 @@ describe('Phase 2 longitudinal episode sets', () => {
       expect(ledger.actorKnowledge.some((snapshot) => snapshot.unreadFactIds.length > 0)).toBe(
         true,
       );
+      const assessmentFacts = ledger.clinicalReality.filter(
+        (fact) => fact.value.kind === 'assessment-finding',
+      );
+      expect(assessmentFacts.length, scenario.patient.archetype).toBeGreaterThanOrEqual(28);
+      expect(
+        ledger.expectedRecordState.surfaces.find(
+          (surface) => surface.surface === 'comprehensive-assessment',
+        )?.facts,
+        scenario.patient.archetype,
+      ).toHaveLength(assessmentFacts.length);
 
       for (const variant of plan.variants) {
         const record = materializeVariant(ledger, variant, scenario.mistakes);
@@ -82,6 +92,96 @@ describe('Phase 2 longitudinal episode sets', () => {
             ledger.encounters.some((encounter) => encounter.encounterId === document.encounterId),
           ),
         ).toBe(true);
+        if (variant === 'matched-negative') {
+          for (const document of documents) {
+            expect(
+              document.sections.some(
+                (section) => section.heading === 'Patient and Episode Overview',
+              ),
+              `${scenario.patient.archetype}/${document.documentType}`,
+            ).toBe(true);
+            expect(
+              document.sections
+                .flatMap((section) => section.blocks)
+                .filter((block) => block.type === 'field-list')
+                .flatMap((block) => block.fields)
+                .some((field) => field.value === 'Completed in synthetic longitudinal episode'),
+              `${scenario.patient.archetype}/${document.documentType}`,
+            ).toBe(false);
+          }
+          if (scenario.episode.program === 'hospice') {
+            const hope = documents.find((document) => document.documentType === 'hope-assessment');
+            expect(hope?.title).toContain('Controlled Summary');
+            expect(
+              hope?.sections.some((section) =>
+                section.blocks.some(
+                  (block) => block.type === 'notice' && block.text.includes('not a complete HOPE'),
+                ),
+              ),
+            ).toBe(true);
+          }
+        }
+        if (
+          scenario.patient.archetype === 'older-adult-heart-failure-post-hospital' &&
+          variant === 'matched-negative'
+        ) {
+          const oasis = documents.find(
+            (document) => document.documentType === 'oasis-e2-assessment',
+          );
+          expect(oasis?.title).toContain('Controlled Summary');
+          expect(oasis?.sourceFactIds.length).toBeGreaterThanOrEqual(28);
+          expect(oasis?.sections.length).toBeGreaterThanOrEqual(10);
+          expect(
+            oasis?.sections.some((section) =>
+              section.blocks.some(
+                (block) => block.type === 'notice' && block.text.includes('not a complete OASIS'),
+              ),
+            ),
+          ).toBe(true);
+
+          const tableRows = (documentType: string): number =>
+            documents
+              .find((document) => document.documentType === documentType)
+              ?.sections.flatMap((section) => section.blocks)
+              .filter((block) => block.type === 'table')
+              .reduce((count, block) => count + block.rows.length, 0) ?? 0;
+          expect(tableRows('medication-profile')).toBeGreaterThanOrEqual(5);
+          expect(tableRows('active-orders')).toBeGreaterThanOrEqual(5);
+          expect(tableRows('plan-of-care')).toBeGreaterThanOrEqual(4);
+
+          const rnNarrative = documents
+            .find((document) => document.documentType === 'rn-visit-note')
+            ?.sections.flatMap((section) => section.blocks)
+            .find((block) => block.type === 'narrative');
+          expect(
+            rnNarrative?.type === 'narrative' ? rnNarrative.text.split(/\s+/).length : 0,
+          ).toBeGreaterThan(180);
+          const headings = (documentType: string): string[] =>
+            documents
+              .find((document) => document.documentType === documentType)
+              ?.sections.map((section) => section.heading) ?? [];
+          expect(headings('rn-visit-note')).toEqual(
+            expect.arrayContaining([
+              'Medication Reconciliation Snapshot',
+              'Active Orders Reviewed',
+              'Plan of Care Reviewed',
+            ]),
+          );
+          expect(headings('recertification')).toEqual(
+            expect.arrayContaining([
+              'Current Medication Profile',
+              'Current Orders',
+              'Goals and Skilled Interventions',
+            ]),
+          );
+          expect(headings('discharge-summary')).toEqual(
+            expect.arrayContaining([
+              'Medication Profile at Discharge',
+              'Orders at Discharge',
+              'Goal and Intervention Status',
+            ]),
+          );
+        }
         if (variant === 'positive') {
           expect(record.mistakes).toHaveLength(8);
           const ruleTiming = new Map(

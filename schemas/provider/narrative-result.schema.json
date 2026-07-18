@@ -5,6 +5,6 @@
   "additionalProperties": false,
   "required": ["text"],
   "properties": {
-    "text": { "type": "string", "minLength": 40, "maxLength": 1400 }
+    "text": { "type": "string", "minLength": 40, "maxLength": 5000 }
   }
 }

@@ -51,7 +51,7 @@ integration('MinIO run-bundle publication integration', () => {
       createdAt: data.generatedAt,
       contentHash: 'e'.repeat(64),
       producer: 'synthetic-emr-factory',
-      producerVersion: '0.7.0',
+      producerVersion: '0.8.1',
       sourceArtifactIds: [],
       configurationHash: 'f'.repeat(64),
       scenarioId: data.scenarioId,

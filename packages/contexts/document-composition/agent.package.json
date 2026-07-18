@@ -1,7 +1,12 @@
 {
-  "purpose": "Compose renderer-independent four-document ASTs from actual record state and constrained narrative contracts.",
+  "purpose": "Compose renderer-independent focused and longitudinal ASTs from actual record state, document richness profiles, and constrained narrative contracts.",
   "boundedContext": "document-composition",
-  "ownedAggregates": ["DocumentAst", "NarrativeContract", "EvidenceAnchor"],
+  "ownedAggregates": [
+    "DocumentAst",
+    "NarrativeContract",
+    "DocumentDensityProfile",
+    "EvidenceAnchor"
+  ],
   "publicEntryPoints": ["src/index.ts"],
   "eventsPublished": ["DocumentComposed", "NarrativeRealized"],
   "eventsConsumed": ["RecordMutated", "CorrectionApplied"],
@@ -16,6 +21,6 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/document-composition test"],
   "knownDecisionsAndLimitations": [
-    "Initial catalog includes RN visit note, medication profile, active orders, and plan of care."
+    "The home-health-richness-v1 gate applies to the controlled heart-failure slice; other archetypes retain compact projections pending their own typed clinical profiles."
   ]
 }

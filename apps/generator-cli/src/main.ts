@@ -220,9 +220,9 @@ export async function resolvedVendorProfiles(
 async function promptAsset(repositoryRoot: string): Promise<PromptAsset> {
   return {
     id: 'narrative-realization',
-    version: '1.0.0',
+    version: '2.0.0',
     content: await readFile(
-      path.join(repositoryRoot, 'prompts', 'narrative-realization', 'v1.md'),
+      path.join(repositoryRoot, 'prompts', 'narrative-realization', 'v2.md'),
       'utf8',
     ),
   };

@@ -10,6 +10,13 @@ controlled archetypes per program, 21 document types, and eight typed QA-rule fa
 medications, orders, plans of care, allergies, authentication, interdisciplinary alignment,
 recertification timing, and discharge continuity.
 
+The older-adult heart-failure home-health slice now carries a typed comprehensive assessment,
+five-medication and five-order profiles, four active care-plan problems, and document-specific
+projections for the RN visit, plan of care, start-of-care assessment, and OASIS-E2 controlled
+summary. A versioned richness gate prevents these documents from regressing to placeholder-level
+content. The OASIS-E2 artifact is explicitly a synthetic controlled summary: it does not reproduce
+CMS item wording and does not claim submission or conformance fidelity.
+
 Phase 3 adds an isolated evidence pipeline, a published generic profile, and two
 official-public-source-backed vendor-inspired candidates. Every profile property is evidence-linked
 or explicitly unknown. Candidate profiles are not eligible for generation until independent legal

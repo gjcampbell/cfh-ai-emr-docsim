@@ -17,6 +17,8 @@ import type {
 } from '@synthetic-emr/contracts';
 import { syntheticId } from '@synthetic-emr/domain-kernel';
 
+import { controlledIndustryFieldValue } from './controlled-fixture-content.js';
+
 const priorities: readonly IndustryPriority[] = [
   'ambulatory-primary-care',
   'acute-inpatient-and-ed',
@@ -30,24 +32,25 @@ function unique(values: readonly string[]): string[] {
   return [...new Set(values)].sort();
 }
 
-function fieldValue(label: string): string {
-  return `Controlled synthetic ${label.toLocaleLowerCase('en-US')} value`;
-}
-
-function sectionFromRequirement(requirement: DocumentSectionRequirement): DocumentSection {
+function sectionFromRequirement(
+  definition: IndustryDocumentDefinition,
+  requirement: DocumentSectionRequirement,
+): DocumentSection {
   return {
     sectionId: requirement.sectionId,
     heading: requirement.title,
     blocks: [
       {
         type: 'field-list',
-        fields: requirement.requiredFields.map((field): DocumentField => ({
-          label: field.label,
-          value: fieldValue(field.label),
-          state: 'populated',
-          evidenceAnchorId: `anchor-${requirement.sectionId}-${field.fieldId}`,
-          sourceFactIds: [],
-        })),
+        fields: [...requirement.requiredFields, ...requirement.optionalFields].map(
+          (field): DocumentField => ({
+            label: field.label,
+            value: controlledIndustryFieldValue(definition.documentType, field.fieldId),
+            state: 'populated',
+            evidenceAnchorId: `anchor-${requirement.sectionId}-${field.fieldId}`,
+            sourceFactIds: [],
+          }),
+        ),
       },
     ],
   };
@@ -91,11 +94,9 @@ function materializeFixture(
   fixture: IndustryFixtureCasePlan,
   authoredAt: string,
 ): MaterializedIndustryFixture {
-  const includeOptional =
-    fixture.mutation === 'append-addendum' || fixture.mutation === 'omit-first-required-section';
   const baseSections = [
-    ...definition.requiredSections.map(sectionFromRequirement),
-    ...(includeOptional ? definition.optionalSections.map(sectionFromRequirement) : []),
+    ...definition.requiredSections.map((section) => sectionFromRequirement(definition, section)),
+    ...definition.optionalSections.map((section) => sectionFromRequirement(definition, section)),
   ];
   const sections = applyFixtureMutation(definition, fixture, baseSections);
   const amended = fixture.mutation === 'append-addendum';
@@ -106,8 +107,8 @@ function materializeFixture(
     documentType: definition.documentType,
     title: definition.title,
     status: amended ? 'amended' : 'final',
-    patientId: 'syn-patient-industry-fixture',
-    episodeId: 'syn-episode-industry-fixture',
+    patientId: `syn-patient-industry-${definition.phase4Priority}`,
+    episodeId: `syn-episode-industry-${definition.phase4Priority}`,
     encounterId: `syn-encounter-industry-${definition.documentType}`,
     authorId,
     authoredAt,
