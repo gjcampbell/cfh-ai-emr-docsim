@@ -14,13 +14,17 @@ reproducibility checks pass offline.
 ## Phase 2 — automated implementation complete; human gates blocked
 
 - Two home-health archetypes and two hospice archetypes.
-- 16-document home-health and 19-document hospice episode obligations.
+- Baseline 16-document home-health and 19-document hospice episode obligations.
+- Occurrence-aware obligation schedules with stable event, sequence, time, document, encounter, QA,
+  and artifact identity; the heart-failure fixture expands 16 included types into 37 document
+  instances.
 - 21 document types in the combined catalog.
 - Eight controlled QA-rule families.
 - Cross-discipline actor-knowledge asymmetry and a temporal recertification obligation.
 - Six matched variants and correction/addendum paths for every rule family.
 - Campaign validation/generation and deterministic coverage reports.
-- One real longitudinal home-health campaign exercised through 96 validated PDFs.
+- The recurrent longitudinal heart-failure campaign exercises 222 validated PDFs across six
+  variants (37 per variant).
 - A dense older-adult heart-failure profile with typed comprehensive assessment findings, five
   medications, five orders, and four active care-plan problems.
 - Document-specific dense RN, medication, order, plan-of-care, start-of-care, and OASIS-E2

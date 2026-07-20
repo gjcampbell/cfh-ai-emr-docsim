@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "release": "0.9.3-generation-studio-variant-drill-in",
+  "release": "0.10.0-occurrence-aware-documents",
   "status": "phase-7-automated-slice-complete-external-certification-and-human-gates-pending",
   "implemented": [
     "strict-versioned-contracts-and-artifact-envelopes",
@@ -16,6 +16,9 @@
     "offline-reproducibility-and-synthetic-data-tests",
     "two-home-health-and-two-hospice-longitudinal-archetypes",
     "twenty-one-post-acute-document-types",
+    "occurrence-aware-recurrent-document-generation-with-temporal-snapshots",
+    "collision-free-occurrence-paths-across-ast-pdf-image-fhir-and-ccda-artifacts",
+    "exact-occurrence-qa-evidence-and-correction-lineage",
     "eight-controlled-qa-rule-families",
     "cross-discipline-and-temporal-quality-obligations",
     "campaign-validation-generation-and-coverage-reporting",
@@ -96,6 +99,7 @@
     "Human review records enforce independent roles and immutable targets but cannot establish reviewer qualifications or supply the pending clinical, visual, and legal approvals.",
     "The OASIS-E2 artifact is a controlled synthetic summary and does not reproduce CMS item wording or claim submission or conformance fidelity.",
     "Dense clinical content currently covers the older-adult heart-failure home-health profile; post-stroke and hospice documents remain compact projections.",
+    "Occurrence schedules create distinct time-cutoff document instances but do not invent new clinical measurements; later occurrences repeat earlier facts unless the case ledger contains newer facts.",
     "Generation Studio is local/service-profile oriented and its document library indexes only completed service-published bundles, deduplicated by scenario content; it does not index ordinary CLI output directories.",
     "The automatic Generation Studio session requires the explicit loopback Service-profile deployment flag and is not hosted identity; unrelated local processes remain inside the trusted-machine boundary.",
     "Clinical archetype drafts are metadata and density proposals only. They are not generation-eligible until a later reviewed catalog publication and ledger-materialization workflow is implemented."

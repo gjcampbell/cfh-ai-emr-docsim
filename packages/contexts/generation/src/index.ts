@@ -69,9 +69,20 @@ export class GenerationApplication {
     const ledger = materializeControlledCase(plan);
     const results: BundleExportResult[] = [];
     for (const variant of plan.variants) {
-      const record = materializeVariant(ledger, variant, plan.scenario.mistakes);
+      const record = materializeVariant(
+        ledger,
+        variant,
+        plan.scenario.mistakes,
+        plan.documentObligations,
+      );
       const documents = await this.documents.compose(plan, ledger, record, variant);
-      const qa = composeExpectedQa(ledger, record, variant);
+      const qa = composeExpectedQa(
+        ledger,
+        record,
+        variant,
+        plan.documentObligations,
+        plan.scenario.mistakes,
+      );
       const presentations = documents.map((document) =>
         this.vendorProfiles.presentationFor(
           resolvedProfile.profile,

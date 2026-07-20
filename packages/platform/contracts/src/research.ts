@@ -176,6 +176,7 @@ export interface VendorConformanceReport {
 }
 
 export interface VendorDocumentPresentation {
+  readonly documentId?: string;
   readonly profileId: VendorProfileId;
   readonly fidelityLevel: FidelityLevel;
   readonly fidelityLabel: string;

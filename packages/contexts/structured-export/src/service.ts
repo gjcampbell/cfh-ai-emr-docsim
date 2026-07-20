@@ -43,6 +43,12 @@ const explicitGaps = [
   'proprietary-export:awaiting-versioned-authorization-source',
 ] as const;
 
+function documentArtifactStem(document: StructuredExportInput['documents'][number]): string {
+  return document.occurrenceId
+    ? `${document.documentType}--${document.occurrenceId}`
+    : document.documentType;
+}
+
 export class StructuredExportService {
   public constructor(
     private readonly schemas: SchemaRegistry,
@@ -60,7 +66,13 @@ export class StructuredExportService {
   project(input: StructuredExportInput): StructuredExportSet {
     if (input.documents.length === 0) throw new Error('Structured export requires documents.');
     const fhirResults = input.documents.map((document) =>
-      projectFhirR4Document(input.ledger, input.record, document, input.generatedAt),
+      projectFhirR4Document(
+        input.ledger,
+        input.record,
+        document,
+        input.generatedAt,
+        `documents/pdf/${documentArtifactStem(document)}.pdf`,
+      ),
     );
     for (const result of fhirResults) {
       this.schemas.assert(SchemaIds.fhirR4DocumentBundle, result.bundle);

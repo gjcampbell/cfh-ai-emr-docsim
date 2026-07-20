@@ -74,6 +74,27 @@
               "visit-signature-log"
             ]
           },
+          "occurrenceId": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "occurrenceSequence": { "type": "integer", "minimum": 1 },
+          "eventType": {
+            "enum": [
+              "initial",
+              "resumption-of-care",
+              "routine-visit",
+              "prn-visit",
+              "interdisciplinary-review",
+              "assessment-update",
+              "order-update",
+              "profile-update",
+              "care-plan-review",
+              "recertification",
+              "closure",
+              "bereavement-follow-up"
+            ]
+          },
           "required": { "const": true },
           "dueAt": { "type": "string", "format": "date-time" },
           "authorRole": {

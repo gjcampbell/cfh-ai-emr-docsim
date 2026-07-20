@@ -58,8 +58,14 @@ function docId(
   scenarioId: string,
   variant: ScenarioVariant,
   documentType: InitialDocumentType,
+  occurrenceId: string,
 ): string {
-  return syntheticId('document', { scenarioId, variant, documentType });
+  return syntheticId('document', {
+    scenarioId,
+    variant,
+    documentType,
+    ...(occurrenceId === 'default' ? {} : { occurrenceId }),
+  });
 }
 
 function comparisonAnchor(documentType: InitialDocumentType): string {
@@ -70,7 +76,11 @@ function triggerAnchor(documentType: InitialDocumentType): string {
   return `anchor-${documentType}-trigger`;
 }
 
-function qualityTriggerFacts(ledger: CaseLedger, documentType: InitialDocumentType): RecordFact[] {
+function qualityTriggerFacts(
+  ledger: CaseLedger,
+  documentType: InitialDocumentType,
+  cutoff: string,
+): RecordFact[] {
   const rulesByDocument: Partial<Record<InitialDocumentType, readonly string[]>> = {
     'medical-social-work-note': ['IDT-001'],
     'plan-of-care': ['DIS-001'],
@@ -79,7 +89,10 @@ function qualityTriggerFacts(ledger: CaseLedger, documentType: InitialDocumentTy
   };
   const rules = rulesByDocument[documentType] ?? [];
   return ledger.clinicalReality.filter(
-    (fact) => fact.value.kind === 'quality-obligation' && rules.includes(fact.value.ruleId),
+    (fact) =>
+      fact.value.kind === 'quality-obligation' &&
+      rules.includes(fact.value.ruleId) &&
+      Date.parse(fact.occurrenceAt) <= Date.parse(cutoff),
   );
 }
 
@@ -489,10 +502,14 @@ export class DocumentComposer {
         : undefined;
       if (mappedSurface && !surface)
         throw new Error(`Record surface is missing for ${documentType}.`);
-      const documentId = docId(ledger.scenarioId, variant, documentType);
-      const triggerFacts = qualityTriggerFacts(ledger, documentType);
+      const documentId = docId(ledger.scenarioId, variant, documentType, obligation.occurrenceId);
+      const triggerFacts = qualityTriggerFacts(ledger, documentType, obligation.dueAt);
+      const surfaceFacts =
+        surface?.availability === 'available'
+          ? factsAuthoredBy(surface.facts, obligation.dueAt)
+          : [];
       let sections: DocumentSection[];
-      let sourceFacts: RecordFact[] = [...(surface?.facts ?? []), ...triggerFacts];
+      let sourceFacts: RecordFact[] = [...surfaceFacts, ...triggerFacts];
       if (documentType === 'rn-visit-note') {
         if (!surface) throw new Error('Narrative record surface is missing.');
         const narrativeFacts = uniqueFacts([
@@ -646,14 +663,14 @@ export class DocumentComposer {
                   ].includes(fact.value.domain),
               )
             : [];
-        sourceFacts = uniqueFacts([...surface.facts, ...assessmentSupport, ...triggerFacts]);
+        sourceFacts = uniqueFacts([...surfaceFacts, ...assessmentSupport, ...triggerFacts]);
         sections = [
           {
             sectionId: `${documentType}-content`,
             heading: titles[documentType],
             blocks: [
               surface.availability === 'available'
-                ? tableFor(documentType, surface.facts)
+                ? tableFor(documentType, surfaceFacts)
                 : unavailableBlock(
                     documentType,
                     surface.unavailableReason ?? 'Source unavailable.',
@@ -669,7 +686,7 @@ export class DocumentComposer {
             heading: titles[documentType],
             blocks: [
               surface.availability === 'available'
-                ? tableFor(documentType, surface.facts)
+                ? tableFor(documentType, surfaceFacts)
                 : unavailableBlock(
                     documentType,
                     surface.unavailableReason ?? 'Source unavailable.',
@@ -690,6 +707,13 @@ export class DocumentComposer {
         schemaVersion: '1.0',
         documentId,
         documentType,
+        ...(obligation.occurrenceId === 'default'
+          ? {}
+          : {
+              occurrenceId: obligation.occurrenceId,
+              occurrenceSequence: obligation.occurrenceSequence,
+              eventType: obligation.eventType,
+            }),
         title: titles[documentType],
         status: addenda.length > 0 ? 'amended' : 'final',
         patientId: ledger.patient.patientId,
@@ -698,6 +722,9 @@ export class DocumentComposer {
           episodeId: ledger.episode.episodeId,
           documentType,
           dueAt: obligation.dueAt,
+          ...(obligation.occurrenceId === 'default'
+            ? {}
+            : { occurrenceId: obligation.occurrenceId }),
         }),
         authorId: author.actorId,
         authoredAt: obligation.dueAt,

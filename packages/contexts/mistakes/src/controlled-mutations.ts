@@ -1,6 +1,7 @@
 import type {
   CaseLedger,
   CorrectionEvent,
+  DocumentObligation,
   ExpectedQaFinding,
   ExpectedQaLedger,
   InitialDocumentType,
@@ -131,8 +132,36 @@ const controls: readonly RuleControl[] = [
   },
 ];
 
-function documentId(scenarioId: string, variant: ScenarioVariant, documentType: string): string {
-  return syntheticId('document', { scenarioId, variant, documentType });
+function documentId(
+  scenarioId: string,
+  variant: ScenarioVariant,
+  documentType: string,
+  occurrenceId = 'default',
+): string {
+  return syntheticId('document', {
+    scenarioId,
+    variant,
+    documentType,
+    ...(occurrenceId === 'default' ? {} : { occurrenceId }),
+  });
+}
+
+function obligationAt(
+  documentType: InitialDocumentType,
+  cutoff: string,
+  obligations: readonly DocumentObligation[],
+): DocumentObligation | undefined {
+  const candidates = obligations
+    .filter((obligation) => obligation.documentType === documentType)
+    .sort(
+      (left, right) =>
+        Date.parse(left.dueAt) - Date.parse(right.dueAt) ||
+        left.occurrenceId.localeCompare(right.occurrenceId),
+    );
+  return (
+    candidates.filter((obligation) => Date.parse(obligation.dueAt) <= Date.parse(cutoff)).at(-1) ??
+    candidates[0]
+  );
 }
 
 function anchor(documentType: string, role: 'comparison' | 'trigger'): string {
@@ -237,6 +266,7 @@ function mistakeFor(
   scenarioInput: MistakeScenarioInput,
   repaired: boolean,
   historical: boolean,
+  obligations: readonly DocumentObligation[],
 ): MistakeInstance {
   const fact = targetFact(ledger, control);
   const scenarioMistake = ledger.scenarioId;
@@ -250,6 +280,16 @@ function mistakeFor(
   const activeEnd = repaired || historical ? scheduledAt : null;
   const rn = ledger.staff.find((actor) => actor.role === 'registered-nurse');
   if (!rn) throw new Error('Controlled RN actor is missing.');
+  const comparisonOccurrence = obligationAt(
+    control.comparisonDocumentType,
+    scenarioInput.introducedAt,
+    obligations,
+  );
+  const triggerOccurrence = obligationAt(
+    control.triggerDocumentType,
+    scenarioInput.introducedAt,
+    obligations,
+  );
   return {
     mistakeId: syntheticId('mistake', { scenarioMistake, variant, ruleId: control.ruleId }),
     mistakeDefinitionId: `${control.ruleId}-omit-record-fact-v1`,
@@ -264,8 +304,18 @@ function mistakeFor(
     mutationOperator: 'OmitRecordFact',
     affectedObjectIds: [fact.factId],
     affectedDocumentIds: [
-      documentId(ledger.scenarioId, variant, control.comparisonDocumentType),
-      documentId(ledger.scenarioId, variant, control.triggerDocumentType),
+      documentId(
+        ledger.scenarioId,
+        variant,
+        control.comparisonDocumentType,
+        comparisonOccurrence?.occurrenceId,
+      ),
+      documentId(
+        ledger.scenarioId,
+        variant,
+        control.triggerDocumentType,
+        triggerOccurrence?.occurrenceId,
+      ),
     ],
     beforeFactIds: [fact.factId],
     afterFactIds: [],
@@ -297,6 +347,7 @@ export function materializeVariant(
   ledger: CaseLedger,
   variant: ScenarioVariant,
   mistakeInputs: readonly MistakeScenarioInput[],
+  obligations: readonly DocumentObligation[] = [],
 ): VariantRecord {
   let actual = cloneState(ledger.expectedRecordState);
   const isNegative = variant === 'matched-negative';
@@ -310,7 +361,15 @@ export function materializeVariant(
     : selectedControls.map((control) => {
         const scenarioInput = mistakeInputs.find((input) => input.targetRule === control.ruleId);
         if (!scenarioInput) throw new Error(`Scenario input is missing for ${control.ruleId}.`);
-        return mistakeFor(ledger, control, variant, scenarioInput, isRepaired, isHistorical);
+        return mistakeFor(
+          ledger,
+          control,
+          variant,
+          scenarioInput,
+          isRepaired,
+          isHistorical,
+          obligations,
+        );
       });
 
   if (variant === 'positive') {
@@ -363,18 +422,32 @@ function evidenceFor(
   ledger: CaseLedger,
   variant: ScenarioVariant,
   control: RuleControl,
+  cutoff: string,
+  obligations: readonly DocumentObligation[],
 ): QaEvidenceReference[] {
   const fact = targetFact(ledger, control);
   const sourceFact = triggerFact(ledger, control);
+  const triggerOccurrence = obligationAt(control.triggerDocumentType, cutoff, obligations);
+  const comparisonOccurrence = obligationAt(control.comparisonDocumentType, cutoff, obligations);
   return [
     {
-      documentId: documentId(ledger.scenarioId, variant, control.triggerDocumentType),
+      documentId: documentId(
+        ledger.scenarioId,
+        variant,
+        control.triggerDocumentType,
+        triggerOccurrence?.occurrenceId,
+      ),
       evidenceAnchorId: anchor(control.triggerDocumentType, 'trigger'),
       factIds: [sourceFact.factId],
       role: 'trigger',
     },
     {
-      documentId: documentId(ledger.scenarioId, variant, control.comparisonDocumentType),
+      documentId: documentId(
+        ledger.scenarioId,
+        variant,
+        control.comparisonDocumentType,
+        comparisonOccurrence?.occurrenceId,
+      ),
       evidenceAnchorId: anchor(control.comparisonDocumentType, 'comparison'),
       factIds: variant === 'positive' || variant === 'incomplete-packet' ? [] : [fact.factId],
       role: 'comparison',
@@ -386,6 +459,8 @@ export function composeExpectedQa(
   ledger: CaseLedger,
   record: VariantRecord,
   variant: ScenarioVariant,
+  obligations: readonly DocumentObligation[] = [],
+  mistakeInputs: readonly MistakeScenarioInput[] = [],
 ): ExpectedQaLedger {
   const disposition = dispositionFor(variant);
   const selectedControls = controls.filter((control) =>
@@ -412,7 +487,16 @@ export function composeExpectedQa(
     mistakeIds: record.mistakes
       .filter((mistake) => mistake.targetRuleIds.includes(control.ruleId))
       .map((mistake) => mistake.mistakeId),
-    evidence: evidenceFor(ledger, variant, control),
+    evidence: evidenceFor(
+      ledger,
+      variant,
+      control,
+      mistakeInputs.find((input) => input.targetRule === control.ruleId)?.introducedAt ??
+        record.mistakes.find((mistake) => mistake.targetRuleIds.includes(control.ruleId))
+          ?.introducedAt ??
+        record.actualRecordState.effectiveAt,
+      obligations,
+    ),
     sourceCompleteness:
       variant === 'incomplete-packet'
         ? 'insufficient'

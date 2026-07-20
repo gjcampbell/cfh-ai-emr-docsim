@@ -19,6 +19,7 @@
     "syntheticWatermarkRequired"
   ],
   "properties": {
+    "documentId": { "type": "string", "pattern": "^syn-document-" },
     "profileId": {
       "enum": [
         "generic-post-acute-v1",

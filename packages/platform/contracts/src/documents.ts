@@ -1,7 +1,12 @@
+import type { DocumentOccurrenceEvent } from './scenario.js';
+
 export interface DocumentAst {
   readonly schemaVersion: '1.0';
   readonly documentId: string;
   readonly documentType: string;
+  readonly occurrenceId?: string;
+  readonly occurrenceSequence?: number;
+  readonly eventType?: DocumentOccurrenceEvent;
   readonly title: string;
   readonly status: 'amended' | 'final';
   readonly patientId: string;

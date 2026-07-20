@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   GENERATION_PIPELINE_VERSION,
+  documentArtifactStem,
   runBundleId,
   type RunBundleIdentity,
 } from './run-bundle-exporter.js';
@@ -17,7 +18,14 @@ const identity: RunBundleIdentity = {
 
 describe('runBundleId', () => {
   it('uses the current output-affecting pipeline release in generation provenance', () => {
-    expect(GENERATION_PIPELINE_VERSION).toBe('0.9.2');
+    expect(GENERATION_PIPELINE_VERSION).toBe('0.10.0');
+  });
+
+  it('keeps legacy names for defaults and gives scheduled occurrences collision-free names', () => {
+    expect(documentArtifactStem({ documentType: 'rn-visit-note' })).toBe('rn-visit-note');
+    expect(
+      documentArtifactStem({ documentType: 'rn-visit-note', occurrenceId: 'rn-visit-02' }),
+    ).toBe('rn-visit-note--rn-visit-02');
   });
 
   it('is stable for identical deterministic inputs', () => {

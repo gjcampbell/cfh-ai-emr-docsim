@@ -166,6 +166,9 @@ const activeOrders: DocumentAst = {
   ...planOfCare,
   documentId: 'syn-document-orders-test',
   documentType: 'active-orders',
+  occurrenceId: 'orders-02',
+  occurrenceSequence: 2,
+  eventType: 'order-update',
   title: 'Active Orders',
   status: 'final',
   sections: [
@@ -204,6 +207,9 @@ describe('structured export', () => {
     expect(result.fhirR4Documents).toHaveLength(2);
     expect(result.ccdaDocuments).toHaveLength(1);
     expect(result.validation.errors).toEqual([]);
+    expect(JSON.stringify(result.fhirR4Documents[1])).toContain(
+      'documents/pdf/active-orders--orders-02.pdf',
+    );
     expect(result.resourceCoverage.emitted).toEqual(
       expect.arrayContaining([
         'CarePlan',

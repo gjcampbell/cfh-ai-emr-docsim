@@ -10,6 +10,13 @@ controlled archetypes per program, 21 document types, and eight typed QA-rule fa
 medications, orders, plans of care, allergies, authentication, interdisciplinary alignment,
 recertification timing, and discharge continuity.
 
+Scenario authors can optionally replace the default single instance of any included document type
+with a controlled occurrence schedule. Occurrences carry a stable ID, event meaning, sequence, and
+due time through encounters, semantic ASTs, QA evidence, PDFs, images, FHIR, and C-CDA. The recurrent
+home-health fixture demonstrates multiple routine and PRN visits, discipline visits, OASIS initial /
+resumption-of-care / update assessments, orders and profile snapshots, care-plan and IDT reviews,
+signature-log snapshots, and recertifications.
+
 The older-adult heart-failure home-health slice now carries a typed comprehensive assessment,
 five-medication and five-order profiles, four active care-plan problems, and document-specific
 projections for the RN visit, plan of care, start-of-care assessment, and OASIS-E2 controlled

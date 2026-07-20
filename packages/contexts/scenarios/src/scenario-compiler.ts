@@ -1,5 +1,7 @@
 import type {
   CompiledScenarioPlan,
+  DocumentOccurrenceEvent,
+  DocumentOccurrenceInput,
   DocumentObligation,
   InitialDocumentType,
   ScenarioSpecification,
@@ -96,6 +98,32 @@ const stages = [
   'run-bundle-export',
 ] as const;
 
+const occurrenceEventsByDocument: Readonly<
+  Record<InitialDocumentType, readonly DocumentOccurrenceEvent[]>
+> = {
+  'active-orders': ['order-update'],
+  'aide-visit-note': ['routine-visit'],
+  'allergy-profile': ['profile-update'],
+  'bereavement-plan': ['bereavement-follow-up'],
+  'chaplain-note': ['routine-visit'],
+  'death-visit-summary': ['closure'],
+  'discharge-summary': ['closure'],
+  'hope-assessment': ['initial', 'assessment-update'],
+  'idg-note': ['interdisciplinary-review'],
+  'idt-care-plan': ['interdisciplinary-review'],
+  'medical-social-work-note': ['routine-visit'],
+  'medication-profile': ['profile-update'],
+  'oasis-e2-assessment': ['initial', 'resumption-of-care', 'assessment-update'],
+  'plan-of-care': ['care-plan-review'],
+  'prn-visit-note': ['prn-visit'],
+  recertification: ['recertification'],
+  'referral-intake': ['initial'],
+  'rn-visit-note': ['routine-visit'],
+  'start-of-care-assessment': ['initial'],
+  'therapy-visit-note': ['routine-visit'],
+  'visit-signature-log': ['profile-update'],
+};
+
 function dateAt(startDate: string, dayOffset: number, time: string): string {
   const date = new Date(`${startDate}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + dayOffset);
@@ -177,6 +205,92 @@ function dueOffset(documentType: InitialDocumentType, durationDays: number): num
   }
 }
 
+function defaultEvent(documentType: InitialDocumentType): DocumentOccurrenceEvent {
+  return occurrenceEventsByDocument[documentType][0]!;
+}
+
+function assertOccurrenceSchedule(scenario: ScenarioSpecification): void {
+  const occurrences = scenario.documents.occurrences ?? [];
+  const occurrenceIds = new Set<string>();
+  const earliest = Date.parse(dateAt(scenario.episode.startDate, -1, '00:00:00'));
+  const latest = Date.parse(
+    dateAt(scenario.episode.startDate, scenario.episode.durationDays + 2, '00:00:00'),
+  );
+  for (const occurrence of occurrences) {
+    if (occurrence.occurrenceId === 'default') {
+      throw new Error('documents.occurrences occurrenceId default is reserved.');
+    }
+    if (occurrenceIds.has(occurrence.occurrenceId)) {
+      throw new Error(
+        `documents.occurrences occurrenceId must be unique: ${occurrence.occurrenceId}.`,
+      );
+    }
+    occurrenceIds.add(occurrence.occurrenceId);
+    if (!scenario.documents.include.includes(occurrence.documentType)) {
+      throw new Error(
+        `Scheduled document type ${occurrence.documentType} must also appear in documents.include.`,
+      );
+    }
+    if (!occurrenceEventsByDocument[occurrence.documentType].includes(occurrence.eventType)) {
+      throw new Error(
+        `${occurrence.documentType} does not support event type ${occurrence.eventType}.`,
+      );
+    }
+    const dueAt = Date.parse(occurrence.dueAt);
+    if (dueAt < earliest || dueAt >= latest) {
+      throw new Error(
+        `${occurrence.occurrenceId} dueAt must fall within the controlled episode window.`,
+      );
+    }
+  }
+}
+
+function obligationsFor(scenario: ScenarioSpecification): DocumentObligation[] {
+  const scheduledByType = new Map<InitialDocumentType, DocumentOccurrenceInput[]>();
+  for (const occurrence of scenario.documents.occurrences ?? []) {
+    const scheduled = scheduledByType.get(occurrence.documentType) ?? [];
+    scheduled.push(occurrence);
+    scheduledByType.set(occurrence.documentType, scheduled);
+  }
+
+  return scenario.documents.include.flatMap((documentType) => {
+    const scheduled = scheduledByType.get(documentType);
+    const occurrences: readonly DocumentOccurrenceInput[] = scheduled
+      ? [...scheduled].sort(
+          (left, right) =>
+            Date.parse(left.dueAt) - Date.parse(right.dueAt) ||
+            left.occurrenceId.localeCompare(right.occurrenceId),
+        )
+      : [
+          {
+            occurrenceId: 'default',
+            documentType,
+            eventType: defaultEvent(documentType),
+            dueAt: dateAt(
+              scenario.episode.startDate,
+              dueOffset(documentType, scenario.episode.durationDays),
+              '10:00:00',
+            ),
+          },
+        ];
+
+    return occurrences.map((occurrence, index) => ({
+      obligationId: syntheticId('obligation', {
+        scenarioId: scenario.scenarioId,
+        documentType,
+        ...(occurrence.occurrenceId === 'default' ? {} : { occurrenceId: occurrence.occurrenceId }),
+      }),
+      documentType,
+      occurrenceId: occurrence.occurrenceId,
+      occurrenceSequence: index + 1,
+      eventType: occurrence.eventType,
+      required: true as const,
+      dueAt: occurrence.dueAt,
+      authorRole: authorFor(documentType),
+    }));
+  });
+}
+
 function introductionOffset(ruleId: TargetRuleId, durationDays: number): number {
   switch (ruleId) {
     case 'IDT-001':
@@ -226,7 +340,7 @@ export class ScenarioCompiler {
       }
     }
 
-    const visitAt = dateAt(scenario.episode.startDate, 9, '10:00:00');
+    assertOccurrenceSchedule(scenario);
     for (const mistake of scenario.mistakes) {
       if (mistake.mutation !== mutationByRule[mistake.targetRule]) {
         throw new Error(
@@ -245,19 +359,7 @@ export class ScenarioCompiler {
       }
     }
 
-    const documentObligations: DocumentObligation[] = scenario.documents.include.map(
-      (documentType) => ({
-        obligationId: syntheticId('obligation', { scenarioId: scenario.scenarioId, documentType }),
-        documentType,
-        required: true,
-        dueAt: dateAt(
-          scenario.episode.startDate,
-          dueOffset(documentType, scenario.episode.durationDays),
-          '10:00:00',
-        ),
-        authorRole: authorFor(documentType),
-      }),
-    );
+    const documentObligations = obligationsFor(scenario);
 
     const plan: CompiledScenarioPlan = {
       scenario,

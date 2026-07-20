@@ -25,6 +25,24 @@
     "schemaVersion": { "const": "1.0" },
     "documentId": { "type": "string", "pattern": "^syn-document-" },
     "documentType": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "occurrenceId": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "occurrenceSequence": { "type": "integer", "minimum": 1 },
+    "eventType": {
+      "enum": [
+        "initial",
+        "resumption-of-care",
+        "routine-visit",
+        "prn-visit",
+        "interdisciplinary-review",
+        "assessment-update",
+        "order-update",
+        "profile-update",
+        "care-plan-review",
+        "recertification",
+        "closure",
+        "bereavement-follow-up"
+      ]
+    },
     "title": { "type": "string", "minLength": 1 },
     "status": { "enum": ["amended", "final"] },
     "patientId": { "type": "string", "pattern": "^syn-patient-" },

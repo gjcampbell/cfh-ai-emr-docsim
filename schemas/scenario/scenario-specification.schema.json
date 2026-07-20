@@ -126,6 +126,63 @@
               "visit-signature-log"
             ]
           }
+        },
+        "occurrences": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["occurrenceId", "documentType", "eventType", "dueAt"],
+            "properties": {
+              "occurrenceId": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "documentType": {
+                "enum": [
+                  "active-orders",
+                  "aide-visit-note",
+                  "allergy-profile",
+                  "bereavement-plan",
+                  "chaplain-note",
+                  "death-visit-summary",
+                  "discharge-summary",
+                  "hope-assessment",
+                  "idg-note",
+                  "idt-care-plan",
+                  "medical-social-work-note",
+                  "medication-profile",
+                  "oasis-e2-assessment",
+                  "plan-of-care",
+                  "prn-visit-note",
+                  "recertification",
+                  "referral-intake",
+                  "rn-visit-note",
+                  "start-of-care-assessment",
+                  "therapy-visit-note",
+                  "visit-signature-log"
+                ]
+              },
+              "eventType": {
+                "enum": [
+                  "initial",
+                  "resumption-of-care",
+                  "routine-visit",
+                  "prn-visit",
+                  "interdisciplinary-review",
+                  "assessment-update",
+                  "order-update",
+                  "profile-update",
+                  "care-plan-review",
+                  "recertification",
+                  "closure",
+                  "bereavement-follow-up"
+                ]
+              },
+              "dueAt": { "type": "string", "format": "date-time" }
+            }
+          }
         }
       }
     },

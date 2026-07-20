@@ -38,6 +38,15 @@ document types, eight controlled QA-rule families, actor-knowledge asymmetry, te
 and six matched variants. Clinical facts continue to flow through the same ledger, record-state,
 mutation, evidence, AST, PDF, and bundle contracts.
 
+Document multiplicity is explicit rather than inferred from a document type. `documents.include`
+still produces one deterministic default obligation for backward compatibility. An optional
+`documents.occurrences` schedule replaces that default for each named type with ordered instances
+that carry `occurrenceId`, `occurrenceSequence`, `eventType`, and `dueAt`. Occurrence identity is part
+of document and encounter identity, exact QA evidence selection, presentation lineage, and every
+artifact filename. Snapshot composition is cut off at the occurrence time so an earlier document
+cannot expose later facts. A resumption-of-care assessment is an `oasis-e2-assessment` occurrence
+with event type `resumption-of-care`, allowing more than one ROC without adding a duplicate type.
+
 The home-health heart-failure richness profile extends that ledger with typed assessment findings,
 additional medications, orders, and care-plan problems. Document composition projects those facts
 by assessment domain and document purpose. `home-health-richness-v1` enforces source-fact, section,

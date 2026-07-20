@@ -88,15 +88,14 @@ export class ImageArtifactService {
     if (!request.sourcePdfs.length) throw new Error('Image projection requires source PDFs.');
     const documents: DocumentImageArtifactSet[] = [];
     for (const source of request.sourcePdfs) {
+      const documentStem = source.document.occurrenceId
+        ? `${source.document.documentType}--${source.document.occurrenceId}`
+        : source.document.documentType;
       const documentSeed = deriveSubseed(
         request.ledger.seed,
         `images:${source.document.documentId}`,
       );
-      const nativeRelativeDirectory = path.posix.join(
-        'images',
-        'native',
-        source.document.documentType,
-      );
+      const nativeRelativeDirectory = path.posix.join('images', 'native', documentStem);
       const native = await this.rasterizer.rasterize({
         documentId: source.document.documentId,
         pdfPath: source.absolutePath,
@@ -138,7 +137,7 @@ export class ImageArtifactService {
         const relativePath = path.posix.join(
           'images',
           'overlay',
-          source.document.documentType,
+          documentStem,
           `page-${String(page.pageNumber).padStart(3, '0')}.png`,
         );
         const result = await this.overlayProvider.apply({
@@ -172,15 +171,11 @@ export class ImageArtifactService {
         intendedFailureDomain: 'document-intelligence',
         clinicalRecordMutationIds: [],
       };
-      const degradedRelativeDirectory = path.posix.join(
-        'images',
-        'degraded',
-        source.document.documentType,
-      );
+      const degradedRelativeDirectory = path.posix.join('images', 'degraded', documentStem);
       const imageOnlyRelativePath = path.posix.join(
         'images',
         'image-only-pdf',
-        `${source.document.documentType}.pdf`,
+        `${documentStem}.pdf`,
       );
       const scanner = await this.scannerProvider.simulate({
         documentId: source.document.documentId,

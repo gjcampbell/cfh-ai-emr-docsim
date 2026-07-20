@@ -30,7 +30,7 @@ import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
 
 import { assertValidation, validatePdfDocumentAgreement, validateVariant } from './validation.js';
 
-export const GENERATION_PIPELINE_VERSION = '0.9.2';
+export const GENERATION_PIPELINE_VERSION = '0.10.0';
 
 export interface BundleExportInput {
   readonly plan: CompiledScenarioPlan;
@@ -50,6 +50,14 @@ export interface BundleExportInput {
 export interface BundleExportResult {
   readonly relativeDirectory: string;
   readonly manifest: RunBundleManifest;
+}
+
+export function documentArtifactStem(
+  document: Pick<DocumentAst, 'documentType' | 'occurrenceId'>,
+): string {
+  return document.occurrenceId
+    ? `${document.documentType}--${document.occurrenceId}`
+    : document.documentType;
 }
 
 function envelope<T>(
@@ -407,18 +415,28 @@ export class RunBundleExporter {
       );
       await writeArtifact('research/evidence-index.json', 'evidence-index', input.evidenceIndex);
 
+      const astPathByDocumentId = new Map<string, string>();
       for (const document of input.documents) {
-        await writeArtifact(
-          `documents/ast/${document.documentType}.json`,
-          'document-ast',
-          document,
-        );
+        const relativePath = `documents/ast/${documentArtifactStem(document)}.json`;
+        await writeArtifact(relativePath, 'document-ast', document);
+        astPathByDocumentId.set(document.documentId, relativePath);
       }
-      for (const presentation of input.presentations) {
+      for (const [index, presentation] of input.presentations.entries()) {
+        const document = input.documents[index];
+        if (!document || presentation.documentType !== document.documentType) {
+          throw new Error(`Presentation ${index} does not match its source document.`);
+        }
         await writeArtifact(
-          `documents/presentation/${presentation.documentType}.json`,
+          `documents/presentation/${documentArtifactStem(document)}.json`,
           'vendor-document-presentation',
           presentation,
+          artifacts
+            .filter(
+              (artifact) =>
+                artifact.artifactType === 'document-ast' &&
+                artifact.relativePath === astPathByDocumentId.get(document.documentId),
+            )
+            .map((artifact) => artifact.artifactId),
         );
       }
 
@@ -430,7 +448,7 @@ export class RunBundleExporter {
           throw new Error(`FHIR Bundle has no source document: ${bundle.identifier.value}.`);
         }
         await writeArtifact(
-          `exports/fhir-r4/${document.documentType}.json`,
+          `exports/fhir-r4/${documentArtifactStem(document)}.json`,
           'fhir-r4-document-bundle',
           bundle,
           artifacts
@@ -438,27 +456,35 @@ export class RunBundleExporter {
               (artifact) =>
                 ['case-ledger', 'variant-record'].includes(artifact.artifactType) ||
                 (artifact.artifactType === 'document-ast' &&
-                  artifact.relativePath.endsWith(`/${document.documentType}.json`)),
+                  artifact.relativePath === astPathByDocumentId.get(document.documentId)),
             )
             .map((artifact) => artifact.artifactId),
         );
       }
       for (const ccda of input.structuredExports.ccdaDocuments) {
+        const document = input.documents.find(
+          (candidate) => candidate.documentId === ccda.documentId,
+        );
+        if (!document) throw new Error(`C-CDA export has no source document: ${ccda.documentId}.`);
         const sourceArtifactIds = artifacts
           .filter(
             (artifact) =>
               ['case-ledger', 'variant-record'].includes(artifact.artifactType) ||
               (artifact.artifactType === 'document-ast' &&
-                artifact.relativePath.endsWith(`/${ccda.documentType}.json`)),
+                artifact.relativePath === astPathByDocumentId.get(document.documentId)),
           )
           .map((artifact) => artifact.artifactId);
         await writeArtifact(
-          `exports/ccda/${ccda.documentType}.json`,
+          `exports/ccda/${documentArtifactStem(document)}.json`,
           'ccda-document-export',
           ccda,
           sourceArtifactIds,
         );
-        await writeRawTextArtifact(`exports/ccda/${ccda.documentType}.xml`, 'ccda-xml', ccda.xml);
+        await writeRawTextArtifact(
+          `exports/ccda/${documentArtifactStem(document)}.xml`,
+          'ccda-xml',
+          ccda.xml,
+        );
       }
       await writeArtifact(
         'exports/structured-export-set.json',
@@ -488,12 +514,10 @@ export class RunBundleExporter {
         readonly absolutePath: string;
         readonly relativePath: string;
       }[] = [];
-      for (const document of input.documents) {
-        const relativePdf = `documents/pdf/${document.documentType}.pdf`;
+      for (const [index, document] of input.documents.entries()) {
+        const relativePdf = `documents/pdf/${documentArtifactStem(document)}.pdf`;
         const absolutePdf = path.join(this.outputRoot, relativeDirectory, relativePdf);
-        const presentation = input.presentations.find(
-          (candidate) => candidate.documentType === document.documentType,
-        );
+        const presentation = input.presentations[index];
         const result = await this.pdfRenderer.render({
           document,
           outputPath: absolutePdf,
@@ -673,6 +697,23 @@ export class RunBundleExporter {
       await writeArtifact('exports/canonical-json/case.json', 'canonical-json', canonical);
       const stages = stageManifests(input, artifacts);
       await writeArtifact('manifests/stages.json', 'stage-execution-manifests', stages);
+
+      const duplicatePaths = artifacts
+        .map((artifact) => artifact.relativePath)
+        .filter((relativePath, index, paths) => paths.indexOf(relativePath) !== index);
+      if (duplicatePaths.length > 0) {
+        throw new Error(
+          `Run bundle contains duplicate artifact paths: ${duplicatePaths.join(', ')}.`,
+        );
+      }
+      const duplicateArtifactIds = artifacts
+        .map((artifact) => artifact.artifactId)
+        .filter((artifactId, index, artifactIds) => artifactIds.indexOf(artifactId) !== index);
+      if (duplicateArtifactIds.length > 0) {
+        throw new Error(
+          `Run bundle contains duplicate artifact identities: ${duplicateArtifactIds.join(', ')}.`,
+        );
+      }
 
       const manifest: RunBundleManifest = {
         runId,

@@ -699,6 +699,7 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
         episodeId,
         documentType: obligation.documentType,
         dueAt: obligation.dueAt,
+        ...(obligation.occurrenceId === 'default' ? {} : { occurrenceId: obligation.occurrenceId }),
       }),
       episodeId,
       type: 'documentation-event' as const,
@@ -872,10 +873,20 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
       'SIG-001': 'rn-visit-note',
       'TMP-001': 'start-of-care-assessment',
     } as const;
-    const triggerAt =
-      plan.documentObligations.find(
+    const triggerObligations = plan.documentObligations
+      .filter(
         (documentObligation) => documentObligation.documentType === triggerDocumentByRule[ruleId],
-      )?.dueAt ?? visitAt;
+      )
+      .sort((left, right) => Date.parse(left.dueAt) - Date.parse(right.dueAt));
+    const triggerAt =
+      triggerObligations
+        .filter(
+          (documentObligation) =>
+            Date.parse(documentObligation.dueAt) <= Date.parse(input.introducedAt),
+        )
+        .at(-1)?.dueAt ??
+      triggerObligations[0]?.dueAt ??
+      visitAt;
     const factId = syntheticId('quality-obligation', { episodeId, ruleId });
     facts.push({
       factId,
@@ -904,13 +915,14 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
     const knownFactIds = facts
       .filter(
         (fact) =>
-          actor.role === 'registered-nurse' ||
-          (actor.role === 'medical-social-worker' &&
-            (fact.value.kind === 'symptom' ||
-              (fact.value.kind === 'quality-obligation' && fact.value.ruleId === 'IDT-001'))) ||
-          (actor.role === 'physician' &&
-            (['medication', 'order'].includes(fact.value.kind) ||
-              (fact.value.kind === 'quality-obligation' && fact.value.ruleId === 'TMP-001'))),
+          Date.parse(fact.occurrenceAt) <= Date.parse(visitAt) &&
+          (actor.role === 'registered-nurse' ||
+            (actor.role === 'medical-social-worker' &&
+              (fact.value.kind === 'symptom' ||
+                (fact.value.kind === 'quality-obligation' && fact.value.ruleId === 'IDT-001'))) ||
+            (actor.role === 'physician' &&
+              (['medication', 'order'].includes(fact.value.kind) ||
+                (fact.value.kind === 'quality-obligation' && fact.value.ruleId === 'TMP-001')))),
       )
       .map((fact) => fact.factId);
     return {

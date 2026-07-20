@@ -257,6 +257,7 @@ export class VendorProfileService {
       .filter((property) => property.status === 'evidenced')
       .flatMap((property) => property.evidenceClaimIds);
     return {
+      documentId: document.documentId,
       profileId: profile.id,
       fidelityLevel: profile.fidelityLevel,
       fidelityLabel:
@@ -301,6 +302,7 @@ export class VendorProfileService {
     }
     if (
       presentation.documentType !== document.documentType ||
+      (presentation.documentId !== undefined && presentation.documentId !== document.documentId) ||
       !presentation.syntheticWatermarkRequired
     ) {
       errors.push('Applied presentation changed document identity or watermark policy.');

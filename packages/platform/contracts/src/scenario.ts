@@ -19,6 +19,20 @@ export type ClinicalArchetype =
 
 export type EpisodeProgram = 'home-health' | 'hospice';
 
+export type DocumentOccurrenceEvent =
+  | 'initial'
+  | 'resumption-of-care'
+  | 'routine-visit'
+  | 'prn-visit'
+  | 'interdisciplinary-review'
+  | 'assessment-update'
+  | 'order-update'
+  | 'profile-update'
+  | 'care-plan-review'
+  | 'recertification'
+  | 'closure'
+  | 'bereavement-follow-up';
+
 export type StaffRole =
   | 'aide'
   | 'chaplain'
@@ -49,6 +63,7 @@ export interface ScenarioSpecification {
   readonly documents: {
     readonly vendorProfile: VendorProfileId;
     readonly include: readonly InitialDocumentType[];
+    readonly occurrences?: readonly DocumentOccurrenceInput[];
   };
   readonly mistakes: readonly MistakeScenarioInput[];
   readonly variants: readonly ScenarioVariant[];
@@ -116,6 +131,13 @@ export type InitialDocumentType =
   | 'therapy-visit-note'
   | 'visit-signature-log';
 
+export interface DocumentOccurrenceInput {
+  readonly occurrenceId: string;
+  readonly documentType: InitialDocumentType;
+  readonly eventType: DocumentOccurrenceEvent;
+  readonly dueAt: string;
+}
+
 export interface CompiledScenarioPlan {
   readonly scenario: ScenarioSpecification;
   readonly compiledAt: string;
@@ -133,6 +155,9 @@ export interface CompiledScenarioPlan {
 export interface DocumentObligation {
   readonly obligationId: string;
   readonly documentType: InitialDocumentType;
+  readonly occurrenceId: string;
+  readonly occurrenceSequence: number;
+  readonly eventType: DocumentOccurrenceEvent;
   readonly required: true;
   readonly dueAt: string;
   readonly authorRole: StaffRole;

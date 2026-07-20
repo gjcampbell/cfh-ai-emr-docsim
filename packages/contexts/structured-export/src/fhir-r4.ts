@@ -475,6 +475,7 @@ export function projectFhirR4Document(
   recordState: VariantRecord,
   document: DocumentAst,
   generatedAt: string,
+  attachmentUrl = `documents/pdf/${document.documentType}.pdf`,
 ): FhirProjectionResult {
   const mapping = documentExportMapping(document);
   const clinical = clinicalResources(ledger, recordState, document.authorId);
@@ -549,7 +550,7 @@ export function projectFhirR4Document(
       {
         attachment: {
           contentType: 'application/pdf',
-          url: `documents/pdf/${document.documentType}.pdf`,
+          url: attachmentUrl,
           title: document.title,
           creation: document.signedAt,
         },

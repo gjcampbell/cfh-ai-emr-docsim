@@ -43,6 +43,211 @@ documents:
     - 'visit-signature-log'
     - 'recertification'
     - 'discharge-summary'
+  occurrences:
+    - {
+        occurrenceId: 'oasis-start-01',
+        documentType: 'oasis-e2-assessment',
+        eventType: 'initial',
+        dueAt: '2026-07-01T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'oasis-roc-01',
+        documentType: 'oasis-e2-assessment',
+        eventType: 'resumption-of-care',
+        dueAt: '2026-07-26T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'oasis-update-01',
+        documentType: 'oasis-e2-assessment',
+        eventType: 'assessment-update',
+        dueAt: '2026-08-23T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'rn-visit-01',
+        documentType: 'rn-visit-note',
+        eventType: 'routine-visit',
+        dueAt: '2026-07-10T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'rn-visit-02',
+        documentType: 'rn-visit-note',
+        eventType: 'routine-visit',
+        dueAt: '2026-07-22T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'rn-visit-03',
+        documentType: 'rn-visit-note',
+        eventType: 'routine-visit',
+        dueAt: '2026-08-05T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'rn-visit-04',
+        documentType: 'rn-visit-note',
+        eventType: 'routine-visit',
+        dueAt: '2026-08-19T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'prn-visit-01',
+        documentType: 'prn-visit-note',
+        eventType: 'prn-visit',
+        dueAt: '2026-07-19T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'prn-visit-02',
+        documentType: 'prn-visit-note',
+        eventType: 'prn-visit',
+        dueAt: '2026-08-13T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'therapy-visit-01',
+        documentType: 'therapy-visit-note',
+        eventType: 'routine-visit',
+        dueAt: '2026-07-05T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'therapy-visit-02',
+        documentType: 'therapy-visit-note',
+        eventType: 'routine-visit',
+        dueAt: '2026-07-19T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'therapy-visit-03',
+        documentType: 'therapy-visit-note',
+        eventType: 'routine-visit',
+        dueAt: '2026-08-09T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'social-work-visit-01',
+        documentType: 'medical-social-work-note',
+        eventType: 'routine-visit',
+        dueAt: '2026-07-07T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'social-work-visit-02',
+        documentType: 'medical-social-work-note',
+        eventType: 'routine-visit',
+        dueAt: '2026-08-06T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'aide-visit-01',
+        documentType: 'aide-visit-note',
+        eventType: 'routine-visit',
+        dueAt: '2026-07-08T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'aide-visit-02',
+        documentType: 'aide-visit-note',
+        eventType: 'routine-visit',
+        dueAt: '2026-07-22T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'aide-visit-03',
+        documentType: 'aide-visit-note',
+        eventType: 'routine-visit',
+        dueAt: '2026-08-05T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'orders-01',
+        documentType: 'active-orders',
+        eventType: 'order-update',
+        dueAt: '2026-07-10T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'orders-02',
+        documentType: 'active-orders',
+        eventType: 'order-update',
+        dueAt: '2026-08-01T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'medications-01',
+        documentType: 'medication-profile',
+        eventType: 'profile-update',
+        dueAt: '2026-07-10T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'medications-02',
+        documentType: 'medication-profile',
+        eventType: 'profile-update',
+        dueAt: '2026-08-01T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'allergies-01',
+        documentType: 'allergy-profile',
+        eventType: 'profile-update',
+        dueAt: '2026-07-10T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'allergies-02',
+        documentType: 'allergy-profile',
+        eventType: 'profile-update',
+        dueAt: '2026-08-01T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'care-plan-01',
+        documentType: 'plan-of-care',
+        eventType: 'care-plan-review',
+        dueAt: '2026-07-10T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'care-plan-02',
+        documentType: 'plan-of-care',
+        eventType: 'care-plan-review',
+        dueAt: '2026-07-29T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'care-plan-03',
+        documentType: 'plan-of-care',
+        eventType: 'care-plan-review',
+        dueAt: '2026-08-23T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'idt-review-01',
+        documentType: 'idt-care-plan',
+        eventType: 'interdisciplinary-review',
+        dueAt: '2026-07-15T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'idt-review-02',
+        documentType: 'idt-care-plan',
+        eventType: 'interdisciplinary-review',
+        dueAt: '2026-07-29T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'idt-review-03',
+        documentType: 'idt-care-plan',
+        eventType: 'interdisciplinary-review',
+        dueAt: '2026-08-12T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'signature-log-01',
+        documentType: 'visit-signature-log',
+        eventType: 'profile-update',
+        dueAt: '2026-07-10T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'signature-log-02',
+        documentType: 'visit-signature-log',
+        eventType: 'profile-update',
+        dueAt: '2026-08-01T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'signature-log-03',
+        documentType: 'visit-signature-log',
+        eventType: 'profile-update',
+        dueAt: '2026-08-23T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'recertification-01',
+        documentType: 'recertification',
+        eventType: 'recertification',
+        dueAt: '2026-07-29T10:00:00-05:00',
+      }
+    - {
+        occurrenceId: 'recertification-02',
+        documentType: 'recertification',
+        eventType: 'recertification',
+        dueAt: '2026-08-23T10:00:00-05:00',
+      }
 mistakes:
   - {
       targetRule: 'MED-001',

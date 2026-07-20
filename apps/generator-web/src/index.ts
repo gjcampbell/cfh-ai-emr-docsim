@@ -137,7 +137,7 @@ export function generationStudioHtml(options: GenerationStudioHtmlOptions = {}):
     function message(target,text,kind=''){target.textContent=text;target.className='status '+kind}
     function parts(value){return value.split(',').map(item=>item.trim()).filter(Boolean)}
     function element(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node}
-    function label(value){const words=value.replace(/\.pdf$/,'').replaceAll('-',' ').split(' ');return words.map((word,index)=>word.toLowerCase()==='rn'?'RN':index===0?word.charAt(0).toUpperCase()+word.slice(1):word).join(' ')}
+    function label(value){return value.replace(/\.pdf$/,'').split('--').map(part=>{const words=part.replaceAll('-',' ').split(' ');return words.map((word,index)=>word.toLowerCase()==='rn'?'RN':index===0?word.charAt(0).toUpperCase()+word.slice(1):word).join(' ')}).join(' · ')}
     function dateTime(value){if(!value)return 'Not completed';const parsed=new Date(value);return Number.isNaN(parsed.getTime())?value:parsed.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}
     function activate(name){document.querySelectorAll('.tab').forEach(tab=>tab.setAttribute('aria-selected',String(tab.dataset.panel===name)));document.querySelectorAll('.panel').forEach(panel=>panel.classList.toggle('active',panel.id==='panel-'+name))}
     document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>activate(tab.dataset.panel)));

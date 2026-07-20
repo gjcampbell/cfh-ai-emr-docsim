@@ -25,6 +25,7 @@ describe('Generation Studio shell', () => {
     expect(html).toContain("finding.disposition!=='no-finding'");
     expect(html).toContain("folderButton.dataset.testid='open-variant-folder'");
     expect(html).toContain("bundle.base+'/reveal-documents'");
+    expect(html).toContain("split('--')");
     expect(html).toContain('loadDocumentLibrary');
     expect(html).toContain('crypto.randomUUID()');
     expect(html).toContain('generationEligibility');

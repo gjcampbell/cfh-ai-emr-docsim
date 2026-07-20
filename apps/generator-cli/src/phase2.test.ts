@@ -56,9 +56,20 @@ describe('Phase 2 longitudinal episode sets', () => {
       );
 
       for (const variant of plan.variants) {
-        const record = materializeVariant(ledger, variant, scenario.mistakes);
+        const record = materializeVariant(
+          ledger,
+          variant,
+          scenario.mistakes,
+          plan.documentObligations,
+        );
         const documents = await composer.compose(plan, ledger, record, variant);
-        const qa = composeExpectedQa(ledger, record, variant);
+        const qa = composeExpectedQa(
+          ledger,
+          record,
+          variant,
+          plan.documentObligations,
+          scenario.mistakes,
+        );
         const validation = validateVariant(
           ledger,
           record,
@@ -76,7 +87,24 @@ describe('Phase 2 longitudinal episode sets', () => {
         );
 
         expect(qa.findings).toHaveLength(8);
-        expect(Object.values(validation).every(Boolean)).toBe(true);
+        expect(documents).toHaveLength(plan.documentObligations.length);
+        expect(new Set(documents.map((document) => document.documentId)).size).toBe(
+          documents.length,
+        );
+        const factsById = new Map(
+          ledger.clinicalReality.map((fact) => [fact.factId, fact] as const),
+        );
+        expect(
+          documents.flatMap((document) =>
+            document.sourceFactIds.flatMap((factId) => {
+              const fact = factsById.get(factId);
+              return fact && Date.parse(fact.occurrenceAt) > Date.parse(document.authoredAt)
+                ? [{ document: document.occurrenceId ?? document.documentType, factId }]
+                : [];
+            }),
+          ),
+        ).toEqual([]);
+        expect(Object.entries(validation).filter(([, passed]) => !passed)).toEqual([]);
         expect(
           documents.every((document) =>
             ledger.encounters.some((encounter) => encounter.encounterId === document.encounterId),
@@ -127,27 +155,39 @@ describe('Phase 2 longitudinal episode sets', () => {
           expect(
             rnNarrative?.type === 'narrative' ? rnNarrative.text.split(/\s+/).length : 0,
           ).toBeGreaterThan(180);
+          if (scenario.scenarioId === 'HH-LONG-HF-001') {
+            expect(
+              documents.filter((document) => document.documentType === 'oasis-e2-assessment'),
+            ).toHaveLength(3);
+            expect(
+              documents.find((document) => document.occurrenceId === 'oasis-roc-01'),
+            ).toMatchObject({ occurrenceSequence: 2, eventType: 'resumption-of-care' });
+            expect(
+              documents.filter((document) => document.documentType === 'rn-visit-note'),
+            ).toHaveLength(4);
+            expect(
+              documents.filter((document) => document.documentType === 'recertification'),
+            ).toHaveLength(2);
+          }
         }
         if (variant === 'positive') {
           expect(record.mistakes).toHaveLength(8);
           const ruleTiming = new Map(
             record.mistakes.map((mistake) => [mistake.targetRuleIds[0], mistake.introducedAt]),
           );
-          expect(ruleTiming.get('IDT-001')).toBe(
-            plan.documentObligations.find(
-              (obligation) => obligation.documentType === 'idt-care-plan',
-            )?.dueAt,
-          );
-          expect(ruleTiming.get('TMP-001')).toBe(
-            plan.documentObligations.find(
-              (obligation) => obligation.documentType === 'recertification',
-            )?.dueAt,
-          );
-          expect(ruleTiming.get('DIS-001')).toBe(
-            plan.documentObligations.find(
-              (obligation) => obligation.documentType === 'discharge-summary',
-            )?.dueAt,
-          );
+          for (const [ruleId, documentType] of [
+            ['IDT-001', 'idt-care-plan'],
+            ['TMP-001', 'recertification'],
+            ['DIS-001', 'discharge-summary'],
+          ] as const) {
+            expect(
+              plan.documentObligations.some(
+                (obligation) =>
+                  obligation.documentType === documentType &&
+                  obligation.dueAt === ruleTiming.get(ruleId),
+              ),
+            ).toBe(true);
+          }
           const triggerTypeByRule = {
             'DIS-001': 'plan-of-care',
             'IDT-001': 'medical-social-work-note',
@@ -156,9 +196,13 @@ describe('Phase 2 longitudinal episode sets', () => {
           for (const [ruleId, documentType] of Object.entries(triggerTypeByRule)) {
             const finding = qa.findings.find((candidate) => candidate.ruleId === ruleId);
             const trigger = finding?.evidence.find((evidence) => evidence.role === 'trigger');
-            expect(trigger?.documentId).toBe(
-              documents.find((document) => document.documentType === documentType)?.documentId,
-            );
+            expect(
+              documents.some(
+                (document) =>
+                  document.documentType === documentType &&
+                  document.documentId === trigger?.documentId,
+              ),
+            ).toBe(true);
           }
         }
         if (variant === 'matched-negative') expect(record.mistakes).toHaveLength(0);
