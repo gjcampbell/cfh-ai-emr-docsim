@@ -2389,9 +2389,12 @@ A new developer or agent should run:
 
 ```bash
 pnpm install
-docker compose up -d
 pnpm dev
 ```
+
+`pnpm dev` is the UI-first local workflow: it initializes ignored development secrets, starts the
+Compose services, waits for Generation Studio, and opens it. Use `pnpm cli:dev` only when developing
+the CLI command surface directly.
 
 Default services:
 

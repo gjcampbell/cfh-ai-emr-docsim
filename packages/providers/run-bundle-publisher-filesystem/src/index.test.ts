@@ -6,6 +6,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { ArtifactEnvelope, RunBundleManifest } from '@synthetic-emr/contracts';
+import { sha256 } from '@synthetic-emr/domain-kernel';
 
 import {
   FilesystemRunBundleFolderOpener,
@@ -104,23 +105,34 @@ describe('filesystem run-bundle publication', () => {
     const relativeExpectedQa = 'expected/qa-findings.json';
     const pdfBytes = Buffer.from('%PDF-1.7\nSYNTHETIC - NOT FOR CLINICAL USE\n%%EOF');
     const pdfHash = createHash('sha256').update(pdfBytes).digest('hex');
-    const expectedQaBytes = Buffer.from(
-      JSON.stringify({
-        artifactType: 'expected-qa-ledger',
-        dataClassification: 'synthetic',
-        data: {
-          findings: [
-            {
-              ruleId: 'MED-001',
-              disposition: 'finding',
-              severity: 'high',
-              summary: 'Synthetic expected issue.',
-            },
-          ],
+    const expectedQaData = {
+      findings: [
+        {
+          ruleId: 'MED-001',
+          disposition: 'finding',
+          severity: 'high',
+          summary: 'Synthetic expected issue.',
         },
-      }),
-    );
-    const expectedQaHash = createHash('sha256').update(expectedQaBytes).digest('hex');
+      ],
+    };
+    const expectedQaEnvelope = {
+      schemaVersion: '1.0',
+      artifactId: 'syn-artifact-reader-expected-qa',
+      artifactType: 'expected-qa-ledger',
+      createdAt: '2026-07-16T12:00:00.000Z',
+      contentHash: sha256(expectedQaData),
+      producer: 'synthetic-emr-factory',
+      producerVersion: '0.10.0',
+      sourceArtifactIds: [],
+      configurationHash: 'c'.repeat(64),
+      scenarioId: 'SYN-READER-001',
+      generationSeed: 1,
+      catalogReleaseIds: ['catalog-test'],
+      dataClassification: 'synthetic',
+      data: expectedQaData,
+    } satisfies ArtifactEnvelope<typeof expectedQaData>;
+    const expectedQaBytes = Buffer.from(JSON.stringify(expectedQaEnvelope, null, 2));
+    const expectedQaHash = expectedQaEnvelope.contentHash;
     await mkdir(path.join(local, 'documents', 'pdf'), { recursive: true });
     await mkdir(path.join(local, 'expected'), { recursive: true });
     await writeFile(path.join(local, relativePdf), pdfBytes);
@@ -201,6 +213,18 @@ describe('filesystem run-bundle publication', () => {
     });
     expect(Buffer.from(expectedQa.bytes)).toEqual(expectedQaBytes);
     expect(expectedQa.contentType).toBe('application/json; charset=utf-8');
+
+    await writeFile(
+      path.join(published, locator.objectKey, relativeExpectedQa),
+      JSON.stringify({ ...expectedQaEnvelope, data: { findings: [] } }),
+    );
+    await expect(
+      reader.readArtifact({
+        ...scope,
+        locator,
+        artifactId: 'syn-artifact-reader-expected-qa',
+      }),
+    ).rejects.toThrow('content-hash');
 
     const openedDirectories: string[] = [];
     const folderOpener = new FilesystemRunBundleFolderOpener(published, (directory) => {

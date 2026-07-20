@@ -71,11 +71,32 @@ this project is intended for diagnosis, treatment, or real clinical use.
 
 - Node.js 24 or later
 - pnpm 11 or later
-- Playwright Chromium (`pnpm exec playwright install chromium`)
+- Docker Desktop / Docker Compose for the recommended Generation Studio UI
+- Playwright Chromium (`pnpm exec playwright install chromium`) for direct host-side CLI generation
 - Optional: Codex CLI for opt-in interactive narrative realization
-- Optional: Docker Compose for the service profile
 
-## Quick start
+## Run the UI (recommended)
+
+```text
+pnpm install
+pnpm ui
+```
+
+`pnpm ui` initializes ignored local credentials when needed, builds and starts the complete Compose
+profile, waits for it to become healthy, and opens Generation Studio at
+`http://127.0.0.1:4310/generation-studio`. `pnpm dev` is an alias for the same UI-first workflow.
+Generated documents appear in the Studio library after its background worker completes them.
+
+```text
+pnpm ui:status  # show local services
+pnpm ui:logs    # follow API and worker logs
+pnpm ui:stop    # stop services; generated Docker volumes are retained
+```
+
+The Studio uses its own fixed-scope local browser session, so you do not need to copy API tokens or
+tenant/workspace IDs into the UI.
+
+## CLI workflow (optional)
 
 ```text
 pnpm install
@@ -93,7 +114,7 @@ pnpm agent:verify
 Generated, self-contained run bundles are written below `output/runs/`. Default generation and all
 automated tests are offline and use the deterministic recorded language-model provider.
 
-For the service profile:
+To start the service profile manually instead of using `pnpm ui`:
 
 ```text
 pnpm service:init
@@ -109,6 +130,8 @@ See [service mode](docs/service-mode.md) for authentication, endpoints, operatio
 production deployment gates.
 
 ## CLI
+
+`pnpm synth` is the non-UI command surface. `pnpm cli:dev` retains the old watch-mode CLI entry point.
 
 ```text
 pnpm synth scenario:validate <scenario>

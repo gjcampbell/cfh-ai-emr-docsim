@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "release": "0.10.0-occurrence-aware-documents",
+  "release": "0.10.1-ui-first-local-launch",
   "status": "phase-7-automated-slice-complete-external-certification-and-human-gates-pending",
   "implemented": [
     "strict-versioned-contracts-and-artifact-envelopes",
@@ -64,6 +64,8 @@
     "home-health-richness-v1-density-gates",
     "versioned-rn-comprehensive-narrative-contract",
     "automatic-fixed-scope-loopback-generation-studio-session-with-hidden-credentials",
+    "one-command-ui-first-local-generation-studio-launch-and-operations-scripts",
+    "envelope-aware-hash-verification-for-browseable-expected-qa-json",
     "document-centric-generation-studio-library-with-explained-variant-file-drill-in-and-expected-issues",
     "loopback-filesystem-variant-folder-reveal-without-browser-storage-locators",
     "generation-studio-run-browser-and-safe-completed-bundle-preview",

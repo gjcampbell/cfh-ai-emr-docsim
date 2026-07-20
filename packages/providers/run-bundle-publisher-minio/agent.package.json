@@ -5,7 +5,12 @@
   "publicEntryPoints": ["src/index.ts"],
   "eventsPublished": [],
   "eventsConsumed": ["GenerationRunCompleted"],
-  "allowedDependencies": ["@synthetic-emr/contracts", "@synthetic-emr/provider-contracts", "minio"],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/provider-contracts",
+    "minio"
+  ],
   "forbiddenDependencies": ["clinical mutation logic", "rendering libraries", "database clients"],
   "configurationSections": ["Service.BundlePublication"],
   "schemasOwned": [],
@@ -13,6 +18,7 @@
   "testCommands": ["pnpm --filter @synthetic-emr/run-bundle-publisher-minio test"],
   "knownDecisionsAndLimitations": [
     "Object names are scoped by tenant, workspace, and run identifier; application authorization remains responsible for access to generated locators.",
+    "Browsable binary artifacts use raw-byte hashes; wrapped JSON artifacts validate their envelope identity and canonical data hash.",
     "COMPLETED.json is uploaded only after every bundle object succeeds, so incomplete prefixes are not treated as published runs."
   ]
 }

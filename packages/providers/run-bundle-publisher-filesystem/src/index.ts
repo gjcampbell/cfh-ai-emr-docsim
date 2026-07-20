@@ -18,6 +18,7 @@ import type {
   RunBundleLocator,
   RunBundleManifest,
 } from '@synthetic-emr/contracts';
+import { sha256 } from '@synthetic-emr/domain-kernel';
 import {
   RunBundleReader,
   RunBundleFolderOpener,
@@ -62,9 +63,36 @@ const browseableArtifactTypes = new Map([
   ['degraded-image-jpeg', 'image/jpeg'],
   ['expected-qa-ledger', 'application/json; charset=utf-8'],
 ]);
+const envelopedBrowseableArtifactTypes = new Set(['expected-qa-ledger']);
 
 function rawSha256(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
+}
+
+function artifactContentHashMatches(
+  bytes: Uint8Array,
+  artifact: {
+    readonly artifactId: string;
+    readonly artifactType: string;
+    readonly contentHash: string;
+  },
+): boolean {
+  if (!envelopedBrowseableArtifactTypes.has(artifact.artifactType)) {
+    return rawSha256(bytes) === artifact.contentHash;
+  }
+  try {
+    const envelope = JSON.parse(Buffer.from(bytes).toString('utf8')) as ArtifactEnvelope<unknown>;
+    return (
+      envelope.schemaVersion === '1.0' &&
+      envelope.artifactId === artifact.artifactId &&
+      envelope.artifactType === artifact.artifactType &&
+      envelope.dataClassification === 'synthetic' &&
+      envelope.contentHash === artifact.contentHash &&
+      sha256(envelope.data) === envelope.contentHash
+    );
+  } catch {
+    return false;
+  }
 }
 
 async function markerAt(directory: string): Promise<CompletionMarker | null> {
@@ -244,7 +272,7 @@ export class FilesystemRunBundleReader extends RunBundleReader {
       throw new Error('The requested bundle artifact resolves outside the completed bundle.');
     }
     const bytes = await readFile(resolvedTarget);
-    if (rawSha256(bytes) !== artifact.contentHash) {
+    if (!artifactContentHashMatches(bytes, artifact)) {
       throw new Error('The requested bundle artifact failed its content-hash check.');
     }
     return {

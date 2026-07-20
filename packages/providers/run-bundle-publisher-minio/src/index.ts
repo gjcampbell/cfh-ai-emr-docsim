@@ -8,6 +8,7 @@ import type {
   RunBundleLocator,
   RunBundleManifest,
 } from '@synthetic-emr/contracts';
+import { sha256 } from '@synthetic-emr/domain-kernel';
 import {
   RunBundleReader,
   RunBundlePublisher,
@@ -97,6 +98,33 @@ const browseableArtifactTypes = new Map([
   ['degraded-image-jpeg', 'image/jpeg'],
   ['expected-qa-ledger', 'application/json; charset=utf-8'],
 ]);
+const envelopedBrowseableArtifactTypes = new Set(['expected-qa-ledger']);
+
+function artifactContentHashMatches(
+  bytes: Uint8Array,
+  artifact: {
+    readonly artifactId: string;
+    readonly artifactType: string;
+    readonly contentHash: string;
+  },
+): boolean {
+  if (!envelopedBrowseableArtifactTypes.has(artifact.artifactType)) {
+    return createHash('sha256').update(bytes).digest('hex') === artifact.contentHash;
+  }
+  try {
+    const envelope = JSON.parse(Buffer.from(bytes).toString('utf8')) as ArtifactEnvelope<unknown>;
+    return (
+      envelope.schemaVersion === '1.0' &&
+      envelope.artifactId === artifact.artifactId &&
+      envelope.artifactType === artifact.artifactType &&
+      envelope.dataClassification === 'synthetic' &&
+      envelope.contentHash === artifact.contentHash &&
+      sha256(envelope.data) === envelope.contentHash
+    );
+  } catch {
+    return false;
+  }
+}
 
 function minioClient(options: MinioRunBundlePublisherOptions): Client {
   return new Client({
@@ -291,7 +319,7 @@ export class MinioRunBundleReader extends RunBundleReader {
         `${this.bundlePrefix(request)}/${relativePath}`,
       ),
     );
-    if (createHash('sha256').update(bytes).digest('hex') !== artifact.contentHash) {
+    if (!artifactContentHashMatches(bytes, artifact)) {
       throw new Error('The requested bundle artifact failed its content-hash check.');
     }
     return {

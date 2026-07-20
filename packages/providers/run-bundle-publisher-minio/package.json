@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@synthetic-emr/contracts": "workspace:*",
+    "@synthetic-emr/domain-kernel": "workspace:*",
     "@synthetic-emr/provider-contracts": "workspace:*",
     "minio": "*"
   },

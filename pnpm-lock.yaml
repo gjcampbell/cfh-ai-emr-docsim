@@ -866,6 +866,9 @@ importers:
       '@synthetic-emr/contracts':
         specifier: workspace:*
         version: link:../../platform/contracts
+      '@synthetic-emr/domain-kernel':
+        specifier: workspace:*
+        version: link:../../platform/domain-kernel
       '@synthetic-emr/provider-contracts':
         specifier: workspace:*
         version: link:../../provider-sdk/provider-contracts
@@ -885,6 +888,9 @@ importers:
       '@synthetic-emr/contracts':
         specifier: workspace:*
         version: link:../../platform/contracts
+      '@synthetic-emr/domain-kernel':
+        specifier: workspace:*
+        version: link:../../platform/domain-kernel
       '@synthetic-emr/provider-contracts':
         specifier: workspace:*
         version: link:../../provider-sdk/provider-contracts

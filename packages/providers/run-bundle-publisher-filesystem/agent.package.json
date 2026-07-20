@@ -5,7 +5,11 @@
   "publicEntryPoints": ["src/index.ts"],
   "eventsPublished": [],
   "eventsConsumed": ["GenerationRunCompleted"],
-  "allowedDependencies": ["@synthetic-emr/contracts", "@synthetic-emr/provider-contracts"],
+  "allowedDependencies": [
+    "@synthetic-emr/contracts",
+    "@synthetic-emr/domain-kernel",
+    "@synthetic-emr/provider-contracts"
+  ],
   "forbiddenDependencies": ["clinical mutation logic", "rendering libraries", "database clients"],
   "configurationSections": ["Service.BundlePublication"],
   "schemasOwned": [],
@@ -13,6 +17,7 @@
   "testCommands": ["pnpm --filter @synthetic-emr/run-bundle-publisher-filesystem test"],
   "knownDecisionsAndLimitations": [
     "The publisher accepts only already-generated local bundles and verifies the manifest identity and synthetic labels before publication.",
+    "Browsable binary artifacts use raw-byte hashes; wrapped JSON artifacts validate their envelope identity and canonical data hash.",
     "A COMPLETED.json marker is created inside the staging directory before its atomic rename into the tenant-scoped publication root.",
     "The optional folder opener revalidates the completed scoped bundle and reveals only the manifest-declared PDF directory through a host-supplied operating-system action."
   ]

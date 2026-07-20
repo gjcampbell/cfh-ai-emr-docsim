@@ -7,6 +7,20 @@ last so a partial object prefix is never returned as a completed run.
 
 ## Local startup
 
+For normal local UI use, run:
+
+```text
+pnpm install
+pnpm ui
+```
+
+This initializes local secrets if necessary, builds and starts the complete Compose profile, waits
+for the API to become healthy, and opens `http://127.0.0.1:4310/generation-studio`. `pnpm dev` is an
+alias for this UI-first command. Use `pnpm ui:status`, `pnpm ui:logs`, and `pnpm ui:stop` for routine
+operation.
+
+The equivalent manual startup is:
+
 ```text
 pnpm install
 pnpm service:init
@@ -49,7 +63,9 @@ on a separate tab. Studio opens only manifest-declared PDF/image artifacts from 
 bundles, validates and submits controlled scenario templates, and creates immutable
 clinical-archetype draft revisions. Bundle bytes are proxied through the authenticated API: raw
 filesystem and MinIO locators are never exposed as directly navigable document URLs, and artifact
-hashes are checked before preview.
+hashes are checked before preview. Binary documents and images use exact byte hashes. Wrapped JSON
+artifacts, such as the expected-QA ledger, validate envelope identity plus the canonical data hash
+recorded by the manifest.
 
 When the loopback Service profile uses filesystem publication, each variant item also offers an
 `Open folder` action. The server revalidates the fixed-scope local Studio session, completed-bundle

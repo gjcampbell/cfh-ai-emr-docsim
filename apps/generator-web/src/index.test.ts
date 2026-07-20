@@ -1,6 +1,11 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { generationStudioHtml } from './index.js';
+
+const repositoryRoot = path.resolve(import.meta.dirname, '../../..');
 
 describe('Generation Studio shell', () => {
   it('opens with a variant-first document browser and keeps run history separate', () => {
@@ -48,5 +53,16 @@ describe('Generation Studio shell', () => {
     expect(html).toContain('id="workspace"');
     expect(html).toContain('sessionStorage');
     expect(html).not.toContain("folderButton.dataset.testid='open-variant-folder'");
+  });
+
+  it('makes the UI the obvious root development entry point', async () => {
+    const rootPackage = JSON.parse(
+      await readFile(path.join(repositoryRoot, 'package.json'), 'utf8'),
+    ) as { readonly scripts: Readonly<Record<string, string>> };
+    expect(rootPackage.scripts['ui']).toBe('node tools/start-generation-studio.mjs');
+    expect(rootPackage.scripts['dev']).toBe(rootPackage.scripts['ui']);
+    expect(rootPackage.scripts['ui:logs']).toContain('generator-api generator-worker');
+    expect(rootPackage.scripts['ui:stop']).toBe('docker compose down');
+    expect(rootPackage.scripts['cli:dev']).toContain('apps/generator-cli');
   });
 });
