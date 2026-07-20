@@ -21,6 +21,7 @@
     "RetentionEvaluationRepository",
     "RunBundlePublisher",
     "RunBundleReader",
+    "RunBundleFolderOpener",
     "TelemetryProvider"
   ],
   "publicEntryPoints": ["src/index.ts"],

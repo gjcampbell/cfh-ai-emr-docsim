@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "release": "0.9.2-generation-studio-document-library",
+  "release": "0.9.3-generation-studio-variant-drill-in",
   "status": "phase-7-automated-slice-complete-external-certification-and-human-gates-pending",
   "implemented": [
     "strict-versioned-contracts-and-artifact-envelopes",
@@ -61,7 +61,8 @@
     "home-health-richness-v1-density-gates",
     "versioned-rn-comprehensive-narrative-contract",
     "automatic-fixed-scope-loopback-generation-studio-session-with-hidden-credentials",
-    "document-centric-generation-studio-library-with-profile-tree-and-variant-switching",
+    "document-centric-generation-studio-library-with-explained-variant-file-drill-in-and-expected-issues",
+    "loopback-filesystem-variant-folder-reveal-without-browser-storage-locators",
     "generation-studio-run-browser-and-safe-completed-bundle-preview",
     "controlled-scenario-template-editor-with-compiler-validation",
     "immutable-workspace-scoped-clinical-archetype-draft-revisions"

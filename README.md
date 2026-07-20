@@ -46,8 +46,11 @@ The local Compose profile runs PostgreSQL, MinIO, the collector, Jaeger, API, an
 committed credentials.
 
 The local/service-profile Generation Studio at `http://127.0.0.1:4310/generation-studio` adds a
-document library with patient-profile/scenario grouping, file-tree navigation, and variant switching
-over authenticated, hash-verified PDF previews. Generation-run history remains a separate view,
+document library with patient-profile/scenario grouping and variant-first file-tree navigation.
+Variant items explain their controlled purpose, drill into their own document files, and show expected
+issues from the hash-verified QA ledger beside authenticated PDF previews. Filesystem-backed loopback
+deployments can also reveal a variant's PDF directory in the operating-system file browser without
+exposing a raw storage locator to browser JavaScript. Generation-run history remains a separate view,
 alongside controlled scenario-template editing/submission and immutable clinical-archetype draft
 revisions. The loopback Studio opens with an automatic, fixed-scope browser session, so local API
 credentials and tenant/workspace fields are not exposed in its UI. Archetype drafts remain explicitly

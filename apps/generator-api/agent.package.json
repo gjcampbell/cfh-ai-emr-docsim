@@ -23,6 +23,7 @@
   "knownDecisionsAndLimitations": [
     "Default offline tests use process-local memory state; hosted persistence requires the PostgreSQL provider.",
     "An explicit trusted Service-profile setting enables the loopback Generation Studio's opaque process-local HttpOnly session fixed to the configured default scope; direct API clients continue to use bearer authentication.",
+    "Only that loopback Studio session can invoke the optional filesystem-backed document-folder reveal action; the API returns no storage path and does not enable it for hosted or MinIO deployments.",
     "The template studio validates controlled drafts but does not publish catalog releases.",
     "Hosted mode verifies signed OIDC JWT issuer, audience, JWKS signature, and tenant/workspace claims; TLS and identity-provider operations remain deployment gates."
   ]

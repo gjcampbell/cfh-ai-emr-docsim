@@ -9,10 +9,11 @@
   "forbiddenDependencies": ["clinical mutation logic", "rendering libraries", "database clients"],
   "configurationSections": ["Service.BundlePublication"],
   "schemasOwned": [],
-  "providersImplemented": ["RunBundlePublisher", "RunBundleReader"],
+  "providersImplemented": ["RunBundlePublisher", "RunBundleReader", "RunBundleFolderOpener"],
   "testCommands": ["pnpm --filter @synthetic-emr/run-bundle-publisher-filesystem test"],
   "knownDecisionsAndLimitations": [
     "The publisher accepts only already-generated local bundles and verifies the manifest identity and synthetic labels before publication.",
-    "A COMPLETED.json marker is created inside the staging directory before its atomic rename into the tenant-scoped publication root."
+    "A COMPLETED.json marker is created inside the staging directory before its atomic rename into the tenant-scoped publication root.",
+    "The optional folder opener revalidates the completed scoped bundle and reveals only the manifest-declared PDF directory through a host-supplied operating-system action."
   ]
 }

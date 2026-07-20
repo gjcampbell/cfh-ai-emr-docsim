@@ -126,8 +126,13 @@ receive locators only from a completed logical generation record.
 Generation Studio remains a presentation application over the service API. The browser never opens
 raw `file://` or `s3://` locators. A provider-backed bundle reader first verifies the authenticated
 tenant/workspace prefix, completion marker, manifest identity, declared artifact identifier, safe
-relative path, previewable media type, and byte hash. Scenario submission calls the same controlled
-compiler used by generation rather than reproducing compiler rules in browser code.
+relative path, previewable media type, and byte hash. The variant detail projection reads expected
+issues from that bundle's verified expected-QA ledger rather than inferring clinical state. In the
+filesystem-backed loopback profile only, a separate provider verifies the completed scoped bundle and
+asks the host operating system to reveal the manifest-declared PDF directory; the directory path is
+not serialized to the browser, and the action is unavailable to bearer-only and hosted sessions.
+Scenario submission calls the same controlled compiler used by generation rather than reproducing
+compiler rules in browser code.
 
 Clinical-archetype authoring is a separate productization aggregate from vendor presentation
 profiles. Each immutable draft revision carries proposed document obligations, density targets,

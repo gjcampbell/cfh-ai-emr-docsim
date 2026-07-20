@@ -255,6 +255,10 @@ export abstract class RunBundleReader {
   abstract healthCheck(): Promise<{ readonly healthy: boolean; readonly detail: string }>;
 }
 
+export abstract class RunBundleFolderOpener {
+  abstract open(request: RunBundleReadRequest): Promise<void>;
+}
+
 export abstract class ClinicalArchetypeDraftRepository {
   abstract save(record: ClinicalArchetypeDraftRecord): Promise<void>;
   abstract get(

@@ -1,5 +1,6 @@
 export interface GenerationStudioHtmlOptions {
   readonly automaticLocalSession?: boolean;
+  readonly canOpenBundleFolders?: boolean;
 }
 
 export function generationStudioHtml(options: GenerationStudioHtmlOptions = {}): string {
@@ -41,6 +42,14 @@ export function generationStudioHtml(options: GenerationStudioHtmlOptions = {}):
   const templateInstruction = automaticLocalSession
     ? 'Loading controlled templates'
     : 'Connect to load templates';
+  const folderButtonScript = options.canOpenBundleFolders
+    ? `const folderButton=element('button','variant-folder','Open folder');
+        folderButton.type='button';
+        folderButton.dataset.testid='open-variant-folder';
+        folderButton.title='Open this variant document folder in the operating system file browser';
+        folderButton.addEventListener('click',()=>openVariantFolder(bundle,folderButton).catch(error=>message(q('#library-status'),error.message,'error')));
+        row.append(folderButton);`
+    : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -49,7 +58,7 @@ export function generationStudioHtml(options: GenerationStudioHtmlOptions = {}):
   <title>Generation Studio</title>
   <style>
     :root{color-scheme:light;--ink:#102a43;--muted:#587086;--line:#c8d8e2;--paper:#f6fafc;--panel:#fff;--teal:#0b6477;--teal2:#084c61;--red:#a22535;--amber:#a55d08;--shadow:0 12px 32px rgba(16,42,67,.09)}
-    *{box-sizing:border-box}body{margin:0;background:#f3f7f9;color:var(--ink);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1560px;margin:auto;padding:0 20px 22px}.topbar{min-height:62px;display:flex;align-items:stretch;gap:22px;border-bottom:1px solid var(--line);background:rgba(243,247,249,.96);position:sticky;top:0;z-index:10}.brand{display:flex;align-items:center;color:var(--teal2);font-size:17px;font-weight:900;white-space:nowrap}.tabs{display:flex;gap:2px;align-items:stretch;flex:1}.tab{border:0;background:transparent;color:var(--muted);font-weight:800;padding:0 14px;border-bottom:3px solid transparent}.tab[aria-selected="true"]{color:var(--teal2);border-bottom-color:var(--teal)}.topbar-meta{display:flex;align-items:center;gap:8px}.safety-mark{color:#7a4305;background:#fff0d9;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:900;letter-spacing:.04em}.workspace-state{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:white;border-radius:999px;padding:5px 10px;color:#17613f;font-size:12px;font-weight:800;white-space:nowrap}.workspace-state.disconnected{color:var(--muted)}.status-dot{width:7px;height:7px;border-radius:50%;background:#2a9d65}.connection{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(180px,1fr) minmax(190px,1fr) auto;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:16px 0}.panel{display:none;padding-top:18px}.panel.active{display:block}.layout{display:grid;grid-template-columns:minmax(360px,.78fr) minmax(560px,1.5fr);gap:16px;align-items:start}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}.card h2,.card h3{margin-top:0;color:var(--teal2)}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.toolbar h2{margin-bottom:2px}.field{display:grid;gap:6px}.field label{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}.field input,.field select,.field textarea{width:100%;border:1px solid #abc3d1;border-radius:8px;background:white;padding:10px 11px;color:var(--ink)}.field textarea{min-height:96px;resize:vertical}.button{border:0;border-radius:8px;padding:9px 14px;background:var(--teal);color:white;font-weight:800}.button:hover{background:var(--teal2)}.button:disabled{cursor:wait;opacity:.6}.button.secondary{background:#e5f0f3;color:var(--teal2)}.stack{display:grid;gap:10px}.run{border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--paper)}.run-head{display:flex;justify-content:space-between;gap:10px}.run strong{word-break:break-word}.meta{color:var(--muted);font-size:13px}.badge{display:inline-flex;align-items:center;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;background:#e4eef2;color:var(--teal2)}.badge.completed{background:#daf3e8;color:#17613f}.badge.failed{background:#f9dfe2;color:#8c2230}.badge.warning{background:#fff0d9;color:#7a4305}.status{min-height:24px;color:var(--muted);font-weight:700}.status.error{color:var(--red)}.status.success{color:#17613f}.library-card{max-height:calc(100vh - 98px);overflow:auto}.case-tree{border:1px solid var(--line);border-radius:10px;background:var(--paper);overflow:hidden}.case-tree+ .case-tree{margin-top:10px}.case-tree summary{list-style:none;cursor:pointer;padding:13px}.case-tree summary::-webkit-details-marker{display:none}.case-tree summary:before{content:'›';display:inline-block;margin-right:8px;color:var(--teal);font-weight:900;transition:transform .15s}.case-tree[open] summary:before{transform:rotate(90deg)}.profile-name{font-weight:900;color:var(--teal2)}.case-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin:8px 0 0 20px}.fact-label{color:var(--muted);font-size:11px;font-weight:800;text-transform:uppercase}.fact-value{font-size:13px}.tree-files{border-left:1px solid #a9c1ce;margin:0 14px 14px 22px;padding-left:12px;display:grid;gap:4px}.tree-file{border:0;background:transparent;text-align:left;color:var(--ink);border-radius:7px;padding:8px 9px;font-weight:750}.tree-file:before{content:'PDF';display:inline-flex;margin-right:9px;background:#f7dfe2;color:#8c2230;border-radius:4px;padding:1px 4px;font-size:9px;font-weight:900;vertical-align:2px}.tree-file:hover,.tree-file.selected{background:#dfeef2;color:var(--teal2)}.viewer-card{position:sticky;top:80px}.document-heading{margin-bottom:4px!important}.variant-switcher{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.variant-button{border:1px solid #9dbbc9;background:white;color:var(--teal2);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800}.variant-button[aria-selected="true"]{border-color:var(--teal);background:var(--teal);color:white}.viewer{width:100%;height:calc(100vh - 218px);min-height:520px;border:1px solid var(--line);border-radius:9px;background:#e9eff3}.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed #abc3d1;border-radius:9px}.history{max-width:1040px}.history-error{margin-top:7px;color:#8c4a17;font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wide{grid-column:1/-1}.json-editor{min-height:48vh!important;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace!important}.draft{border-left:4px solid var(--amber)}.draft h3{margin-bottom:4px}.draft-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.fineprint{font-size:12px;color:var(--muted)}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.hidden{display:none!important}@media(max-width:1050px){.topbar{flex-wrap:wrap;height:auto;padding-top:8px}.brand{height:40px}.tabs{order:3;flex-basis:100%;height:45px}.topbar-meta{margin-left:auto}.layout{grid-template-columns:1fr}.library-card{max-height:none}.viewer-card{position:static}.viewer{height:68vh}.safety-mark{display:none}}@media(max-width:650px){.shell{padding:0 10px 14px}.brand{display:none}.topbar{gap:6px}.tab{padding:0 8px;font-size:13px}.workspace-state{font-size:11px}.connection,.grid,.case-facts{grid-template-columns:1fr}.viewer{min-height:440px}}
+    *{box-sizing:border-box}body{margin:0;background:#f3f7f9;color:var(--ink);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1560px;margin:auto;padding:0 20px 22px}.topbar{min-height:62px;display:flex;align-items:stretch;gap:22px;border-bottom:1px solid var(--line);background:rgba(243,247,249,.96);position:sticky;top:0;z-index:10}.brand{display:flex;align-items:center;color:var(--teal2);font-size:17px;font-weight:900;white-space:nowrap}.tabs{display:flex;gap:2px;align-items:stretch;flex:1}.tab{border:0;background:transparent;color:var(--muted);font-weight:800;padding:0 14px;border-bottom:3px solid transparent}.tab[aria-selected="true"]{color:var(--teal2);border-bottom-color:var(--teal)}.topbar-meta{display:flex;align-items:center;gap:8px}.safety-mark{color:#7a4305;background:#fff0d9;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:900;letter-spacing:.04em}.workspace-state{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:white;border-radius:999px;padding:5px 10px;color:#17613f;font-size:12px;font-weight:800;white-space:nowrap}.workspace-state.disconnected{color:var(--muted)}.status-dot{width:7px;height:7px;border-radius:50%;background:#2a9d65}.connection{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(180px,1fr) minmax(190px,1fr) auto;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:16px 0}.panel{display:none;padding-top:18px}.panel.active{display:block}.layout{display:grid;grid-template-columns:minmax(390px,.9fr) minmax(560px,1.5fr);gap:16px;align-items:start}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}.card h2,.card h3{margin-top:0;color:var(--teal2)}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.toolbar h2{margin-bottom:2px}.field{display:grid;gap:6px}.field label{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}.field input,.field select,.field textarea{width:100%;border:1px solid #abc3d1;border-radius:8px;background:white;padding:10px 11px;color:var(--ink)}.field textarea{min-height:96px;resize:vertical}.button{border:0;border-radius:8px;padding:9px 14px;background:var(--teal);color:white;font-weight:800}.button:hover{background:var(--teal2)}.button:disabled{cursor:wait;opacity:.6}.button.secondary{background:#e5f0f3;color:var(--teal2)}.stack{display:grid;gap:10px}.run{border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--paper)}.run-head{display:flex;justify-content:space-between;gap:10px}.run strong{word-break:break-word}.meta{color:var(--muted);font-size:13px}.badge{display:inline-flex;align-items:center;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;background:#e4eef2;color:var(--teal2)}.badge.completed{background:#daf3e8;color:#17613f}.badge.failed{background:#f9dfe2;color:#8c2230}.badge.warning{background:#fff0d9;color:#7a4305}.status{min-height:24px;color:var(--muted);font-weight:700}.status.error{color:var(--red)}.status.success{color:#17613f}.library-card{max-height:calc(100vh - 98px);overflow:auto}.case-tree{border:1px solid var(--line);border-radius:10px;background:var(--paper);overflow:hidden}.case-tree+ .case-tree{margin-top:10px}.case-tree>summary{list-style:none;cursor:pointer;padding:13px}.case-tree>summary::-webkit-details-marker{display:none}.case-tree>summary:before{content:'›';display:inline-block;margin-right:8px;color:var(--teal);font-weight:900;transition:transform .15s}.case-tree[open]>summary:before{transform:rotate(90deg)}.profile-name{font-weight:900;color:var(--teal2)}.case-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin:8px 0 0 20px}.fact-label{color:var(--muted);font-size:11px;font-weight:800;text-transform:uppercase}.fact-value{font-size:13px}.variant-list{border-left:1px solid #a9c1ce;margin:0 14px 14px 22px;padding-left:12px;display:grid;gap:8px}.variant-item{border:1px solid var(--line);border-radius:8px;background:white;overflow:hidden}.variant-item.selected{border-color:#74aabc;box-shadow:0 0 0 1px #b9d7df}.variant-row{display:flex;align-items:stretch}.variant-toggle{min-width:0;flex:1;border:0;background:transparent;text-align:left;padding:10px}.variant-toggle:hover{background:#eef6f8}.variant-toggle:before{content:'›';display:inline-block;margin-right:7px;color:var(--teal);font-weight:900;transition:transform .15s}.variant-toggle[aria-expanded="true"]:before{transform:rotate(90deg)}.variant-name{font-weight:900;color:var(--teal2)}.variant-explanation{display:block;margin:4px 0 0 17px;color:var(--muted);font-size:12px;line-height:1.35}.variant-folder{align-self:center;margin-right:8px;border:1px solid #9dbbc9;border-radius:7px;background:#e5f0f3;color:var(--teal2);padding:6px 8px;font-size:11px;font-weight:850;white-space:nowrap}.variant-folder:hover{background:#d4e8ed}.variant-folder:disabled{cursor:wait;opacity:.6}.tree-files{border-top:1px solid var(--line);padding:7px 8px 9px 25px;display:grid;gap:3px;background:#f8fbfc}.tree-file{border:0;background:transparent;text-align:left;color:var(--ink);border-radius:7px;padding:7px 9px;font-weight:750}.tree-file:before{content:'PDF';display:inline-flex;margin-right:9px;background:#f7dfe2;color:#8c2230;border-radius:4px;padding:1px 4px;font-size:9px;font-weight:900;vertical-align:2px}.tree-file:hover,.tree-file.selected{background:#dfeef2;color:var(--teal2)}.viewer-card{position:sticky;top:80px}.document-heading{margin-bottom:4px!important}.variant-details{margin:13px 0;padding:13px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}.variant-details h3{margin:0 0 3px}.variant-details-copy{margin:0;color:var(--muted)}.variant-details h4{margin:13px 0 7px;color:var(--teal2)}.issue-list{display:grid;gap:7px}.issue{border-left:3px solid var(--amber);padding:7px 9px;background:white;border-radius:4px}.issue-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:3px}.issue-summary{font-size:13px}.no-issues{color:#17613f;font-size:13px;font-weight:750}.viewer{width:100%;height:calc(100vh - 360px);min-height:410px;border:1px solid var(--line);border-radius:9px;background:#e9eff3}.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed #abc3d1;border-radius:9px}.history{max-width:1040px}.history-error{margin-top:7px;color:#8c4a17;font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wide{grid-column:1/-1}.json-editor{min-height:48vh!important;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace!important}.draft{border-left:4px solid var(--amber)}.draft h3{margin-bottom:4px}.draft-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.fineprint{font-size:12px;color:var(--muted)}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.hidden{display:none!important}@media(max-width:1050px){.topbar{flex-wrap:wrap;height:auto;padding-top:8px}.brand{height:40px}.tabs{order:3;flex-basis:100%;height:45px}.topbar-meta{margin-left:auto}.layout{grid-template-columns:1fr}.library-card{max-height:none}.viewer-card{position:static}.viewer{height:68vh}.safety-mark{display:none}}@media(max-width:650px){.shell{padding:0 10px 14px}.brand{display:none}.topbar{gap:6px}.tab{padding:0 8px;font-size:13px}.workspace-state{font-size:11px}.connection,.grid,.case-facts{grid-template-columns:1fr}.variant-row{display:block}.variant-folder{margin:0 10px 10px 27px}.viewer{min-height:440px}}
   </style>
 </head>
 <body>
@@ -69,8 +78,8 @@ export function generationStudioHtml(options: GenerationStudioHtmlOptions = {}):
 
     <section class="panel active" id="panel-documents">
       <div class="layout">
-        <div class="card library-card"><div class="toolbar"><div><h2>Document library</h2><div class="meta">Patient profile → scenario → document</div></div><button class="button secondary" id="refresh-library">Refresh</button></div><div id="library-status" class="status"></div><div id="document-tree"><div class="empty">${initialInstruction} browsable documents.</div></div></div>
-        <div class="card viewer-card"><h2 class="document-heading" id="document-title">Select a document</h2><div id="document-meta" class="meta">Choose a file in the tree, then switch among its available scenario variants.</div><div id="variant-switcher" class="variant-switcher" aria-label="Scenario variants"></div><div id="document-viewer-empty" class="empty">PDFs are fetched through the authenticated API and verified against completed bundle manifests.</div><iframe id="document-viewer" class="viewer hidden" title="Synthetic document preview"></iframe></div>
+        <div class="card library-card"><div class="toolbar"><div><h2>Document library</h2><div class="meta">Patient profile → scenario → variant → document</div></div><button class="button secondary" id="refresh-library">Refresh</button></div><div id="library-status" class="status"></div><div id="document-tree"><div class="empty">${initialInstruction} browsable documents.</div></div></div>
+        <div class="card viewer-card"><h2 class="document-heading" id="document-title">Select a variant or document</h2><div id="document-meta" class="meta">Expand a variant to see its files and expected QA outcomes.</div><section id="variant-details" class="variant-details hidden" aria-live="polite"><h3 id="variant-details-title"></h3><p id="variant-details-explanation" class="variant-details-copy"></p><div id="variant-details-meta" class="meta"></div><h4 id="variant-issues-title">Expected issues</h4><div id="variant-issues" class="issue-list"></div></section><div id="document-viewer-empty" class="empty">PDFs are fetched through the authenticated API and verified against completed bundle manifests.</div><iframe id="document-viewer" class="viewer hidden" title="Synthetic document preview"></iframe></div>
       </div>
     </section>
 
@@ -113,6 +122,14 @@ export function generationStudioHtml(options: GenerationStudioHtmlOptions = {}):
   <script>
     const q=(selector)=>document.querySelector(selector);
     const variantOrder=['positive','matched-negative','repaired','incomplete-packet','historical-distractor','source-authority'];
+    const variantDefinitions={
+      positive:'Contains controlled documentation defects that the expected QA ledger identifies as findings.',
+      'matched-negative':'Clean comparison packet derived from the same case and seed, with the controlled defects absent.',
+      repaired:'The controlled defects are corrected through explicit correction or addendum events.',
+      'incomplete-packet':'Authoritative comparison documents are intentionally unavailable, so QA should report insufficient evidence.',
+      'historical-distractor':'Similar historical facts remain in the chart as distractors without creating a current actionable defect.',
+      'source-authority':'Authoritative sources intentionally conflict, so QA should identify the ambiguity for review.'
+    };
     const state={templates:[],runs:[],campaigns:[],library:[],previewUrl:null,selectedCaseKey:null,selectedDocumentPath:null,selectedVariant:null};
     ${credentialSetup}
 
@@ -135,13 +152,177 @@ export function generationStudioHtml(options: GenerationStudioHtmlOptions = {}):
     q('#refresh-library').addEventListener('click',()=>loadWorkspace().catch(error=>message(q('#library-status'),error.message,'error')));
     q('#refresh-runs').addEventListener('click',()=>loadWorkspace().catch(error=>message(q('#runs-status'),error.message,'error')));
 
-    async function loadDocumentLibrary(){const completed=[...state.runs].filter(run=>run.status==='completed'&&run.publishedBundles.length).sort((left,right)=>String(right.completedAt||right.requestedAt).localeCompare(String(left.completedAt||left.requestedAt)));const seen=new Set();const selected=[];for(const run of completed){if(seen.has(run.scenarioContentHash))continue;seen.add(run.scenarioContentHash);selected.push(run)}const library=[];for(const run of selected){const bundles=await Promise.all(run.publishedBundles.map(async locator=>{const base='/v1/generation-runs/'+encodeURIComponent(run.generationRunRecordId)+'/bundles/'+encodeURIComponent(locator.runId);const envelope=await api(base+'/manifest');return {base,manifest:envelope.data}}));const variants={};const documentPaths=new Set();for(const bundle of bundles){const documents={};for(const artifact of bundle.manifest.artifacts.filter(item=>item.artifactType==='pdf')){documents[artifact.relativePath]=artifact;documentPaths.add(artifact.relativePath)}variants[bundle.manifest.variant]={...bundle,documents}}const scenario=scenarioFor(run);library.push({key:run.generationRunRecordId,run,profileName:scenario?label(scenario.patient.archetype):'Unknown patient profile',scenario,variants,documentPaths:[...documentPaths].sort()})}state.library=library;await renderDocumentLibrary()}
+    async function loadDocumentLibrary(){
+      const completed=[...state.runs].filter(run=>run.status==='completed'&&run.publishedBundles.length).sort((left,right)=>String(right.completedAt||right.requestedAt).localeCompare(String(left.completedAt||left.requestedAt)));
+      const seen=new Set();
+      const selected=[];
+      for(const run of completed){if(seen.has(run.scenarioContentHash))continue;seen.add(run.scenarioContentHash);selected.push(run)}
+      const library=[];
+      for(const run of selected){
+        const bundles=await Promise.all(run.publishedBundles.map(async locator=>{
+          const base='/v1/generation-runs/'+encodeURIComponent(run.generationRunRecordId)+'/bundles/'+encodeURIComponent(locator.runId);
+          const envelope=await api(base+'/manifest');
+          const expectedQaArtifact=envelope.data.artifacts.find(item=>item.artifactType==='expected-qa-ledger');
+          const expectedQaEnvelope=expectedQaArtifact?await api(base+'/artifacts/'+encodeURIComponent(expectedQaArtifact.artifactId)):null;
+          return {base,manifest:envelope.data,expectedQa:expectedQaEnvelope&&expectedQaEnvelope.data};
+        }));
+        const variants={};
+        const documentPaths=new Set();
+        for(const bundle of bundles){
+          const documents={};
+          for(const artifact of bundle.manifest.artifacts.filter(item=>item.artifactType==='pdf')){documents[artifact.relativePath]=artifact;documentPaths.add(artifact.relativePath)}
+          variants[bundle.manifest.variant]={...bundle,documents};
+        }
+        const scenario=scenarioFor(run);
+        library.push({key:run.generationRunRecordId,run,profileName:scenario?label(scenario.patient.archetype):'Unknown patient profile',scenario,variants,documentPaths:[...documentPaths].sort()});
+      }
+      state.library=library;
+      await renderDocumentLibrary();
+    }
 
-    async function renderDocumentLibrary(){const target=q('#document-tree');target.replaceChildren();if(!state.library.length){target.append(element('div','empty','No completed, published documents in this workspace.'));message(q('#library-status'),'No browsable documents loaded.');return}let documentTotal=0;for(const entry of state.library){documentTotal+=entry.documentPaths.length;const details=element('details','case-tree');details.open=true;const summary=document.createElement('summary');summary.append(element('span','profile-name',entry.profileName));const facts=element('div','case-facts');const fact=(name,value)=>{const wrap=element('div','');wrap.append(element('div','fact-label',name),element('div','fact-value',value));return wrap};facts.append(fact('Documents',entry.documentPaths.length+' files'),fact('Created',dateTime(entry.run.completedAt||entry.run.requestedAt)),fact('Scenario',entry.run.scenarioId),fact('Variants',Object.keys(entry.variants).length+' available'));summary.append(facts);details.append(summary);const files=element('div','tree-files');for(const path of entry.documentPaths){const name=path.split('/').pop()||path;const button=element('button','tree-file',label(name));button.type='button';button.dataset.testid='document-file';button.dataset.caseKey=entry.key;button.dataset.documentPath=path;button.addEventListener('click',()=>selectDocument(entry,path).catch(error=>message(q('#library-status'),error.message,'error')));files.append(button)}details.append(files);target.append(details)}const profileCount=new Set(state.library.map(entry=>entry.profileName)).size;message(q('#library-status'),documentTotal+' document'+(documentTotal===1?'':'s')+' across '+profileCount+' patient profile'+(profileCount===1?'':'s')+'.','success');const first=state.library[0];if(first&&first.documentPaths[0])await selectDocument(first,first.documentPaths[0])}
+    function expectedIssues(bundle){return (bundle.expectedQa?.findings||[]).filter(finding=>finding.disposition!=='no-finding')}
 
-    async function selectDocument(entry,path){state.selectedCaseKey=entry.key;state.selectedDocumentPath=path;document.querySelectorAll('.tree-file').forEach(button=>button.classList.toggle('selected',button.dataset.caseKey===entry.key&&button.dataset.documentPath===path));const name=path.split('/').pop()||path;q('#document-title').textContent=label(name);const available=variantOrder.filter(variant=>entry.variants[variant]?.documents[path]);q('#document-meta').textContent='Patient profile: '+entry.profileName+' · Scenario: '+entry.run.scenarioId+' · Created: '+dateTime(entry.run.completedAt||entry.run.requestedAt)+' · '+available.length+' variants';const switcher=q('#variant-switcher');switcher.replaceChildren();for(const variant of available){const button=element('button','variant-button',label(variant));button.type='button';button.dataset.variant=variant;button.setAttribute('aria-selected','false');button.addEventListener('click',()=>openDocumentVariant(entry,path,variant).catch(error=>message(q('#library-status'),error.message,'error')));switcher.append(button)}const preferred=available.includes(state.selectedVariant)?state.selectedVariant:available.includes('positive')?'positive':available[0];if(preferred)await openDocumentVariant(entry,path,preferred)}
+    async function renderDocumentLibrary(){
+      const target=q('#document-tree');
+      target.replaceChildren();
+      if(!state.library.length){target.append(element('div','empty','No completed, published documents in this workspace.'));message(q('#library-status'),'No browsable documents loaded.');return}
+      let documentTotal=0;
+      let variantTotal=0;
+      for(const entry of state.library){
+        const details=element('details','case-tree');
+        details.open=true;
+        const summary=document.createElement('summary');
+        summary.append(element('span','profile-name',entry.profileName));
+        const facts=element('div','case-facts');
+        const fact=(name,value)=>{const wrap=element('div','');wrap.append(element('div','fact-label',name),element('div','fact-value',value));return wrap};
+        facts.append(fact('Documents',entry.documentPaths.length+' file types'),fact('Created',dateTime(entry.run.completedAt||entry.run.requestedAt)),fact('Scenario',entry.run.scenarioId),fact('Variants',Object.keys(entry.variants).length+' available'));
+        summary.append(facts);
+        details.append(summary);
+        const variants=element('div','variant-list');
+        for(const variant of variantOrder){
+          const bundle=entry.variants[variant];
+          if(!bundle)continue;
+          variantTotal+=1;
+          const paths=Object.keys(bundle.documents).sort();
+          documentTotal+=paths.length;
+          const item=element('section','variant-item');
+          item.dataset.caseKey=entry.key;
+          item.dataset.variant=variant;
+          const row=element('div','variant-row');
+          const toggle=element('button','variant-toggle');
+          toggle.type='button';
+          toggle.dataset.testid='variant-list-item';
+          toggle.dataset.caseKey=entry.key;
+          toggle.dataset.variant=variant;
+          toggle.setAttribute('aria-expanded','false');
+          toggle.append(element('span','variant-name',label(variant)+' · '+paths.length+' file'+(paths.length===1?'':'s')),element('span','variant-explanation',variantDefinitions[variant]));
+          row.append(toggle);
+          ${folderButtonScript}
+          item.append(row);
+          const files=element('div','tree-files hidden');
+          files.dataset.caseKey=entry.key;
+          files.dataset.variant=variant;
+          for(const path of paths){
+            const name=path.split('/').pop()||path;
+            const button=element('button','tree-file',label(name));
+            button.type='button';
+            button.dataset.testid='document-file';
+            button.dataset.caseKey=entry.key;
+            button.dataset.variant=variant;
+            button.dataset.documentPath=path;
+            button.addEventListener('click',()=>selectDocument(entry,variant,path).catch(error=>message(q('#library-status'),error.message,'error')));
+            files.append(button);
+          }
+          toggle.addEventListener('click',()=>toggleVariant(entry,variant,toggle,files));
+          item.append(files);
+          variants.append(item);
+        }
+        details.append(variants);
+        target.append(details);
+      }
+      const profileCount=new Set(state.library.map(entry=>entry.profileName)).size;
+      message(q('#library-status'),documentTotal+' document file'+(documentTotal===1?'':'s')+' across '+variantTotal+' variant'+(variantTotal===1?'':'s')+' and '+profileCount+' patient profile'+(profileCount===1?'':'s')+'.','success');
+      const first=state.library[0];
+      const firstVariant=first&&variantOrder.find(variant=>first.variants[variant]);
+      if(first&&firstVariant){
+        const toggle=target.querySelector('.variant-toggle[data-case-key="'+first.key+'"][data-variant="'+firstVariant+'"]');
+        const files=target.querySelector('.tree-files[data-case-key="'+first.key+'"][data-variant="'+firstVariant+'"]');
+        if(toggle&&files){toggle.setAttribute('aria-expanded','true');files.classList.remove('hidden')}
+        await selectVariant(first,firstVariant);
+        const firstPath=Object.keys(first.variants[firstVariant].documents).sort()[0];
+        if(firstPath)await selectDocument(first,firstVariant,firstPath);
+      }
+    }
 
-    async function openDocumentVariant(entry,path,variant){state.selectedVariant=variant;q('#variant-switcher').querySelectorAll('.variant-button').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.variant===variant)));const bundle=entry.variants[variant];const artifact=bundle&&bundle.documents[path];if(!artifact)throw new Error('That document is not available for the selected variant.');const blob=await apiBlob(bundle.base+'/artifacts/'+encodeURIComponent(artifact.artifactId));if(state.previewUrl)URL.revokeObjectURL(state.previewUrl);state.previewUrl=URL.createObjectURL(blob);const viewer=q('#document-viewer');viewer.src=state.previewUrl;viewer.title=label(path.split('/').pop()||path)+' — '+label(variant);viewer.classList.remove('hidden');q('#document-viewer-empty').classList.add('hidden')}
+    function toggleVariant(entry,variant,toggle,files){
+      const expanded=toggle.getAttribute('aria-expanded')==='true';
+      toggle.setAttribute('aria-expanded',String(!expanded));
+      files.classList.toggle('hidden',expanded);
+      if(!expanded)selectVariant(entry,variant);
+    }
+
+    function renderVariantDetails(entry,variant){
+      const bundle=entry.variants[variant];
+      const issues=expectedIssues(bundle);
+      q('#variant-details-title').textContent=label(variant)+' variant';
+      q('#variant-details-explanation').textContent=variantDefinitions[variant];
+      q('#variant-details-meta').textContent=Object.keys(bundle.documents).length+' PDF files · '+entry.profileName+' · '+entry.run.scenarioId;
+      q('#variant-issues-title').textContent='Expected issues ('+issues.length+')';
+      const list=q('#variant-issues');
+      list.replaceChildren();
+      if(!issues.length){list.append(element('div','no-issues','No expected issues are active in this variant.'));}
+      for(const finding of issues){
+        const issue=element('article','issue');
+        const head=element('div','issue-head');
+        head.append(element('strong','',finding.ruleId),element('span','badge '+(finding.disposition==='finding'?'warning':''),label(finding.disposition)),element('span','meta',label(finding.severity)+' severity'));
+        issue.append(head,element('div','issue-summary',finding.summary));
+        list.append(issue);
+      }
+      q('#variant-details').classList.remove('hidden');
+    }
+
+    function selectVariant(entry,variant){
+      const changed=state.selectedCaseKey!==entry.key||state.selectedVariant!==variant;
+      state.selectedCaseKey=entry.key;
+      state.selectedVariant=variant;
+      document.querySelectorAll('.variant-item').forEach(item=>item.classList.toggle('selected',item.dataset.caseKey===entry.key&&item.dataset.variant===variant));
+      renderVariantDetails(entry,variant);
+      if(changed){
+        state.selectedDocumentPath=null;
+        document.querySelectorAll('.tree-file').forEach(button=>button.classList.remove('selected'));
+        q('#document-title').textContent=label(variant)+' variant';
+        q('#document-meta').textContent='Patient profile: '+entry.profileName+' · Scenario: '+entry.run.scenarioId+' · Created: '+dateTime(entry.run.completedAt||entry.run.requestedAt);
+        q('#document-viewer').classList.add('hidden');
+        q('#document-viewer-empty').textContent='Choose a document in this variant to preview it.';
+        q('#document-viewer-empty').classList.remove('hidden');
+      }
+    }
+
+    async function selectDocument(entry,variant,path){
+      selectVariant(entry,variant);
+      state.selectedDocumentPath=path;
+      document.querySelectorAll('.tree-file').forEach(button=>button.classList.toggle('selected',button.dataset.caseKey===entry.key&&button.dataset.variant===variant&&button.dataset.documentPath===path));
+      const bundle=entry.variants[variant];
+      const artifact=bundle&&bundle.documents[path];
+      if(!artifact)throw new Error('That document is not available for the selected variant.');
+      const name=path.split('/').pop()||path;
+      q('#document-title').textContent=label(name);
+      q('#document-meta').textContent=label(variant)+' variant · '+entry.profileName+' · '+entry.run.scenarioId;
+      const blob=await apiBlob(bundle.base+'/artifacts/'+encodeURIComponent(artifact.artifactId));
+      if(state.previewUrl)URL.revokeObjectURL(state.previewUrl);
+      state.previewUrl=URL.createObjectURL(blob);
+      const viewer=q('#document-viewer');
+      viewer.src=state.previewUrl;
+      viewer.title=label(name)+' — '+label(variant);
+      viewer.classList.remove('hidden');
+      q('#document-viewer-empty').classList.add('hidden');
+    }
+
+    async function openVariantFolder(bundle,button){
+      button.disabled=true;
+      try{await api(bundle.base+'/reveal-documents',{method:'POST'});message(q('#library-status'),'Opened the variant document folder.','success')}
+      finally{button.disabled=false}
+    }
 
     async function loadTemplates(){state.templates=await api('/v1/scenario-templates');const select=q('#template');select.replaceChildren();for(const template of state.templates){const option=element('option','',template.scenarioId+' · '+label(template.patient.archetype));option.value=template.scenarioId;select.append(option)}if(state.templates.length){select.value=state.templates[0].scenarioId;selectTemplate()}else select.append(element('option','','No controlled templates available'))}
     function selectTemplate(){const template=state.templates.find(item=>item.scenarioId===q('#template').value);if(!template)return;q('#scenario-json').value=JSON.stringify(template,null,2);q('#scenario-id').value=template.scenarioId+'-COPY';q('#scenario-seed').value=String(template.seed+1)}

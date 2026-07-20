@@ -20,6 +20,7 @@ import type {
 } from '@synthetic-emr/contracts';
 import {
   RunBundleReader,
+  RunBundleFolderOpener,
   RunBundlePublisher,
   type RunBundleArtifactReadResult,
   type RunBundlePublishRequest,
@@ -59,6 +60,7 @@ const browseableArtifactTypes = new Map([
   ['page-image-png', 'image/png'],
   ['overlay-image-png', 'image/png'],
   ['degraded-image-jpeg', 'image/jpeg'],
+  ['expected-qa-ledger', 'application/json; charset=utf-8'],
 ]);
 
 function rawSha256(bytes: Uint8Array): string {
@@ -280,5 +282,52 @@ export class FilesystemRunBundleReader extends RunBundleReader {
       throw new Error('Publication path escapes the configured root.');
     }
     return target;
+  }
+}
+
+export class FilesystemRunBundleFolderOpener extends RunBundleFolderOpener {
+  private readonly reader: FilesystemRunBundleReader;
+
+  public constructor(
+    private readonly publicationRoot: string,
+    private readonly revealDirectory: (directory: string) => void | Promise<void>,
+  ) {
+    super();
+    this.reader = new FilesystemRunBundleReader(publicationRoot);
+  }
+
+  override async open(request: RunBundleReadRequest): Promise<void> {
+    const manifest = await this.reader.readManifest(request);
+    const documentDirectories = [
+      ...new Set(
+        manifest.data.artifacts
+          .filter((artifact) => artifact.artifactType === 'pdf')
+          .map((artifact) => path.dirname(artifact.relativePath)),
+      ),
+    ];
+    if (documentDirectories.length === 0) {
+      throw new Error('The completed bundle does not contain a PDF document folder.');
+    }
+    if (documentDirectories.length > 1) {
+      throw new Error('The completed bundle declares PDF documents in more than one folder.');
+    }
+
+    const root = path.resolve(this.publicationRoot);
+    const bundleDirectory = path.resolve(root, request.locator.objectKey);
+    if (!bundleDirectory.startsWith(`${root}${path.sep}`)) {
+      throw new Error('The filesystem bundle locator is outside the publication root.');
+    }
+    const target = path.resolve(bundleDirectory, documentDirectories[0]!);
+    if (!target.startsWith(`${bundleDirectory}${path.sep}`)) {
+      throw new Error('The PDF document folder escapes the completed bundle.');
+    }
+    const [resolvedBundle, resolvedTarget] = await Promise.all([
+      realpath(bundleDirectory),
+      realpath(target),
+    ]);
+    if (!resolvedTarget.startsWith(`${resolvedBundle}${path.sep}`)) {
+      throw new Error('The PDF document folder resolves outside the completed bundle.');
+    }
+    await this.revealDirectory(resolvedTarget);
   }
 }

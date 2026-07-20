@@ -41,14 +41,21 @@ convenience, not a hosted identity mechanism. Cookies do not isolate ports, so u
 processes remain part of that trusted-machine boundary.
 
 Studio opens on a document-centric library. It deduplicates repeated completed submissions by
-scenario content, groups documents under the patient archetype and scenario, shows document and
-variant counts plus creation time, and switches a selected file across positive, matched-negative,
-repaired, incomplete, historical-distractor, and source-authority variants. Generation-run history
-remains available on a separate tab. Studio opens only manifest-declared PDF/image artifacts from
-completed published bundles, validates and submits controlled scenario templates, and creates
-immutable clinical-archetype draft revisions. Bundle bytes are proxied through the authenticated
-API: raw filesystem and MinIO locators are never exposed as directly navigable document URLs, and
-artifact hashes are checked before preview.
+scenario content, groups documents under the patient archetype and scenario, and lists positive,
+matched-negative, repaired, incomplete, historical-distractor, and source-authority variants with an
+explanation of each controlled purpose. Expanding a variant lists its own files; its detail pane shows
+expected issues read from the bundle's expected-QA ledger. Generation-run history remains available
+on a separate tab. Studio opens only manifest-declared PDF/image artifacts from completed published
+bundles, validates and submits controlled scenario templates, and creates immutable
+clinical-archetype draft revisions. Bundle bytes are proxied through the authenticated API: raw
+filesystem and MinIO locators are never exposed as directly navigable document URLs, and artifact
+hashes are checked before preview.
+
+When the loopback Service profile uses filesystem publication, each variant item also offers an
+`Open folder` action. The server revalidates the fixed-scope local Studio session, completed-bundle
+locator, manifest, and manifest-declared PDF directory before asking the host operating system to
+reveal it. The action is omitted for MinIO, hosted authentication, and bearer-only Studio sessions;
+the filesystem path is never returned to browser JavaScript.
 
 The library indexes service submissions in the authenticated tenant/workspace. Maintained scenario
 templates and ordinary CLI output directories do not appear until they are submitted and published

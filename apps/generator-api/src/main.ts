@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawn } from 'node:child_process';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -10,7 +11,10 @@ import type { ArtifactEnvelope, ScenarioSpecification } from '@synthetic-emr/con
 import { buildCoverageReport, type CoverageReport } from '@synthetic-emr/evaluation';
 import { OtlpHttpTelemetryProvider } from '@synthetic-emr/observability-opentelemetry';
 import { createPostgresServiceProviders } from '@synthetic-emr/persistence-postgres';
-import { FilesystemRunBundleReader } from '@synthetic-emr/run-bundle-publisher-filesystem';
+import {
+  FilesystemRunBundleFolderOpener,
+  FilesystemRunBundleReader,
+} from '@synthetic-emr/run-bundle-publisher-filesystem';
 import { MinioRunBundleReader } from '@synthetic-emr/run-bundle-publisher-minio';
 import { SchemaRegistry } from '@synthetic-emr/schema-registry';
 import { ScenarioCompiler } from '@synthetic-emr/scenarios';
@@ -59,6 +63,27 @@ function required(value: string | null, name: string): string {
   return value;
 }
 
+async function revealInFileBrowser(directory: string): Promise<void> {
+  const command =
+    process.platform === 'win32'
+      ? { executable: 'explorer.exe', arguments: [directory] }
+      : process.platform === 'darwin'
+        ? { executable: 'open', arguments: [directory] }
+        : { executable: 'xdg-open', arguments: [directory] };
+  await new Promise<void>((resolve, reject) => {
+    const child = spawn(command.executable, command.arguments, {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve();
+    });
+  });
+}
+
 export async function main(): Promise<void> {
   const repositoryRoot = process.cwd();
   const configuration = await loadConfiguration(repositoryRoot);
@@ -92,6 +117,11 @@ export async function main(): Promise<void> {
       : null;
   const state = postgres ?? recorded;
   const publication = configuration.service.bundlePublication;
+  const filesystemPublicationRoot = path.resolve(
+    repositoryRoot,
+    configuration.service.worker.scratchRootDirectory,
+    'published',
+  );
   const bundleReader =
     publication.provider === 'minio'
       ? (() => {
@@ -105,13 +135,7 @@ export async function main(): Promise<void> {
             bucket: publication.bucket,
           });
         })()
-      : new FilesystemRunBundleReader(
-          path.resolve(
-            repositoryRoot,
-            configuration.service.worker.scratchRootDirectory,
-            'published',
-          ),
-        );
+      : new FilesystemRunBundleReader(filesystemPublicationRoot);
   const compiler = new ScenarioCompiler(schemas);
   const oidc = configuration.service.api.oidc;
   const authenticate =
@@ -139,6 +163,14 @@ export async function main(): Promise<void> {
       ? { authenticate }
       : { token: required(secrets.apiToken, 'Local service API token secret') }),
     ...(localStudioSession ? { localStudioSession } : {}),
+    ...(localStudioSession && publication.provider === 'filesystem'
+      ? {
+          bundleFolderOpener: new FilesystemRunBundleFolderOpener(
+            filesystemPublicationRoot,
+            revealInFileBrowser,
+          ),
+        }
+      : {}),
     bodyLimitBytes: configuration.service.api.bodyLimitBytes,
     providers: {
       archetypeDrafts: state.archetypeDrafts,

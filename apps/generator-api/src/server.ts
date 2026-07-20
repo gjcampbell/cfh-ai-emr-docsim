@@ -27,6 +27,7 @@ import type {
   ClinicalArchetypeDraftRepository,
   HumanReviewRepository,
   RunRepository,
+  RunBundleFolderOpener,
   RetentionEvaluationRepository,
   RunBundleReader,
   TelemetryProvider,
@@ -68,6 +69,7 @@ export interface GeneratorApiOptions {
     readonly queue: WorkQueue;
     readonly telemetry: TelemetryProvider;
   };
+  readonly bundleFolderOpener?: RunBundleFolderOpener;
   readonly bundleReader: RunBundleReader;
   readonly healthChecks?: readonly (() => Promise<{
     readonly healthy: boolean;
@@ -123,6 +125,12 @@ function html(response: ServerResponse, value: string): void {
   response.statusCode = 200;
   response.setHeader('Content-Type', 'text/html; charset=utf-8');
   response.end(value);
+}
+
+function noContent(response: ServerResponse): void {
+  applySecurityHeaders(response);
+  response.statusCode = 204;
+  response.end();
 }
 
 function bytes(
@@ -283,7 +291,13 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
       if (request.method === 'GET' && url.pathname === '/generation-studio') {
         const studioCookie = localStudioSession?.issueCookie(request);
         if (studioCookie) response.setHeader('Set-Cookie', studioCookie);
-        html(response, generationStudioHtml({ automaticLocalSession: Boolean(studioCookie) }));
+        html(
+          response,
+          generationStudioHtml({
+            automaticLocalSession: Boolean(studioCookie),
+            canOpenBundleFolders: Boolean(studioCookie && options.bundleFolderOpener),
+          }),
+        );
         return;
       }
       let authenticatedScope: AuthenticatedScope | null = null;
@@ -444,6 +458,38 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
         options.schemas.assert(SchemaIds.artifactEnvelope, manifest);
         options.schemas.assert(SchemaIds.runBundleManifest, manifest.data);
         json(response, 200, manifest);
+        return;
+      }
+      const revealDocumentsParts = routeParts(
+        url.pathname,
+        /^\/v1\/generation-runs\/([^/]+)\/bundles\/([^/]+)\/reveal-documents$/,
+      );
+      if (request.method === 'POST' && revealDocumentsParts) {
+        const localScope = localStudioSession?.authenticate(request);
+        if (
+          !localScope ||
+          localScope.tenantId !== scope.tenantId ||
+          localScope.workspaceId !== scope.workspaceId
+        ) {
+          throw new HttpError(
+            403,
+            'Opening a local document folder requires the loopback Studio session.',
+          );
+        }
+        if (!options.bundleFolderOpener) {
+          throw new HttpError(
+            409,
+            'This publication provider does not expose a local document folder.',
+          );
+        }
+        const [generationRunRecordId, runId] = revealDocumentsParts;
+        const run = await options.providers.runs.get(scope, generationRunRecordId!);
+        if (!run) throw new HttpError(404, 'Generation run not found.');
+        if (run.status !== 'completed') throw new HttpError(409, 'Generation bundle is not ready.');
+        const locator = run.bundleLocators.find((candidate) => candidate.runId === runId);
+        if (!locator) throw new HttpError(404, 'Published run bundle not found.');
+        await options.bundleFolderOpener.open({ ...scope, locator });
+        noContent(response);
         return;
       }
       const artifactParts = routeParts(

@@ -16,7 +16,11 @@ import type {
 } from '@synthetic-emr/contracts';
 import { buildCoverageReport } from '@synthetic-emr/evaluation';
 import { GenerationWorkCoordinator } from '@synthetic-emr/productization';
-import { RunBundleReader } from '@synthetic-emr/provider-contracts';
+import {
+  RunBundleFolderOpener,
+  RunBundleReader,
+  type RunBundleReadRequest,
+} from '@synthetic-emr/provider-contracts';
 import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
 import { ScenarioCompiler } from '@synthetic-emr/scenarios';
 import {
@@ -57,10 +61,19 @@ class RecordedBundleReader extends RunBundleReader {
   }
 }
 
+class RecordedBundleFolderOpener extends RunBundleFolderOpener {
+  readonly requests: RunBundleReadRequest[] = [];
+
+  override async open(request: RunBundleReadRequest): Promise<void> {
+    this.requests.push(request);
+  }
+}
+
 describe('generator service API', () => {
   let providers: MemoryServiceProviders;
   let server: ReturnType<typeof createGeneratorApiServer>;
   let baseUrl: string;
+  let bundleFolderOpener: RecordedBundleFolderOpener;
   let bundleReader: RecordedBundleReader;
   let scenario: ScenarioSpecification;
   let schemas: SchemaRegistry;
@@ -73,10 +86,12 @@ describe('generator service API', () => {
     providers = createMemoryServiceProviders();
     const compiler = new ScenarioCompiler(schemas);
     bundleReader = new RecordedBundleReader();
+    bundleFolderOpener = new RecordedBundleFolderOpener();
     server = createGeneratorApiServer({
       token,
       bodyLimitBytes: 1_048_576,
       providers,
+      bundleFolderOpener,
       bundleReader,
       schemas,
       coverage: buildCoverageReport([scenario]),
@@ -124,6 +139,7 @@ describe('generator service API', () => {
     expect(cookieHeader).toContain('SameSite=Strict');
     expect(cookieHeader).toContain('Path=/v1');
     expect(studioHtml).toContain('Connected automatically');
+    expect(studioHtml).toContain("folderButton.dataset.testid='open-variant-folder'");
     expect(studioHtml).not.toContain('Local bearer token');
     expect(studioHtml).not.toContain('sessionStorage');
     if (!cookieHeader) throw new Error('Expected the local Studio session cookie.');
@@ -427,6 +443,29 @@ describe('generator service API', () => {
     );
     expect(preview.headers.get('content-type')).toBe('application/pdf');
     expect(Buffer.from(await preview.arrayBuffer())).toEqual(bundleReader.artifact.bytes);
+
+    const revealPath = `${baseUrl}/v1/generation-runs/${completed.generationRunRecordId}/bundles/syn-run-service-test/reveal-documents`;
+    const bearerReveal = await fetch(revealPath, { method: 'POST', headers: headers() });
+    expect(bearerReveal.status).toBe(403);
+    const studio = await fetch(`${baseUrl}/generation-studio`);
+    const cookie = studio.headers.get('set-cookie')?.split(';', 1)[0];
+    if (!cookie) throw new Error('Expected the local Studio session cookie.');
+    const localReveal = await fetch(revealPath, {
+      method: 'POST',
+      headers: {
+        cookie,
+        origin: baseUrl,
+        'x-synthetic-studio-request': '1',
+      },
+    });
+    expect(localReveal.status).toBe(204);
+    expect(bundleFolderOpener.requests).toEqual([
+      expect.objectContaining({
+        tenantId,
+        workspaceId,
+        locator: expect.objectContaining({ runId: 'syn-run-service-test' }),
+      }),
+    ]);
     const bundle = await fetch(
       `${baseUrl}/v1/generation-runs/${completed.generationRunRecordId}/bundle`,
       { headers: headers() },

@@ -131,8 +131,10 @@ certification claim.
   resume, campaign work/run listings, catalogs, coverage/dashboard projections, reviews, retention
   evaluation history, and validation-only Template Studio workflows.
 - Generation Studio provides a document-centric, scenario-deduplicated library grouped by patient
-  archetype, with file-tree navigation and variant switching over hash-verified completed PDF/image
-  previews. Workspace generation history remains a separate view alongside controlled
+  archetype. Each explained variant drills into its own document files and shows expected issues from
+  the hash-verified expected-QA ledger beside completed PDF previews. The filesystem-backed loopback
+  profile can reveal the verified variant PDF directory in the host file browser without returning a
+  raw storage locator. Workspace generation history remains a separate view alongside controlled
   scenario-template validation/submission and immutable clinical-archetype draft revisions. Drafts
   are explicitly not generation-eligible and require later reviewed catalog publication plus ledger
   materialization. Its loopback UI opens with an opaque, process-local, fixed-scope `HttpOnly`

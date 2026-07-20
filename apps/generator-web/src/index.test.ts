@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { generationStudioHtml } from './index.js';
 
 describe('Generation Studio shell', () => {
-  it('opens with a compact document-centric browser and keeps run history separate', () => {
-    const html = generationStudioHtml({ automaticLocalSession: true });
+  it('opens with a variant-first document browser and keeps run history separate', () => {
+    const html = generationStudioHtml({
+      automaticLocalSession: true,
+      canOpenBundleFolders: true,
+    });
     expect(html).toContain('SYNTHETIC - NOT FOR CLINICAL USE');
     expect(html).toContain('data-panel="documents"');
     expect(html).toContain('data-panel="runs"');
@@ -12,7 +15,16 @@ describe('Generation Studio shell', () => {
     expect(html).toContain('data-panel="archetypes"');
     expect(html).toContain('Patient profile');
     expect(html).toContain('id="document-tree"');
-    expect(html).toContain('id="variant-switcher"');
+    expect(html).toContain('Patient profile → scenario → variant → document');
+    expect(html).toContain('variantDefinitions');
+    expect(html).toContain('Contains controlled documentation defects');
+    expect(html).toContain('Clean comparison packet derived from the same case and seed');
+    expect(html).toContain('class="variant-details hidden"');
+    expect(html).toContain('id="variant-issues"');
+    expect(html).toContain("item.artifactType==='expected-qa-ledger'");
+    expect(html).toContain("finding.disposition!=='no-finding'");
+    expect(html).toContain("folderButton.dataset.testid='open-variant-folder'");
+    expect(html).toContain("bundle.base+'/reveal-documents'");
     expect(html).toContain('loadDocumentLibrary');
     expect(html).toContain('crypto.randomUUID()');
     expect(html).toContain('generationEligibility');
@@ -34,5 +46,6 @@ describe('Generation Studio shell', () => {
     expect(html).toContain('id="tenant"');
     expect(html).toContain('id="workspace"');
     expect(html).toContain('sessionStorage');
+    expect(html).not.toContain("folderButton.dataset.testid='open-variant-folder'");
   });
 });

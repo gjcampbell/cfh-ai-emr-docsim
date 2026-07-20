@@ -95,6 +95,7 @@ const browseableArtifactTypes = new Map([
   ['page-image-png', 'image/png'],
   ['overlay-image-png', 'image/png'],
   ['degraded-image-jpeg', 'image/jpeg'],
+  ['expected-qa-ledger', 'application/json; charset=utf-8'],
 ]);
 
 function minioClient(options: MinioRunBundlePublisherOptions): Client {

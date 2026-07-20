@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,7 +7,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { ArtifactEnvelope, RunBundleManifest } from '@synthetic-emr/contracts';
 
-import { FilesystemRunBundlePublisher, FilesystemRunBundleReader } from './index.js';
+import {
+  FilesystemRunBundleFolderOpener,
+  FilesystemRunBundlePublisher,
+  FilesystemRunBundleReader,
+} from './index.js';
 
 const temporaryDirectories: string[] = [];
 
@@ -97,10 +101,30 @@ describe('filesystem run-bundle publication', () => {
     const local = path.join(root, 'local');
     const published = path.join(root, 'published');
     const relativePdf = 'documents/pdf/rn-visit-note.pdf';
+    const relativeExpectedQa = 'expected/qa-findings.json';
     const pdfBytes = Buffer.from('%PDF-1.7\nSYNTHETIC - NOT FOR CLINICAL USE\n%%EOF');
     const pdfHash = createHash('sha256').update(pdfBytes).digest('hex');
+    const expectedQaBytes = Buffer.from(
+      JSON.stringify({
+        artifactType: 'expected-qa-ledger',
+        dataClassification: 'synthetic',
+        data: {
+          findings: [
+            {
+              ruleId: 'MED-001',
+              disposition: 'finding',
+              severity: 'high',
+              summary: 'Synthetic expected issue.',
+            },
+          ],
+        },
+      }),
+    );
+    const expectedQaHash = createHash('sha256').update(expectedQaBytes).digest('hex');
     await mkdir(path.join(local, 'documents', 'pdf'), { recursive: true });
+    await mkdir(path.join(local, 'expected'), { recursive: true });
     await writeFile(path.join(local, relativePdf), pdfBytes);
+    await writeFile(path.join(local, relativeExpectedQa), expectedQaBytes);
     const data = {
       runId: 'syn-run-reader-test',
       scenarioId: 'SYN-READER-001',
@@ -115,6 +139,12 @@ describe('filesystem run-bundle publication', () => {
           artifactType: 'pdf',
           relativePath: relativePdf,
           contentHash: pdfHash,
+        },
+        {
+          artifactId: 'syn-artifact-reader-expected-qa',
+          artifactType: 'expected-qa-ledger',
+          relativePath: relativeExpectedQa,
+          contentHash: expectedQaHash,
         },
       ],
       stages: [],
@@ -164,6 +194,22 @@ describe('filesystem run-bundle publication', () => {
     });
     expect(Buffer.from(artifact.bytes)).toEqual(pdfBytes);
     expect(artifact.contentType).toBe('application/pdf');
+    const expectedQa = await reader.readArtifact({
+      ...scope,
+      locator,
+      artifactId: 'syn-artifact-reader-expected-qa',
+    });
+    expect(Buffer.from(expectedQa.bytes)).toEqual(expectedQaBytes);
+    expect(expectedQa.contentType).toBe('application/json; charset=utf-8');
+
+    const openedDirectories: string[] = [];
+    const folderOpener = new FilesystemRunBundleFolderOpener(published, (directory) => {
+      openedDirectories.push(directory);
+    });
+    await folderOpener.open({ ...scope, locator });
+    expect(openedDirectories).toEqual([
+      await realpath(path.resolve(published, locator.objectKey, 'documents', 'pdf')),
+    ]);
     await expect(
       reader.readManifest({ ...scope, workspaceId: 'syn-workspace-other', locator }),
     ).rejects.toThrow('outside the authenticated scope');
