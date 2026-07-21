@@ -23,6 +23,7 @@
   "testCommands": ["pnpm --filter @synthetic-emr/industry-documents test"],
   "knownDecisionsAndLimitations": [
     "Phase 4 definitions and fixtures exercise the shared DocumentAst and renderer without expanding the post-acute patient-world model.",
+    "All required and optional fields in the thirteen complete definitions have document-specific controlled fixture content; those fixtures remain pending clinical approval.",
     "FHIR R4 and C-CDA mappings are metadata for Phase 5 and are not export conformance claims."
   ]
 }

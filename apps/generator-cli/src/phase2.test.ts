@@ -54,6 +54,16 @@ describe('Phase 2 longitudinal episode sets', () => {
       expect(ledger.actorKnowledge.some((snapshot) => snapshot.unreadFactIds.length > 0)).toBe(
         true,
       );
+      const assessmentFacts = ledger.clinicalReality.filter(
+        (fact) => fact.value.kind === 'assessment-finding',
+      );
+      expect(assessmentFacts.length, scenario.patient.archetype).toBeGreaterThanOrEqual(28);
+      expect(
+        ledger.expectedRecordState.surfaces.find(
+          (surface) => surface.surface === 'comprehensive-assessment',
+        )?.facts,
+        scenario.patient.archetype,
+      ).toHaveLength(assessmentFacts.length);
 
       for (const variant of plan.variants) {
         const record = materializeVariant(
@@ -110,20 +120,39 @@ describe('Phase 2 longitudinal episode sets', () => {
             ledger.encounters.some((encounter) => encounter.encounterId === document.encounterId),
           ),
         ).toBe(true);
+        if (variant === 'matched-negative') {
+          for (const document of documents) {
+            expect(
+              document.sections.some(
+                (section) => section.heading === 'Patient and Episode Overview',
+              ),
+              `${scenario.patient.archetype}/${document.documentType}`,
+            ).toBe(true);
+            expect(
+              document.sections
+                .flatMap((section) => section.blocks)
+                .filter((block) => block.type === 'field-list')
+                .flatMap((block) => block.fields)
+                .some((field) => field.value === 'Completed in synthetic longitudinal episode'),
+              `${scenario.patient.archetype}/${document.documentType}`,
+            ).toBe(false);
+          }
+          if (scenario.episode.program === 'hospice') {
+            const hope = documents.find((document) => document.documentType === 'hope-assessment');
+            expect(hope?.title).toContain('Controlled Summary');
+            expect(
+              hope?.sections.some((section) =>
+                section.blocks.some(
+                  (block) => block.type === 'notice' && block.text.includes('not a complete HOPE'),
+                ),
+              ),
+            ).toBe(true);
+          }
+        }
         if (
           scenario.patient.archetype === 'older-adult-heart-failure-post-hospital' &&
           variant === 'matched-negative'
         ) {
-          const assessmentFacts = ledger.clinicalReality.filter(
-            (fact) => fact.value.kind === 'assessment-finding',
-          );
-          expect(assessmentFacts.length).toBeGreaterThanOrEqual(28);
-          expect(
-            ledger.expectedRecordState.surfaces.find(
-              (surface) => surface.surface === 'comprehensive-assessment',
-            )?.facts,
-          ).toHaveLength(assessmentFacts.length);
-
           const oasis = documents.find(
             (document) => document.documentType === 'oasis-e2-assessment',
           );
@@ -155,6 +184,31 @@ describe('Phase 2 longitudinal episode sets', () => {
           expect(
             rnNarrative?.type === 'narrative' ? rnNarrative.text.split(/\s+/).length : 0,
           ).toBeGreaterThan(180);
+          const headings = (documentType: string): string[] =>
+            documents
+              .find((document) => document.documentType === documentType)
+              ?.sections.map((section) => section.heading) ?? [];
+          expect(headings('rn-visit-note')).toEqual(
+            expect.arrayContaining([
+              'Medication Reconciliation Snapshot',
+              'Active Orders Reviewed',
+              'Plan of Care Reviewed',
+            ]),
+          );
+          expect(headings('recertification')).toEqual(
+            expect.arrayContaining([
+              'Current Medication Profile',
+              'Current Orders',
+              'Goals and Skilled Interventions',
+            ]),
+          );
+          expect(headings('discharge-summary')).toEqual(
+            expect.arrayContaining([
+              'Medication Profile at Discharge',
+              'Orders at Discharge',
+              'Goal and Intervention Status',
+            ]),
+          );
           if (scenario.scenarioId === 'HH-LONG-HF-001') {
             expect(
               documents.filter((document) => document.documentType === 'oasis-e2-assessment'),

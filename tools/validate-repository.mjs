@@ -159,7 +159,6 @@ const composeFile = path.join(root, 'compose.yaml');
 const compose = parseYaml(await readFile(composeFile, 'utf8'));
 const requiredServices = [
   'postgres',
-  'minio',
   'otel-collector',
   'jaeger',
   'generator-api',
@@ -170,7 +169,7 @@ for (const serviceName of requiredServices) {
     throw new Error(`compose.yaml lacks required service ${serviceName}.`);
   }
 }
-for (const serviceName of ['postgres', 'minio', 'jaeger', 'generator-api']) {
+for (const serviceName of ['postgres', 'jaeger', 'generator-api']) {
   for (const port of compose.services[serviceName].ports ?? []) {
     if (typeof port !== 'string' || !port.startsWith('127.0.0.1:')) {
       throw new Error(`compose.yaml service ${serviceName} must publish only to loopback.`);
@@ -182,9 +181,25 @@ for (const serviceName of ['generator-api', 'generator-worker']) {
   if (service.read_only !== true || !service.cap_drop?.includes('ALL')) {
     throw new Error(`compose.yaml service ${serviceName} must be read-only and drop capabilities.`);
   }
+  const outputMount = service.volumes?.find((volume) =>
+    String(volume).startsWith('./output/runs:/app/output/runs'),
+  );
+  if (!outputMount) {
+    throw new Error(
+      `compose.yaml service ${serviceName} must mount the shared output/runs repository.`,
+    );
+  }
 }
 if (compose.services['generator-worker'].networks?.includes('host_access')) {
   throw new Error('The offline generator worker must not join the host-access network.');
+}
+if (
+  !compose.services['generator-api'].networks?.includes('host_access') ||
+  !compose.services['generator-api'].extra_hosts?.includes('host.docker.internal:host-gateway')
+) {
+  throw new Error(
+    'The local generator API must reach only the authenticated host folder bridge through host_access.',
+  );
 }
 const migration = await readFile(
   path.join(root, 'deployments', 'postgres', '001_service_state.sql'),

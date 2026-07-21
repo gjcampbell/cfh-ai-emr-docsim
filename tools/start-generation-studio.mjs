@@ -1,7 +1,11 @@
 import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const studioUrl = 'http://127.0.0.1:4310/generation-studio';
 const healthUrl = 'http://127.0.0.1:4310/health';
+const hostBridgeHealthUrl = 'http://127.0.0.1:4312/health';
 
 function command(executable, arguments_, options = {}) {
   return new Promise((resolve, reject) => {
@@ -36,6 +40,42 @@ async function waitForStudio(timeoutMs = 180_000) {
   throw new Error(`Generation Studio did not become ready within 3 minutes. ${lastDetail}`);
 }
 
+async function bridgeToken() {
+  return (
+    await readFile(path.join(process.cwd(), 'deployments', 'local', 'secrets', 'api_token'), 'utf8')
+  ).trim();
+}
+
+async function bridgeIsReady(token) {
+  try {
+    const response = await fetch(hostBridgeHealthUrl, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(1_000),
+    });
+    return response.ok && (await response.text()) === 'synthetic-emr-studio-host-folder-bridge';
+  } catch {
+    return false;
+  }
+}
+
+async function ensureHostFolderBridge(token) {
+  if (await bridgeIsReady(token)) return;
+  const tsxCli = fileURLToPath(import.meta.resolve('tsx/cli'));
+  const child = spawn(process.execPath, [tsxCli, 'apps/generator-api/src/host-folder-bridge.ts'], {
+    cwd: process.cwd(),
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+  });
+  child.unref();
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline) {
+    if (await bridgeIsReady(token)) return;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error('The host folder bridge did not become ready.');
+}
+
 function openStudio() {
   const target =
     process.platform === 'win32'
@@ -57,7 +97,8 @@ function openStudio() {
 try {
   process.stdout.write('Preparing the local Generation Studio…\n');
   await command(process.execPath, ['tools/init-service-secrets.mjs']);
-  await command('docker', ['compose', 'up', '-d', '--build']);
+  await ensureHostFolderBridge(await bridgeToken());
+  await command('docker', ['compose', 'up', '-d', '--build', '--remove-orphans']);
   process.stdout.write('Waiting for the API and document services…\n');
   await waitForStudio();
   process.stdout.write(`\nGeneration Studio is ready: ${studioUrl}\n`);

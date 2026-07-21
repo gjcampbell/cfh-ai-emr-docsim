@@ -15,17 +15,24 @@ import path from 'node:path';
 
 import type {
   ArtifactEnvelope,
+  CampaignPlan,
+  GenerationRunRecord,
   RunBundleLocator,
   RunBundleManifest,
+  ScenarioSpecification,
+  ScenarioVariant,
 } from '@synthetic-emr/contracts';
-import { sha256 } from '@synthetic-emr/domain-kernel';
+import { sha256, syntheticId } from '@synthetic-emr/domain-kernel';
 import {
+  CampaignRepository,
   RunBundleReader,
   RunBundleFolderOpener,
   RunBundlePublisher,
+  RunRepository,
   type RunBundleArtifactReadResult,
   type RunBundlePublishRequest,
   type RunBundleReadRequest,
+  type TenantWorkspaceScope,
 } from '@synthetic-emr/provider-contracts';
 
 interface CompletionMarker {
@@ -102,6 +109,392 @@ async function markerAt(directory: string): Promise<CompletionMarker | null> {
     ) as CompletionMarker;
   } catch {
     return null;
+  }
+}
+
+interface IndexedBundle {
+  readonly envelope: ArtifactEnvelope<RunBundleManifest>;
+  readonly locator: RunBundleLocator;
+  readonly scenario: ScenarioSpecification;
+  readonly scenarioContentHash: string;
+}
+
+interface FilesystemIndexSnapshot {
+  readonly campaigns: readonly CampaignPlan[];
+  readonly runs: readonly GenerationRunRecord[];
+}
+
+const variantOrder: readonly ScenarioVariant[] = [
+  'positive',
+  'matched-negative',
+  'repaired',
+  'incomplete-packet',
+  'historical-distractor',
+  'source-authority',
+];
+
+function sameScope(left: TenantWorkspaceScope, right: TenantWorkspaceScope): boolean {
+  return left.tenantId === right.tenantId && left.workspaceId === right.workspaceId;
+}
+
+function outputFormats(
+  manifest: RunBundleManifest,
+): CampaignPlan['scenarios'][number]['outputFormats'] {
+  const artifactTypes = new Set(manifest.artifacts.map((artifact) => artifact.artifactType));
+  return [
+    ...(artifactTypes.has('ccda-xml') ? (['c-cda'] as const) : []),
+    ...(artifactTypes.has('canonical-json') ? (['canonical-json'] as const) : []),
+    ...(artifactTypes.has('dicom') ? (['dicom'] as const) : []),
+    ...(artifactTypes.has('expected-qa-ledger') ? (['expected-qa-ledger'] as const) : []),
+    ...(artifactTypes.has('fhir-r4-document-bundle') ? (['fhir-r4'] as const) : []),
+    ...(artifactTypes.has('page-image-png') ? (['page-images'] as const) : []),
+    ...(artifactTypes.has('pdf') ? (['pdf'] as const) : []),
+    ...(artifactTypes.has('degraded-image-jpeg') || artifactTypes.has('image-only-pdf')
+      ? (['scanner-artifacts'] as const)
+      : []),
+  ];
+}
+
+/**
+ * Discovers atomically completed CLI bundles and filesystem-published service bundles below one
+ * output root. Unscoped CLI paths are exposed only to the explicitly configured local scope.
+ */
+export class FilesystemRunBundleIndex {
+  private readonly bundleCache = new Map<
+    string,
+    { readonly manifestModifiedAt: number; readonly bundle: IndexedBundle }
+  >();
+  private cachedSnapshot: FilesystemIndexSnapshot | null = null;
+  private cachedUntil = 0;
+
+  public constructor(
+    private readonly repositoryRoot: string,
+    private readonly localScope: TenantWorkspaceScope,
+    private readonly cacheMilliseconds = 2_000,
+  ) {}
+
+  async snapshot(scope: TenantWorkspaceScope): Promise<FilesystemIndexSnapshot> {
+    if (!sameScope(scope, this.localScope)) return { campaigns: [], runs: [] };
+    if (this.cachedSnapshot && Date.now() < this.cachedUntil) return this.cachedSnapshot;
+    const bundles = await this.bundles(scope);
+    const grouped = new Map<string, IndexedBundle[]>();
+    for (const bundle of bundles) {
+      const groupKey = sha256({
+        scenarioContentHash: bundle.scenarioContentHash,
+        configurationHash: bundle.envelope.configurationHash,
+        producerVersion: bundle.envelope.producerVersion,
+      });
+      grouped.set(groupKey, [...(grouped.get(groupKey) ?? []), bundle]);
+    }
+    const campaigns: CampaignPlan[] = [];
+    const runs: GenerationRunRecord[] = [];
+    for (const [groupKey, candidates] of grouped) {
+      const ordered = [...candidates].sort(
+        (left, right) =>
+          variantOrder.indexOf(left.envelope.data.variant) -
+          variantOrder.indexOf(right.envelope.data.variant),
+      );
+      const first = ordered[0]!;
+      const variants = ordered.map((bundle) => bundle.envelope.data.variant);
+      const publishedAt = ordered
+        .map((bundle) => bundle.locator.publishedAt)
+        .sort()
+        .at(-1)!;
+      const campaignId = syntheticId('campaign', { source: 'filesystem', groupKey });
+      const workItemId = syntheticId('work-item', { source: 'filesystem', groupKey });
+      const generationRunRecordId = syntheticId('generation-run-record', {
+        source: 'filesystem',
+        groupKey,
+      });
+      const idempotencyKey = sha256({ source: 'filesystem', groupKey });
+      const planScenario = {
+        workItemId,
+        scenarioId: first.scenario.scenarioId,
+        scenarioContentHash: first.scenarioContentHash,
+        scenario: first.scenario,
+        variants,
+        outputFormats: outputFormats(first.envelope.data),
+        priority: 0,
+        idempotencyKey,
+      } satisfies CampaignPlan['scenarios'][number];
+      const requestContentHash = sha256({ source: 'filesystem', scenario: first.scenario });
+      const campaign = {
+        schemaVersion: '1.0',
+        campaignId,
+        ...scope,
+        createdAt: publishedAt,
+        createdBy: 'syn-user-filesystem',
+        requestIdempotencyKey: `filesystem:${groupKey}`,
+        status: 'planned',
+        dataClassification: 'synthetic',
+        maximumConcurrency: 1,
+        scenarios: [planScenario],
+        requestContentHash,
+        planContentHash: sha256({
+          campaignId,
+          scope,
+          planScenario,
+          requestContentHash,
+        }),
+      } satisfies CampaignPlan;
+      campaigns.push(campaign);
+      runs.push({
+        schemaVersion: '1.0',
+        generationRunRecordId,
+        campaignId,
+        workItemId,
+        ...scope,
+        scenarioId: first.scenario.scenarioId,
+        scenarioContentHash: first.scenarioContentHash,
+        status: 'completed',
+        requestedAt: publishedAt,
+        startedAt: publishedAt,
+        completedAt: publishedAt,
+        attempt: 0,
+        bundleLocators: ordered.map((bundle) => bundle.locator),
+        lastError: null,
+      });
+    }
+    this.cachedSnapshot = {
+      campaigns: campaigns.sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
+      runs: runs.sort((left, right) => right.requestedAt.localeCompare(left.requestedAt)),
+    };
+    this.cachedUntil = Date.now() + this.cacheMilliseconds;
+    return this.cachedSnapshot;
+  }
+
+  private async bundles(scope: TenantWorkspaceScope): Promise<readonly IndexedBundle[]> {
+    await mkdir(this.repositoryRoot, { recursive: true });
+    const candidates: {
+      readonly directory: string;
+      readonly objectKey: string;
+      readonly scoped: boolean;
+    }[] = [];
+    for (const first of await readdir(this.repositoryRoot, { withFileTypes: true })) {
+      if (!first.isDirectory()) continue;
+      if (first.name.startsWith('syn-tenant-')) {
+        if (first.name !== scope.tenantId) continue;
+        const workspaceDirectory = path.join(this.repositoryRoot, first.name, scope.workspaceId);
+        let runEntries;
+        try {
+          runEntries = await readdir(workspaceDirectory, { withFileTypes: true });
+        } catch {
+          continue;
+        }
+        for (const run of runEntries) {
+          if (!run.isDirectory() || !/^syn-run-[A-Za-z0-9._-]+$/.test(run.name)) continue;
+          candidates.push({
+            directory: path.join(workspaceDirectory, run.name),
+            objectKey: [scope.tenantId, scope.workspaceId, run.name].join('/'),
+            scoped: true,
+          });
+        }
+        continue;
+      }
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(first.name)) continue;
+      const scenarioDirectory = path.join(this.repositoryRoot, first.name);
+      for (const run of await readdir(scenarioDirectory, { withFileTypes: true })) {
+        if (!run.isDirectory() || !/^syn-run-[A-Za-z0-9._-]+$/.test(run.name)) continue;
+        candidates.push({
+          directory: path.join(scenarioDirectory, run.name),
+          objectKey: [first.name, run.name].join('/'),
+          scoped: false,
+        });
+      }
+    }
+    const results = await Promise.all(
+      candidates.map((candidate) => this.indexedBundle(candidate).catch(() => null)),
+    );
+    return results.filter((candidate): candidate is IndexedBundle => candidate !== null);
+  }
+
+  private async indexedBundle(candidate: {
+    readonly directory: string;
+    readonly objectKey: string;
+    readonly scoped: boolean;
+  }): Promise<IndexedBundle | null> {
+    const manifestPath = path.join(candidate.directory, 'manifest.json');
+    const manifestStat = await stat(manifestPath);
+    const cached = this.bundleCache.get(candidate.objectKey);
+    if (cached?.manifestModifiedAt === manifestStat.mtimeMs) return cached.bundle;
+    const envelope = JSON.parse(
+      await readFile(manifestPath, 'utf8'),
+    ) as ArtifactEnvelope<RunBundleManifest>;
+    if (
+      envelope.schemaVersion !== '1.0' ||
+      envelope.artifactType !== 'run-bundle-manifest' ||
+      envelope.dataClassification !== 'synthetic' ||
+      sha256(envelope.data) !== envelope.contentHash ||
+      envelope.data.synthetic !== true ||
+      envelope.data.watermark !== 'SYNTHETIC - NOT FOR CLINICAL USE' ||
+      envelope.data.runId !== path.basename(candidate.directory)
+    ) {
+      return null;
+    }
+    const marker = await markerAt(candidate.directory);
+    if (
+      candidate.scoped &&
+      (!marker ||
+        marker.runId !== envelope.data.runId ||
+        marker.manifestContentHash !== envelope.contentHash ||
+        marker.synthetic !== true ||
+        marker.dataClassification !== 'synthetic')
+    ) {
+      return null;
+    }
+    const sourceArtifact = envelope.data.artifacts.find(
+      (artifact) => artifact.artifactType === 'scenario-specification',
+    );
+    if (!sourceArtifact) return null;
+    const sourcePath = path.resolve(candidate.directory, sourceArtifact.relativePath);
+    const resolvedDirectory = await realpath(candidate.directory);
+    const resolvedSource = await realpath(sourcePath);
+    if (!resolvedSource.startsWith(`${resolvedDirectory}${path.sep}`)) return null;
+    const sourceEnvelope = JSON.parse(
+      await readFile(resolvedSource, 'utf8'),
+    ) as ArtifactEnvelope<ScenarioSpecification>;
+    if (
+      sourceEnvelope.artifactId !== sourceArtifact.artifactId ||
+      sourceEnvelope.artifactType !== 'scenario-specification' ||
+      sourceEnvelope.contentHash !== sourceArtifact.contentHash ||
+      sourceEnvelope.dataClassification !== 'synthetic' ||
+      sha256(sourceEnvelope.data) !== sourceEnvelope.contentHash ||
+      sourceEnvelope.data.scenarioId !== envelope.data.scenarioId
+    ) {
+      return null;
+    }
+    const locator: RunBundleLocator = {
+      runId: envelope.data.runId,
+      artifactUri: `file://${candidate.directory.replaceAll('\\', '/')}`,
+      objectKey: candidate.objectKey,
+      totalBytes: marker?.totalBytes ?? (await directoryBytes(candidate.directory)),
+      manifestContentHash: envelope.contentHash,
+      publishedAt: marker?.publishedAt ?? manifestStat.mtime.toISOString(),
+      synthetic: true,
+      dataClassification: 'synthetic',
+    };
+    const bundle = {
+      envelope,
+      locator,
+      scenario: sourceEnvelope.data,
+      scenarioContentHash: sha256(sourceEnvelope.data),
+    } satisfies IndexedBundle;
+    this.bundleCache.set(candidate.objectKey, {
+      manifestModifiedAt: manifestStat.mtimeMs,
+      bundle,
+    });
+    return bundle;
+  }
+}
+
+export class FilesystemIndexedRunRepository extends RunRepository {
+  public constructor(
+    private readonly primary: RunRepository,
+    private readonly index: FilesystemRunBundleIndex,
+  ) {
+    super();
+  }
+
+  override async save(record: GenerationRunRecord): Promise<void> {
+    await this.primary.save(record);
+  }
+
+  override async get(
+    scope: TenantWorkspaceScope,
+    generationRunRecordId: string,
+  ): Promise<GenerationRunRecord | null> {
+    const view = await this.repositoryView(scope);
+    return (
+      [...view.primary, ...view.indexed].find(
+        (run) => run.generationRunRecordId === generationRunRecordId,
+      ) ?? null
+    );
+  }
+
+  override async listForCampaign(
+    scope: TenantWorkspaceScope,
+    campaignId: string,
+  ): Promise<readonly GenerationRunRecord[]> {
+    const view = await this.repositoryView(scope);
+    return [...view.primary, ...view.indexed].filter((run) => run.campaignId === campaignId);
+  }
+
+  override async list(scope: TenantWorkspaceScope): Promise<readonly GenerationRunRecord[]> {
+    const view = await this.repositoryView(scope);
+    return [...view.primary, ...view.indexed].sort((left, right) =>
+      right.requestedAt.localeCompare(left.requestedAt),
+    );
+  }
+
+  private async repositoryView(scope: TenantWorkspaceScope): Promise<{
+    readonly primary: readonly GenerationRunRecord[];
+    readonly indexed: readonly GenerationRunRecord[];
+  }> {
+    const [rawPrimary, snapshot] = await Promise.all([
+      this.primary.list(scope),
+      this.index.snapshot(scope),
+    ]);
+    const availableLocators = new Map(
+      snapshot.runs.flatMap((run) =>
+        run.bundleLocators.map((locator) => [locator.runId, locator] as const),
+      ),
+    );
+    const primary = rawPrimary.map((run) => ({
+      ...run,
+      bundleLocators: run.bundleLocators.flatMap((locator) => {
+        const available = availableLocators.get(locator.runId);
+        return available && available.manifestContentHash === locator.manifestContentHash
+          ? [available]
+          : [];
+      }),
+    }));
+    const representedRunIds = new Set(
+      primary.flatMap((run) => run.bundleLocators.map((locator) => locator.runId)),
+    );
+    const indexed = snapshot.runs.flatMap((run) => {
+      const bundleLocators = run.bundleLocators.filter(
+        (locator) => !representedRunIds.has(locator.runId),
+      );
+      return bundleLocators.length ? [{ ...run, bundleLocators }] : [];
+    });
+    return { primary, indexed };
+  }
+}
+
+export class FilesystemIndexedCampaignRepository extends CampaignRepository {
+  public constructor(
+    private readonly primary: CampaignRepository,
+    private readonly index: FilesystemRunBundleIndex,
+  ) {
+    super();
+  }
+
+  override async save(plan: CampaignPlan): Promise<void> {
+    await this.primary.save(plan);
+  }
+
+  override async get(
+    scope: TenantWorkspaceScope,
+    campaignId: string,
+  ): Promise<CampaignPlan | null> {
+    return (
+      (await this.primary.get(scope, campaignId)) ??
+      (await this.index.snapshot(scope)).campaigns.find(
+        (campaign) => campaign.campaignId === campaignId,
+      ) ??
+      null
+    );
+  }
+
+  override async list(scope: TenantWorkspaceScope): Promise<readonly CampaignPlan[]> {
+    const primary = await this.primary.list(scope);
+    const primaryIds = new Set(primary.map((campaign) => campaign.campaignId));
+    return [
+      ...primary,
+      ...(await this.index.snapshot(scope)).campaigns.filter(
+        (campaign) => !primaryIds.has(campaign.campaignId),
+      ),
+    ].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
   }
 }
 
@@ -213,21 +606,25 @@ export class FilesystemRunBundlePublisher extends RunBundlePublisher {
 }
 
 export class FilesystemRunBundleReader extends RunBundleReader {
-  public constructor(private readonly publicationRoot: string) {
+  public constructor(
+    private readonly publicationRoot: string,
+    private readonly localScope?: TenantWorkspaceScope,
+  ) {
     super();
   }
 
   override async readManifest(
     request: RunBundleReadRequest,
   ): Promise<ArtifactEnvelope<RunBundleManifest>> {
-    const directory = this.bundleDirectory(request);
+    const { directory, completionMarkerRequired } = this.bundleLocation(request);
     const marker = await markerAt(directory);
     if (
-      !marker ||
-      marker.runId !== request.locator.runId ||
-      marker.manifestContentHash !== request.locator.manifestContentHash ||
-      marker.synthetic !== true ||
-      marker.dataClassification !== 'synthetic'
+      (completionMarkerRequired && !marker) ||
+      (marker !== null &&
+        (marker.runId !== request.locator.runId ||
+          marker.manifestContentHash !== request.locator.manifestContentHash ||
+          marker.synthetic !== true ||
+          marker.dataClassification !== 'synthetic'))
     ) {
       throw new Error(
         'The requested filesystem bundle is not completed or does not match its locator.',
@@ -237,9 +634,10 @@ export class FilesystemRunBundleReader extends RunBundleReader {
       await readFile(path.join(directory, 'manifest.json'), 'utf8'),
     ) as ArtifactEnvelope<RunBundleManifest>;
     if (
-      manifest.contentHash !== marker.manifestContentHash ||
+      manifest.contentHash !== request.locator.manifestContentHash ||
+      sha256(manifest.data) !== manifest.contentHash ||
       manifest.dataClassification !== 'synthetic' ||
-      manifest.data.runId !== marker.runId ||
+      manifest.data.runId !== request.locator.runId ||
       manifest.data.synthetic !== true ||
       manifest.data.watermark !== 'SYNTHETIC - NOT FOR CLINICAL USE'
     ) {
@@ -259,7 +657,7 @@ export class FilesystemRunBundleReader extends RunBundleReader {
       throw new Error('The requested artifact is not declared by the bundle manifest.');
     const contentType = browseableArtifactTypes.get(artifact.artifactType);
     if (!contentType) throw new Error('The requested artifact type is not browser-previewable.');
-    const directory = this.bundleDirectory(request);
+    const directory = this.bundleLocation(request).directory;
     const target = path.resolve(directory, artifact.relativePath);
     if (!target.startsWith(`${directory}${path.sep}`)) {
       throw new Error('The requested bundle artifact path escapes the completed bundle.');
@@ -293,14 +691,28 @@ export class FilesystemRunBundleReader extends RunBundleReader {
     }
   }
 
-  private bundleDirectory(request: RunBundleReadRequest): string {
+  private bundleLocation(request: RunBundleReadRequest): {
+    readonly directory: string;
+    readonly completionMarkerRequired: boolean;
+  } {
     const expected = [request.tenantId, request.workspaceId, request.locator.runId]
       .map((value, index) => safeSegment(value, ['tenantId', 'workspaceId', 'runId'][index]!))
       .join('/');
-    if (request.locator.objectKey.replaceAll('\\', '/') !== expected) {
+    const objectKey = request.locator.objectKey.replaceAll('\\', '/');
+    if (objectKey === expected) {
+      return { directory: this.safePath(expected), completionMarkerRequired: true };
+    }
+    const segments = objectKey.split('/');
+    if (
+      !this.localScope ||
+      !sameScope(request, this.localScope) ||
+      segments.length !== 2 ||
+      safeSegment(segments[0]!, 'scenarioId') !== segments[0] ||
+      safeSegment(segments[1]!, 'runId') !== request.locator.runId
+    ) {
       throw new Error('The filesystem bundle locator is outside the authenticated scope.');
     }
-    return this.safePath(expected);
+    return { directory: this.safePath(objectKey), completionMarkerRequired: false };
   }
 
   private safePath(relativePath: string): string {
@@ -319,9 +731,10 @@ export class FilesystemRunBundleFolderOpener extends RunBundleFolderOpener {
   public constructor(
     private readonly publicationRoot: string,
     private readonly revealDirectory: (directory: string) => void | Promise<void>,
+    localScope?: TenantWorkspaceScope,
   ) {
     super();
-    this.reader = new FilesystemRunBundleReader(publicationRoot);
+    this.reader = new FilesystemRunBundleReader(publicationRoot, localScope);
   }
 
   override async open(request: RunBundleReadRequest): Promise<void> {

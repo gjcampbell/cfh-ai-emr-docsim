@@ -4,7 +4,7 @@ const pnpmScript = process.env.npm_execpath;
 if (!pnpmScript) throw new Error('pnpm executable path is unavailable.');
 for (const packageName of [
   '@synthetic-emr/persistence-postgres',
-  '@synthetic-emr/run-bundle-publisher-minio',
+  '@synthetic-emr/run-bundle-publisher-filesystem',
 ]) {
   const result = spawnSync(process.execPath, [pnpmScript, '--filter', packageName, 'test'], {
     stdio: 'inherit',

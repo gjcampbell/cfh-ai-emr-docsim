@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "release": "0.10.1-ui-first-local-launch",
+  "release": "0.11.1-unified-filesystem-document-library",
   "status": "phase-7-automated-slice-complete-external-certification-and-human-gates-pending",
   "implemented": [
     "strict-versioned-contracts-and-artifact-envelopes",
@@ -58,7 +58,7 @@
     "independent-role-human-review-state-machine",
     "persisted-legal-hold-aware-dry-run-retention-evaluations",
     "one-hundred-scenario-campaign-performance-smoke-test",
-    "containerized-postgresql-minio-collector-and-trace-viewer-service-profile",
+    "containerized-postgresql-filesystem-collector-and-trace-viewer-local-service-profile",
     "typed-comprehensive-home-health-assessment-facts",
     "dense-home-health-document-specific-projections",
     "home-health-richness-v1-density-gates",
@@ -67,10 +67,18 @@
     "one-command-ui-first-local-generation-studio-launch-and-operations-scripts",
     "envelope-aware-hash-verification-for-browseable-expected-qa-json",
     "document-centric-generation-studio-library-with-explained-variant-file-drill-in-and-expected-issues",
-    "loopback-filesystem-variant-folder-reveal-without-browser-storage-locators",
+    "authenticated-loopback-host-bridge-for-filesystem-variant-folder-reveal-without-browser-storage-locators",
     "generation-studio-run-browser-and-safe-completed-bundle-preview",
     "controlled-scenario-template-editor-with-compiler-validation",
-    "immutable-workspace-scoped-clinical-archetype-draft-revisions"
+    "immutable-workspace-scoped-clinical-archetype-draft-revisions",
+    "sixteen-document-dense-heart-failure-projections",
+    "cross-document-medication-order-plan-assessment-snapshots",
+    "complete-controlled-content-for-thirteen-industry-document-types",
+    "careficient-source-rule-to-generation-coverage-map",
+    "typed-dense-profiles-for-post-stroke-and-hospice-archetypes",
+    "post-acute-profile-v1-all-document-density-gate",
+    "shared-filesystem-repository-for-cli-service-worker-and-generation-studio",
+    "validated-read-through-cli-bundle-index-without-copy-or-import"
   ],
   "plannedNext": [
     "production-tls-ingress-secret-manager-identity-provider-and-operations-validation",
@@ -80,8 +88,7 @@
     "external-DICOM-validator-toolchain",
     "first-product-version-export-adapter-after-authority-is-supplied",
     "phase-2-clinical-and-visual-golden-approval",
-    "independent-legal-review-of-vendor-inspired-candidates",
-    "typed-dense-profiles-for-post-stroke-and-hospice-archetypes"
+    "independent-legal-review-of-vendor-inspired-candidates"
   ],
   "knownLimitations": [
     "Phase 2 clinical plausibility and visual golden approval require qualified human review.",
@@ -100,9 +107,11 @@
     "Retention is intentionally evaluation-only; no destructive deletion path exists.",
     "Human review records enforce independent roles and immutable targets but cannot establish reviewer qualifications or supply the pending clinical, visual, and legal approvals.",
     "The OASIS-E2 artifact is a controlled synthetic summary and does not reproduce CMS item wording or claim submission or conformance fidelity.",
-    "Dense clinical content currently covers the older-adult heart-failure home-health profile; post-stroke and hospice documents remain compact projections.",
+    "Dense controlled assessment profiles cover heart failure and post-stroke home health plus metastatic lung cancer and end-stage dementia hospice; their clinical plausibility remains pending qualified human approval.",
+    "The dense archetype profiles model a controlled current-state assessment rather than repeated observations or calculated longitudinal trends.",
+    "Eight source-rule concepts have deterministic mutations and expected-QA behavior; other cross-document comparisons remain guidance rather than implemented detector claims.",
+    "The industry taxonomy contains seventeen families, while thirteen document types currently have complete renderable definitions and controlled clinical fixtures.",
     "Occurrence schedules create distinct time-cutoff document instances but do not invent new clinical measurements; later occurrences repeat earlier facts unless the case ledger contains newer facts.",
-    "Generation Studio is local/service-profile oriented and its document library indexes only completed service-published bundles, deduplicated by scenario content; it does not index ordinary CLI output directories.",
     "The automatic Generation Studio session requires the explicit loopback Service-profile deployment flag and is not hosted identity; unrelated local processes remain inside the trusted-machine boundary.",
     "Clinical archetype drafts are metadata and density proposals only. They are not generation-eligible until a later reviewed catalog publication and ledger-materialization workflow is implemented."
   ]

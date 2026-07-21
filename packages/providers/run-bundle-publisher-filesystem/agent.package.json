@@ -1,7 +1,7 @@
 {
-  "purpose": "Publish completed, validated synthetic run bundles atomically to a tenant-scoped filesystem hierarchy.",
+  "purpose": "Index, read, and atomically publish validated synthetic run bundles in the shared local filesystem repository.",
   "boundedContext": "service-artifact-infrastructure",
-  "ownedAggregates": ["PublishedRunBundle", "BrowsableRunBundle"],
+  "ownedAggregates": ["PublishedRunBundle", "BrowsableRunBundle", "FilesystemBundleIndex"],
   "publicEntryPoints": ["src/index.ts"],
   "eventsPublished": [],
   "eventsConsumed": ["GenerationRunCompleted"],
@@ -17,6 +17,8 @@
   "testCommands": ["pnpm --filter @synthetic-emr/run-bundle-publisher-filesystem test"],
   "knownDecisionsAndLimitations": [
     "The publisher accepts only already-generated local bundles and verifies the manifest identity and synthetic labels before publication.",
+    "The local index projects atomic CLI bundles directly as completed run and campaign records for the configured loopback scope; it does not copy or import them.",
+    "Service-published bundles retain tenant/workspace paths and completion markers, while CLI bundles retain their scenario/run paths under the same configured output root.",
     "Browsable binary artifacts use raw-byte hashes; wrapped JSON artifacts validate their envelope identity and canonical data hash.",
     "A COMPLETED.json marker is created inside the staging directory before its atomic rename into the tenant-scoped publication root.",
     "The optional folder opener revalidates the completed scoped bundle and reveals only the manifest-declared PDF directory through a host-supplied operating-system action."

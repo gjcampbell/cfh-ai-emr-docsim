@@ -19,16 +19,51 @@ interface DocumentDensityRequirement {
 
 const homeHealthRichnessV1: Readonly<Record<string, DocumentDensityRequirement>> = {
   'active-orders': {
-    sourceFactCount: 4,
-    sectionCount: 1,
-    populatedFieldCount: 0,
+    sourceFactCount: 15,
+    sectionCount: 5,
+    populatedFieldCount: 20,
     tableRowCount: 4,
     narrativeWordCount: 0,
   },
+  'aide-visit-note': {
+    sourceFactCount: 15,
+    sectionCount: 8,
+    populatedFieldCount: 20,
+    tableRowCount: 2,
+    narrativeWordCount: 0,
+  },
+  'allergy-profile': {
+    sourceFactCount: 5,
+    sectionCount: 3,
+    populatedFieldCount: 9,
+    tableRowCount: 4,
+    narrativeWordCount: 0,
+  },
+  'discharge-summary': {
+    sourceFactCount: 30,
+    sectionCount: 10,
+    populatedFieldCount: 25,
+    tableRowCount: 11,
+    narrativeWordCount: 0,
+  },
+  'idt-care-plan': {
+    sourceFactCount: 35,
+    sectionCount: 13,
+    populatedFieldCount: 30,
+    tableRowCount: 11,
+    narrativeWordCount: 0,
+  },
+  'medical-social-work-note': {
+    sourceFactCount: 8,
+    sectionCount: 5,
+    populatedFieldCount: 12,
+    tableRowCount: 2,
+    narrativeWordCount: 0,
+  },
   'medication-profile': {
-    sourceFactCount: 4,
-    sectionCount: 1,
-    populatedFieldCount: 0,
+    sourceFactCount: 6,
+    sectionCount: 3,
+    populatedFieldCount: 10,
     tableRowCount: 4,
     narrativeWordCount: 0,
   },
@@ -46,6 +81,27 @@ const homeHealthRichnessV1: Readonly<Record<string, DocumentDensityRequirement>>
     tableRowCount: 3,
     narrativeWordCount: 0,
   },
+  'prn-visit-note': {
+    sourceFactCount: 22,
+    sectionCount: 7,
+    populatedFieldCount: 20,
+    tableRowCount: 10,
+    narrativeWordCount: 0,
+  },
+  recertification: {
+    sourceFactCount: 30,
+    sectionCount: 10,
+    populatedFieldCount: 25,
+    tableRowCount: 11,
+    narrativeWordCount: 0,
+  },
+  'referral-intake': {
+    sourceFactCount: 0,
+    sectionCount: 2,
+    populatedFieldCount: 13,
+    tableRowCount: 0,
+    narrativeWordCount: 0,
+  },
   'rn-visit-note': {
     sourceFactCount: 40,
     sectionCount: 8,
@@ -58,6 +114,20 @@ const homeHealthRichnessV1: Readonly<Record<string, DocumentDensityRequirement>>
     sectionCount: 15,
     populatedFieldCount: 35,
     tableRowCount: 10,
+    narrativeWordCount: 0,
+  },
+  'therapy-visit-note': {
+    sourceFactCount: 15,
+    sectionCount: 7,
+    populatedFieldCount: 18,
+    tableRowCount: 6,
+    narrativeWordCount: 0,
+  },
+  'visit-signature-log': {
+    sourceFactCount: 10,
+    sectionCount: 3,
+    populatedFieldCount: 18,
+    tableRowCount: 0,
     narrativeWordCount: 0,
   },
 };
@@ -92,5 +162,19 @@ export function assertHomeHealthRichnessV1(document: DocumentAst): void {
     throw new Error(
       `${document.documentType} failed home-health-richness-v1: ${errors.join('; ')}.`,
     );
+  }
+}
+
+export function assertPostAcuteProfileV1(document: DocumentAst): void {
+  const metrics = documentDensityMetrics(document);
+  const isReferral = document.documentType === 'referral-intake';
+  const requirements = isReferral
+    ? { sectionCount: 2, populatedFieldCount: 13, sourceFactCount: 0 }
+    : { sectionCount: 3, populatedFieldCount: 10, sourceFactCount: 2 };
+  const errors = (Object.keys(requirements) as (keyof typeof requirements)[])
+    .filter((key) => metrics[key] < requirements[key])
+    .map((key) => `${key} ${metrics[key]} is below ${requirements[key]}`);
+  if (errors.length > 0) {
+    throw new Error(`${document.documentType} failed post-acute-profile-v1: ${errors.join('; ')}.`);
   }
 }

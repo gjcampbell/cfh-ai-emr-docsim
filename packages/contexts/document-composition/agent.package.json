@@ -21,6 +21,7 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/document-composition test"],
   "knownDecisionsAndLimitations": [
-    "The home-health-richness-v1 gate applies to the controlled heart-failure slice; other archetypes retain compact projections pending their own typed clinical profiles."
+    "All four longitudinal archetypes use typed controlled assessment profiles and the post-acute-profile-v1 minimum density gate; the heart-failure slice retains stricter per-document home-health-richness-v1 thresholds.",
+    "Assessment snapshots reflect temporally eligible ledger facts; they do not imply repeated observations or calculated longitudinal trends."
   ]
 }

@@ -17,12 +17,12 @@ home-health fixture demonstrates multiple routine and PRN visits, discipline vis
 resumption-of-care / update assessments, orders and profile snapshots, care-plan and IDT reviews,
 signature-log snapshots, and recertifications.
 
-The older-adult heart-failure home-health slice now carries a typed comprehensive assessment,
-five-medication and five-order profiles, four active care-plan problems, and document-specific
-projections for the RN visit, plan of care, start-of-care assessment, and OASIS-E2 controlled
-summary. A versioned richness gate prevents these documents from regressing to placeholder-level
-content. The OASIS-E2 artifact is explicitly a synthetic controlled summary: it does not reproduce
-CMS item wording and does not claim submission or conformance fidelity.
+All four longitudinal archetypes carry typed controlled assessment profiles. Every applicable
+document receives patient/episode context and purpose-specific assessment, medication, order, or
+care-plan snapshots from temporally eligible ledger facts. A shared density gate covers every
+document, while the richer heart-failure slice retains stricter per-document thresholds across all
+16 home-health document types. OASIS-E2 and HOPE artifacts are synthetic controlled summaries:
+they do not reproduce complete official instruments or claim submission/conformance fidelity.
 
 Phase 3 adds an isolated evidence pipeline, a published generic profile, and two
 official-public-source-backed vendor-inspired candidates. Every profile property is evidence-linked
@@ -31,8 +31,9 @@ review; they make no compatibility, replica, or endorsement claim.
 
 Phase 4 adds a 17-family industry taxonomy and 13 complete document definitions across ambulatory,
 acute/ED, surgery, diagnostics, rehabilitation, and behavioral health. Fifty-two controlled fixture
-cases validate through the shared semantic AST, and every positive type renders through the same
-generic PDF provider without expanding the post-acute patient world.
+cases validate through the shared semantic AST; every required and optional positive-fixture field
+has document-specific controlled content and renders through the same generic PDF provider without
+expanding the post-acute patient world.
 
 Phase 5 adds FHIR R4 document Bundles, selected C-CDA R2.1 XML, exact structured provenance,
 round-trip validation, and PDF/structured agreement gates to every normal generation run. A strict
@@ -49,8 +50,9 @@ Phase 7 adds idempotent campaigns, an asynchronous tenant-scoped API, recoverabl
 leases, strict worker-side prepublication validation, atomic filesystem and MinIO bundle
 publication, coverage/dashboard and validation-only Template Studio views, independent-role review
 records, persisted dry-run retention decisions, OIDC/JWKS hosted authentication, and OTLP traces.
-The local Compose profile runs PostgreSQL, MinIO, the collector, Jaeger, API, and worker without
-committed credentials.
+The local Compose profile runs PostgreSQL, the collector, Jaeger, API, and worker without committed
+credentials. It mounts `output/runs` as the shared filesystem bundle repository; hosted deployments
+can continue to select MinIO.
 
 The local/service-profile Generation Studio at `http://127.0.0.1:4310/generation-studio` adds a
 document library with patient-profile/scenario grouping and variant-first file-tree navigation.
@@ -82,15 +84,18 @@ pnpm install
 pnpm ui
 ```
 
-`pnpm ui` initializes ignored local credentials when needed, builds and starts the complete Compose
-profile, waits for it to become healthy, and opens Generation Studio at
+`pnpm ui` initializes ignored local credentials when needed, starts a loopback-only host companion
+for the Studio's verified `Open folder` action, builds and starts the complete Compose profile, waits
+for it to become healthy, and opens Generation Studio at
 `http://127.0.0.1:4310/generation-studio`. `pnpm dev` is an alias for the same UI-first workflow.
 Generated documents appear in the Studio library after its background worker completes them.
+Bundles previously created with `pnpm synth generate` below `output/runs/` appear in the same
+library automatically; no import or copy step is required.
 
 ```text
 pnpm ui:status  # show local services
 pnpm ui:logs    # follow API and worker logs
-pnpm ui:stop    # stop services; generated Docker volumes are retained
+pnpm ui:stop    # stop services and the host companion; generated Docker volumes are retained
 ```
 
 The Studio uses its own fixed-scope local browser session, so you do not need to copy API tokens or

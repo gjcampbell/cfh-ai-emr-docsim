@@ -11,8 +11,6 @@ const values = {
   api_token: randomBytes(32).toString('base64url'),
   postgres_password: postgresPassword,
   postgres_connection: `postgresql://synthetic_service:${encodeURIComponent(postgresPassword)}@postgres:5432/synthetic_emr`,
-  minio_access_key: `synlocal${randomBytes(8).toString('hex')}`,
-  minio_secret_key: randomBytes(32).toString('base64url'),
 };
 
 for (const [name, value] of Object.entries(values)) {

@@ -2,7 +2,7 @@
   "purpose": "Expose an authenticated tenant-scoped HTTP API and local Generation Studio shell for campaign planning, verified bundle browsing, controlled archetype drafts, status, coverage dashboards, review workflow, retention dry-runs, and template validation.",
   "boundedContext": "generator-service-api",
   "ownedAggregates": [],
-  "publicEntryPoints": ["src/main.ts", "src/auth.ts"],
+  "publicEntryPoints": ["src/main.ts", "src/auth.ts", "src/host-folder-bridge.ts"],
   "eventsPublished": [],
   "eventsConsumed": [],
   "allowedDependencies": [
@@ -22,8 +22,9 @@
   "testCommands": ["pnpm --filter @synthetic-emr/generator-api test"],
   "knownDecisionsAndLimitations": [
     "Default offline tests use process-local memory state; hosted persistence requires the PostgreSQL provider.",
+    "Local filesystem mode composes PostgreSQL workflow state with a read-through index of validated CLI and service bundles from the shared output repository.",
     "An explicit trusted Service-profile setting enables the loopback Generation Studio's opaque process-local HttpOnly session fixed to the configured default scope; direct API clients continue to use bearer authentication.",
-    "Only that loopback Studio session can invoke the optional filesystem-backed document-folder reveal action; the API returns no storage path and does not enable it for hosted or MinIO deployments.",
+    "Only that loopback Studio session can invoke the optional filesystem-backed document-folder reveal action; containerized local service mode delegates the already-validated relative directory to a bearer-authenticated loopback host bridge, while hosted and MinIO deployments do not expose that action.",
     "The template studio validates controlled drafts but does not publish catalog releases.",
     "Hosted mode verifies signed OIDC JWT issuer, audience, JWKS signature, and tenant/workspace claims; TLS and identity-provider operations remain deployment gates."
   ]

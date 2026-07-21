@@ -5,16 +5,62 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import type { ArtifactEnvelope, RunBundleManifest } from '@synthetic-emr/contracts';
+import type {
+  ArtifactEnvelope,
+  CampaignPlan,
+  GenerationRunRecord,
+  RunBundleManifest,
+  ScenarioSpecification,
+} from '@synthetic-emr/contracts';
 import { sha256 } from '@synthetic-emr/domain-kernel';
+import {
+  CampaignRepository,
+  RunRepository,
+  type TenantWorkspaceScope,
+} from '@synthetic-emr/provider-contracts';
 
 import {
+  FilesystemIndexedCampaignRepository,
+  FilesystemIndexedRunRepository,
+  FilesystemRunBundleIndex,
   FilesystemRunBundleFolderOpener,
   FilesystemRunBundlePublisher,
   FilesystemRunBundleReader,
 } from './index.js';
 
 const temporaryDirectories: string[] = [];
+
+class EmptyRunRepository extends RunRepository {
+  override async save(_record: GenerationRunRecord): Promise<void> {}
+  override async get(
+    _scope: TenantWorkspaceScope,
+    _generationRunRecordId: string,
+  ): Promise<GenerationRunRecord | null> {
+    return null;
+  }
+  override async listForCampaign(
+    _scope: TenantWorkspaceScope,
+    _campaignId: string,
+  ): Promise<readonly GenerationRunRecord[]> {
+    return [];
+  }
+  override async list(_scope: TenantWorkspaceScope): Promise<readonly GenerationRunRecord[]> {
+    return [];
+  }
+}
+
+class EmptyCampaignRepository extends CampaignRepository {
+  override async save(_plan: CampaignPlan): Promise<void> {}
+  override async get(
+    _scope: TenantWorkspaceScope,
+    _campaignId: string,
+  ): Promise<CampaignPlan | null> {
+    return null;
+  }
+  override async list(_scope: TenantWorkspaceScope): Promise<readonly CampaignPlan[]> {
+    return [];
+  }
+}
 
 afterEach(async () => {
   await Promise.all(
@@ -54,7 +100,7 @@ describe('filesystem run-bundle publication', () => {
       artifactId: 'syn-artifact-publisher-test',
       artifactType: 'run-bundle-manifest',
       createdAt: data.generatedAt,
-      contentHash: 'b'.repeat(64),
+      contentHash: sha256(data),
       producer: 'synthetic-emr-factory',
       producerVersion: '0.8.1',
       sourceArtifactIds: [],
@@ -173,7 +219,7 @@ describe('filesystem run-bundle publication', () => {
       artifactId: 'syn-artifact-reader-manifest',
       artifactType: 'run-bundle-manifest',
       createdAt: data.generatedAt,
-      contentHash: 'b'.repeat(64),
+      contentHash: sha256(data),
       producer: 'synthetic-emr-factory',
       producerVersion: '0.8.1',
       sourceArtifactIds: [],
@@ -245,5 +291,155 @@ describe('filesystem run-bundle publication', () => {
     await expect(
       reader.readArtifact({ ...scope, locator, artifactId: 'syn-artifact-reader-pdf' }),
     ).rejects.toThrow('content-hash');
+  });
+
+  it('indexes atomic CLI bundles as completed local Studio runs without copying them', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'synthetic-cli-index-'));
+    temporaryDirectories.push(root);
+    const output = path.join(root, 'output', 'runs');
+    const scenario = {
+      schemaVersion: '1.0',
+      scenarioId: 'CLI-LIBRARY-001',
+      seed: 17,
+      purpose: 'qa-evaluation',
+      dataClassification: 'synthetic',
+      patient: {
+        archetype: 'older-adult-heart-failure-post-hospital',
+        ageRange: [76, 84],
+        sexAtBirth: 'female',
+        complexity: 'high',
+      },
+      episode: {
+        program: 'home-health',
+        careSetting: 'home',
+        startDate: '2026-07-20',
+        durationDays: 30,
+      },
+      staff: [
+        {
+          actorId: 'rn-case-manager',
+          role: 'registered-nurse',
+          documentationStyle: 'concise',
+        },
+      ],
+      documents: {
+        vendorProfile: 'generic-post-acute-v1',
+        include: ['rn-visit-note'],
+      },
+      mistakes: [],
+      variants: ['positive'],
+      outputs: {
+        formats: ['pdf'],
+        pdf: { watermark: 'SYNTHETIC - NOT FOR CLINICAL USE' },
+      },
+    } satisfies ScenarioSpecification;
+    const scenarioDataHash = sha256(scenario);
+    const scenarioEnvelope = {
+      schemaVersion: '1.0',
+      artifactId: 'syn-artifact-cli-scenario',
+      artifactType: 'scenario-specification',
+      createdAt: '2026-07-20T12:00:00.000Z',
+      contentHash: scenarioDataHash,
+      producer: 'synthetic-emr-factory',
+      producerVersion: '0.11.0',
+      sourceArtifactIds: [],
+      configurationHash: 'c'.repeat(64),
+      scenarioId: scenario.scenarioId,
+      generationSeed: scenario.seed,
+      catalogReleaseIds: ['catalog-test'],
+      dataClassification: 'synthetic',
+      data: scenario,
+    } satisfies ArtifactEnvelope<ScenarioSpecification>;
+    const runId = 'syn-run-cli-library-test';
+    const relativeScenario = 'scenario/source.json';
+    const relativePdf = 'documents/pdf/rn-visit-note.pdf';
+    const pdf = Buffer.from('%PDF-1.7\nSYNTHETIC - NOT FOR CLINICAL USE\n%%EOF');
+    const data = {
+      runId,
+      scenarioId: scenario.scenarioId,
+      variant: 'positive',
+      generatedAt: '2026-07-20T12:00:00.000Z',
+      synthetic: true,
+      watermark: 'SYNTHETIC - NOT FOR CLINICAL USE',
+      semanticHash: 'a'.repeat(64),
+      artifacts: [
+        {
+          artifactId: scenarioEnvelope.artifactId,
+          artifactType: scenarioEnvelope.artifactType,
+          relativePath: relativeScenario,
+          contentHash: scenarioEnvelope.contentHash,
+        },
+        {
+          artifactId: 'syn-artifact-cli-pdf',
+          artifactType: 'pdf',
+          relativePath: relativePdf,
+          contentHash: createHash('sha256').update(pdf).digest('hex'),
+        },
+      ],
+      stages: [],
+      validation: {
+        schemaValid: true,
+        referentialValid: true,
+        temporalValid: true,
+        mutationPrecisionValid: true,
+        renderValid: true,
+      },
+    } satisfies RunBundleManifest;
+    const manifest = {
+      schemaVersion: '1.0',
+      artifactId: 'syn-artifact-cli-manifest',
+      artifactType: 'run-bundle-manifest',
+      createdAt: data.generatedAt,
+      contentHash: sha256(data),
+      producer: 'synthetic-emr-factory',
+      producerVersion: '0.11.0',
+      sourceArtifactIds: [],
+      configurationHash: 'c'.repeat(64),
+      scenarioId: scenario.scenarioId,
+      generationSeed: scenario.seed,
+      catalogReleaseIds: ['catalog-test'],
+      dataClassification: 'synthetic',
+      data,
+    } satisfies ArtifactEnvelope<RunBundleManifest>;
+    const directory = path.join(output, scenario.scenarioId, runId);
+    await mkdir(path.join(directory, 'scenario'), { recursive: true });
+    await mkdir(path.join(directory, 'documents', 'pdf'), { recursive: true });
+    await writeFile(path.join(directory, relativeScenario), JSON.stringify(scenarioEnvelope));
+    await writeFile(path.join(directory, relativePdf), pdf);
+    await writeFile(path.join(directory, 'manifest.json'), JSON.stringify(manifest));
+
+    const scope = {
+      tenantId: 'syn-tenant-local',
+      workspaceId: 'syn-workspace-default',
+    };
+    const index = new FilesystemRunBundleIndex(output, scope);
+    const runs = new FilesystemIndexedRunRepository(new EmptyRunRepository(), index);
+    const campaigns = new FilesystemIndexedCampaignRepository(new EmptyCampaignRepository(), index);
+    const [run] = await runs.list(scope);
+    expect(run).toMatchObject({
+      scenarioId: scenario.scenarioId,
+      scenarioContentHash: scenarioDataHash,
+      status: 'completed',
+      attempt: 0,
+    });
+    expect(run?.bundleLocators).toHaveLength(1);
+    expect(run?.bundleLocators[0]?.objectKey).toBe(`${scenario.scenarioId}/${runId}`);
+    expect((await campaigns.get(scope, run!.campaignId))?.scenarios[0]?.scenario).toEqual(scenario);
+
+    const reader = new FilesystemRunBundleReader(output, scope);
+    await expect(
+      reader.readArtifact({
+        ...scope,
+        locator: run!.bundleLocators[0]!,
+        artifactId: 'syn-artifact-cli-pdf',
+      }),
+    ).resolves.toMatchObject({ contentType: 'application/pdf' });
+    await expect(
+      reader.readManifest({
+        tenantId: 'syn-tenant-other',
+        workspaceId: scope.workspaceId,
+        locator: run!.bundleLocators[0]!,
+      }),
+    ).rejects.toThrow('outside the authenticated scope');
   });
 });

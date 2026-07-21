@@ -22,26 +22,6 @@ services:
     restart: unless-stopped
     networks: [service_backend, host_access]
 
-  minio:
-    image: quay.io/minio/minio:RELEASE.2025-07-23T15-54-02Z@sha256:d249d1fb6966de4d8ad26c04754b545205ff15a62e4fd19ebd0f26fa5baacbc0
-    command: server /data --console-address :9001
-    environment:
-      MINIO_ROOT_USER_FILE: /run/secrets/minio_access_key
-      MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_secret_key
-    secrets: [minio_access_key, minio_secret_key]
-    volumes:
-      - minio_data:/data
-    ports:
-      - '127.0.0.1:9000:9000'
-      - '127.0.0.1:9001:9001'
-    healthcheck:
-      test: ['CMD', 'mc', 'ready', 'local']
-      interval: 5s
-      timeout: 5s
-      retries: 20
-    restart: unless-stopped
-    networks: [service_backend, host_access]
-
   jaeger:
     image: jaegertracing/all-in-one:1.68.0@sha256:6279882637ae03e70f519965d2ba5ca84cb785f4baf4f0d7237e827a37c33a42
     environment:
@@ -75,17 +55,17 @@ services:
     secrets:
       - api_token
       - postgres_connection
-      - minio_access_key
-      - minio_secret_key
+    volumes:
+      - ./output/runs:/app/output/runs:ro
     depends_on:
       postgres:
-        condition: service_healthy
-      minio:
         condition: service_healthy
       otel-collector:
         condition: service_started
     ports:
       - '127.0.0.1:4310:4310'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     read_only: true
     tmpfs: [/tmp]
     security_opt: [no-new-privileges:true]
@@ -103,14 +83,11 @@ services:
     secrets:
       - api_token
       - postgres_connection
-      - minio_access_key
-      - minio_secret_key
     volumes:
       - worker_scratch:/app/tmp/service-worker
+      - ./output/runs:/app/output/runs
     depends_on:
       postgres:
-        condition: service_healthy
-      minio:
         condition: service_healthy
       otel-collector:
         condition: service_started
@@ -128,14 +105,8 @@ secrets:
     file: ./deployments/local/secrets/postgres_password
   postgres_connection:
     file: ./deployments/local/secrets/postgres_connection
-  minio_access_key:
-    file: ./deployments/local/secrets/minio_access_key
-  minio_secret_key:
-    file: ./deployments/local/secrets/minio_secret_key
-
 volumes:
   postgres_data:
-  minio_data:
   worker_scratch:
 
 networks:

@@ -73,9 +73,12 @@ describe('service API configuration', () => {
     );
 
     expect(development.service.api.automaticLocalStudioSession).toBe(false);
+    expect(development.service.api.localFolderRevealEndpoint).toBeNull();
     expect(service.service.api.authentication).toBe('local-bearer');
     expect(service.service.api.automaticLocalStudioSession).toBe(true);
+    expect(service.service.api.localFolderRevealEndpoint).toBe('http://host.docker.internal:4312');
     expect(hosted.service.api.authentication).toBe('oidc-jwt');
     expect(hosted.service.api.automaticLocalStudioSession).toBe(false);
+    expect(hosted.service.api.localFolderRevealEndpoint).toBeNull();
   });
 });

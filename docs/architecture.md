@@ -47,12 +47,14 @@ artifact filename. Snapshot composition is cut off at the occurrence time so an 
 cannot expose later facts. A resumption-of-care assessment is an `oasis-e2-assessment` occurrence
 with event type `resumption-of-care`, allowing more than one ROC without adding a duplicate type.
 
-The home-health heart-failure richness profile extends that ledger with typed assessment findings,
-additional medications, orders, and care-plan problems. Document composition projects those facts
-by assessment domain and document purpose. `home-health-richness-v1` enforces source-fact, section,
-field, table-row, and narrative thresholds for the RN visit, medication profile, active orders,
-plan of care, start-of-care assessment, and OASIS-E2 controlled summary. Intentional QA mutations
-remove only their selected fact, preserving untargeted peer rows on dense surfaces.
+Each of the four longitudinal archetypes has a typed controlled assessment profile. Document
+composition projects temporally eligible facts by assessment domain, document purpose, and
+occurrence cutoff, including medication, order, plan, and cross-discipline snapshots where the
+ledger supports them. `post-acute-profile-v1` enforces minimum source-fact, section, and field
+density for every applicable document. The heart-failure slice adds stricter
+`home-health-richness-v1` thresholds for all 16 home-health types because it has a larger medication,
+order, and care-plan set. Intentional QA mutations remove only their selected fact, preserving
+untargeted peer rows on dense surfaces.
 
 Phase 3 adds two bounded contexts. Research Evidence owns source metadata, exact response-byte
 hashes, immutable snapshots, citations, and profile evidence sets. Vendor Profiles requires every
@@ -133,13 +135,17 @@ MinIO uploads immutable files under a scoped prefix and writes `COMPLETED.json` 
 receive locators only from a completed logical generation record.
 
 Generation Studio remains a presentation application over the service API. The browser never opens
-raw `file://` or `s3://` locators. A provider-backed bundle reader first verifies the authenticated
-tenant/workspace prefix, completion marker, manifest identity, declared artifact identifier, safe
-relative path, previewable media type, and byte hash. The variant detail projection reads expected
-issues from that bundle's verified expected-QA ledger rather than inferring clinical state. In the
-filesystem-backed loopback profile only, a separate provider verifies the completed scoped bundle and
-asks the host operating system to reveal the manifest-declared PDF directory; the directory path is
-not serialized to the browser, and the action is unavailable to bearer-only and hosted sessions.
+raw `file://` or `s3://` locators. Local Service mode and the CLI share `output/runs` as one
+filesystem repository. A read-through filesystem index projects atomically completed CLI bundles as
+local-scope campaign/run records without copying them, while service publications retain scoped
+completion markers in the same root. The provider-backed reader verifies scope, manifest identity
+and canonical hash, declared artifact identifier, safe relative path, previewable media type, and
+byte hash. The variant detail projection reads expected issues from that bundle's verified
+expected-QA ledger rather than inferring clinical state. In a filesystem-backed loopback profile, a
+separate provider verifies the bundle before a bearer-authenticated loopback host companion
+independently validates the repository-relative PDF directory and asks the host operating system to
+reveal it. Neither the path nor the companion credential is serialized to the browser, and the
+action is unavailable to bearer-only and hosted sessions.
 Scenario submission calls the same controlled compiler used by generation rather than reproducing
 compiler rules in browser code.
 

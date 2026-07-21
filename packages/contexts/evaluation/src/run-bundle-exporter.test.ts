@@ -18,7 +18,7 @@ const identity: RunBundleIdentity = {
 
 describe('runBundleId', () => {
   it('uses the current output-affecting pipeline release in generation provenance', () => {
-    expect(GENERATION_PIPELINE_VERSION).toBe('0.10.0');
+    expect(GENERATION_PIPELINE_VERSION).toBe('0.11.0');
   });
 
   it('keeps legacy names for defaults and gives scheduled occurrences collision-free names', () => {

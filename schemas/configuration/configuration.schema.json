@@ -176,6 +176,7 @@
             "bodyLimitBytes",
             "authentication",
             "automaticLocalStudioSession",
+            "localFolderRevealEndpoint",
             "tokenSecretFile",
             "oidc"
           ],
@@ -185,6 +186,10 @@
             "bodyLimitBytes": { "type": "integer", "minimum": 1024, "maximum": 10485760 },
             "authentication": { "enum": ["local-bearer", "oidc-jwt"] },
             "automaticLocalStudioSession": { "type": "boolean" },
+            "localFolderRevealEndpoint": {
+              "type": ["string", "null"],
+              "pattern": "^https?://"
+            },
             "tokenSecretFile": { "type": ["string", "null"] },
             "oidc": {
               "type": "object",

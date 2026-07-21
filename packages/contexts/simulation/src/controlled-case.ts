@@ -17,6 +17,8 @@ import type {
 } from '@synthetic-emr/contracts';
 import { clinicalQuantity, syntheticId } from '@synthetic-emr/domain-kernel';
 
+import { controlledAssessmentProfileFacts } from './controlled-assessment-profiles.js';
+
 function dateAt(startDate: string, dayOffset: number, time: string): string {
   const date = new Date(`${startDate}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + dayOffset);
@@ -859,6 +861,7 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
   ) {
     facts.push(...richHeartFailureFacts(episodeId, dischargeAt, socAt));
   }
+  facts.push(...controlledAssessmentProfileFacts(scenario.patient.archetype, episodeId, socAt));
 
   for (const input of scenario.mistakes) {
     if (!['ALL-001', 'DIS-001', 'IDT-001', 'SIG-001', 'TMP-001'].includes(input.targetRule)) {

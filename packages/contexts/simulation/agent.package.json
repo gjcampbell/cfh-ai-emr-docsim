@@ -17,6 +17,8 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/simulation test"],
   "knownDecisionsAndLimitations": [
-    "Initial package groups four closely coupled contexts for one working family; split when a second family needs independent lifecycle."
+    "Initial package groups four closely coupled contexts for one working family; split when a second family needs independent lifecycle.",
+    "Each supported longitudinal archetype has a deterministic controlled assessment profile; clinical plausibility remains subject to qualified human review.",
+    "Dense profiles model controlled current-state assessment facts rather than inferred longitudinal measurements."
   ]
 }

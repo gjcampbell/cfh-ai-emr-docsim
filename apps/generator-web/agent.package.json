@@ -18,7 +18,7 @@
   "testCommands": ["pnpm --filter @synthetic-emr/generator-web test"],
   "knownDecisionsAndLimitations": [
     "The local Generation Studio receives an automatic fixed-scope HttpOnly session; bearer and tenant/workspace values are absent from browser JavaScript.",
-    "The default document library groups completed service publications by patient archetype and scenario content, explains each variant, drills from variants into their files, and shows expected issues from verified expected-QA ledgers.",
+    "The default document library groups completed indexed CLI and service bundles by patient archetype, collapses duplicate publications while retaining distinct historical bundle snapshots, explains each variant, drills from variants into their files, and shows expected issues from verified expected-QA ledgers.",
     "Filesystem-backed loopback sessions can request that the host reveal a verified variant PDF folder without receiving its storage locator; hosted, MinIO, and bearer-only sessions do not expose that action.",
     "The explicit bearer connection form remains a non-default fallback when the API host does not provide an automatic local Studio session.",
     "Clinical archetype drafts are versioned authoring proposals and are never generation-eligible in this slice."

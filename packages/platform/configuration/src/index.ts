@@ -68,6 +68,7 @@ export interface ApplicationConfiguration {
       readonly bodyLimitBytes: number;
       readonly authentication: 'local-bearer' | 'oidc-jwt';
       readonly automaticLocalStudioSession: boolean;
+      readonly localFolderRevealEndpoint: string | null;
       readonly tokenSecretFile: string | null;
       readonly oidc: {
         readonly issuer: string | null;

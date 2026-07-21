@@ -41,6 +41,20 @@ with the same manifest hash is idempotent; a different hash for the same scoped 
 Published locators retain the run ID, manifest hash, byte count, synthetic classification, and
 publication time.
 
+The loopback Service profile uses the configured `output/runs` filesystem as the shared bundle
+repository for direct CLI generation, worker publication, API reads, and Generation Studio. A
+filesystem persistence adapter discovers final CLI `scenario/run` directories, verifies the
+manifest and scenario envelopes, and projects them into the fixed local tenant/workspace without a
+copy or import operation. Service publications remain under `tenant/workspace/run` and require a
+completion marker. PostgreSQL continues to own mutable workflow and queue state; the filesystem is
+authoritative for completed local bundle bytes.
+
+Because the local API runs in a container, its verified folder-reveal adapter delegates only a
+repository-relative PDF directory to a bearer-authenticated companion bound to the host loopback
+interface. The companion independently validates the supported CLI/service layout, real-path
+containment, and directory type before invoking the host file browser. Hosted and object-storage
+profiles do not configure this companion.
+
 The service API supports local bearer authentication only for a loopback development deployment.
 For the same loopback boundary, Generation Studio receives an opaque process-local browser-session
 cookie mapped to the configured default tenant/workspace; the bearer token is never exposed to

@@ -2,8 +2,10 @@
 
 Phase 7 adds an asynchronous modular-monolith service profile. The API plans tenant-scoped work in
 PostgreSQL; the worker leases an immutable scenario snapshot, generates into local scratch, runs the
-strict CLI bundle validator, and publishes completed bundles to MinIO. `COMPLETED.json` is written
-last so a partial object prefix is never returned as a completed run.
+strict CLI bundle validator, and publishes completed bundles into the shared `output/runs`
+filesystem repository. Service publications write `COMPLETED.json` before their atomic final rename;
+direct CLI generation already atomically renames its complete scenario/run directory. The local API
+indexes both layouts through the same filesystem adapter.
 
 ## Local startup
 
@@ -34,7 +36,6 @@ loopback only:
 
 - API health: `http://127.0.0.1:4310/health`
 - Generation Studio: `http://127.0.0.1:4310/generation-studio`
-- MinIO console: `http://127.0.0.1:9001`
 - Jaeger traces: `http://127.0.0.1:16686`
 - PostgreSQL: `127.0.0.1:5432`
 
@@ -54,12 +55,14 @@ Service profile and must remain disabled for other network topologies. It is a t
 convenience, not a hosted identity mechanism. Cookies do not isolate ports, so unrelated local
 processes remain part of that trusted-machine boundary.
 
-Studio opens on a document-centric library. It deduplicates repeated completed submissions by
-scenario content, groups documents under the patient archetype and scenario, and lists positive,
-matched-negative, repaired, incomplete, historical-distractor, and source-authority variants with an
-explanation of each controlled purpose. Expanding a variant lists its own files; its detail pane shows
-expected issues read from the bundle's expected-QA ledger. Generation-run history remains available
-on a separate tab. Studio opens only manifest-declared PDF/image artifacts from completed published
+Studio opens on a document-centric library. It collapses duplicate publications of the same bundle
+set while preserving distinct historical generation snapshots, groups documents under the patient
+archetype and scenario, and lists positive, matched-negative, repaired, incomplete,
+historical-distractor, and source-authority variants with an explanation of each controlled purpose.
+The scenario card shows the producing pipeline version and every variant shows its immutable bundle
+run identifier, so older snapshots remain distinguishable. Expanding a variant lists its own files;
+its detail pane shows expected issues read from the bundle's expected-QA ledger. Generation-run
+history remains available on a separate tab. Studio opens only manifest-declared PDF/image artifacts from complete indexed
 bundles, validates and submits controlled scenario templates, and creates immutable
 clinical-archetype draft revisions. Bundle bytes are proxied through the authenticated API: raw
 filesystem and MinIO locators are never exposed as directly navigable document URLs, and artifact
@@ -69,13 +72,19 @@ recorded by the manifest.
 
 When the loopback Service profile uses filesystem publication, each variant item also offers an
 `Open folder` action. The server revalidates the fixed-scope local Studio session, completed-bundle
-locator, manifest, and manifest-declared PDF directory before asking the host operating system to
-reveal it. The action is omitted for MinIO, hosted authentication, and bearer-only Studio sessions;
-the filesystem path is never returned to browser JavaScript.
+locator, manifest, and manifest-declared PDF directory. In containerized local mode it then sends
+only the validated repository-relative directory to a bearer-authenticated companion bound to the
+host loopback interface; that companion revalidates path shape and containment before asking the
+host operating system to reveal it. `pnpm ui` starts the companion and `pnpm ui:stop` stops it. The
+action is omitted for MinIO, hosted authentication, and bearer-only Studio sessions; the filesystem
+path and bridge credential are never returned to browser JavaScript.
 
-The library indexes service submissions in the authenticated tenant/workspace. Maintained scenario
-templates and ordinary CLI output directories do not appear until they are submitted and published
-through the service workflow.
+Local Service mode mounts `output/runs` into both the API and worker. Service-worker bundles are
+stored as `tenant/workspace/run`; direct CLI bundles remain `scenario/run`. The filesystem index
+validates manifest identity, canonical manifest and scenario-envelope hashes, synthetic labeling,
+path containment, and local scope before exposing either layout. Existing CLI bundles therefore
+appear automatically after a Studio refresh—there is no import, copy, or PostgreSQL seeding step.
+Hosted mode remains free to select MinIO and does not expose unscoped local CLI directories.
 
 Clinical-archetype drafts record proposed document obligations and content-density targets. They
 are always marked `not-published`, require clinical and visual review, and cannot be selected for
@@ -88,11 +97,12 @@ Useful verification commands:
 pnpm service:test:integration
 pnpm agent:verify
 docker compose logs -f generator-api generator-worker
-docker compose down
+pnpm ui:stop
 ```
 
-The integration command checks PostgreSQL row-level scope isolation and exclusive leasing, then
-performs a real MinIO publication and idempotent retry. Volumes are retained by ordinary `down`.
+The integration command checks PostgreSQL row-level scope isolation and exclusive leasing plus
+filesystem publication, indexed CLI discovery, hash validation, and idempotent retry. PostgreSQL and
+worker-scratch volumes are retained by ordinary `down`; generated bundles remain in `output/runs`.
 
 An existing PostgreSQL volume created before Generation Studio needs the idempotent `002` migration
 once before archetype drafting is used:

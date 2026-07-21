@@ -22,7 +22,7 @@
     "ui": "node tools/start-generation-studio.mjs",
     "ui:logs": "docker compose logs -f generator-api generator-worker",
     "ui:status": "docker compose ps",
-    "ui:stop": "docker compose down",
+    "ui:stop": "node tools/stop-generation-studio.mjs",
     "cli:dev": "tsx --watch apps/generator-cli/src/main.ts",
     "service:api": "tsx apps/generator-api/src/main.ts",
     "service:init": "node tools/init-service-secrets.mjs",

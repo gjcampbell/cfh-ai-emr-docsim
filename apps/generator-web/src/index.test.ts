@@ -28,6 +28,9 @@ describe('Generation Studio shell', () => {
     expect(html).toContain('id="variant-issues"');
     expect(html).toContain("item.artifactType==='expected-qa-ledger'");
     expect(html).toContain("finding.disposition!=='no-finding'");
+    expect(html).toContain('const bundleSetKey=run.publishedBundles.map(locator=>locator.runId)');
+    expect(html).toContain("fact('Pipeline',producerVersions.join(', '))");
+    expect(html).toContain("element('span','variant-bundle',bundle.manifest.runId)");
     expect(html).toContain("folderButton.dataset.testid='open-variant-folder'");
     expect(html).toContain("bundle.base+'/reveal-documents'");
     expect(html).toContain("split('--')");
@@ -62,7 +65,7 @@ describe('Generation Studio shell', () => {
     expect(rootPackage.scripts['ui']).toBe('node tools/start-generation-studio.mjs');
     expect(rootPackage.scripts['dev']).toBe(rootPackage.scripts['ui']);
     expect(rootPackage.scripts['ui:logs']).toContain('generator-api generator-worker');
-    expect(rootPackage.scripts['ui:stop']).toBe('docker compose down');
+    expect(rootPackage.scripts['ui:stop']).toBe('node tools/stop-generation-studio.mjs');
     expect(rootPackage.scripts['cli:dev']).toContain('apps/generator-cli');
   });
 });

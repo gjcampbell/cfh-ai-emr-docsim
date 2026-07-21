@@ -30,7 +30,7 @@ import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
 
 import { assertValidation, validatePdfDocumentAgreement, validateVariant } from './validation.js';
 
-export const GENERATION_PIPELINE_VERSION = '0.10.0';
+export const GENERATION_PIPELINE_VERSION = '0.11.0';
 
 export interface BundleExportInput {
   readonly plan: CompiledScenarioPlan;

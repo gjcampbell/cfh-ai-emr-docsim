@@ -112,6 +112,7 @@ h1 { font-size: 20pt; margin: 4px 0 3px; color: var(--accent); }
 .fidelity { color: #536979; font-size: 8pt; margin-bottom: 9px; }
 .banner { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 18px; padding: 9px 11px; background: #eef5f7; border: 1px solid #b8cdd5; }
 .banner span { overflow-wrap: anywhere; }
+.banner .document-id { grid-column: 1 / -1; font-size: 7.5pt; white-space: nowrap; overflow-wrap: normal; }
 .label { color: #536979; font-size: 8pt; text-transform: uppercase; margin-right: 4px; }
 section { margin: 0 0 16px; break-inside: avoid; }
 section:has(> .narrative) { break-inside: auto; }
@@ -131,14 +132,12 @@ tr { break-inside: avoid; }
 .addendum { margin-top: 18px; padding: 10px 12px; border: 1px solid #8aa5b0; background: #f7fafb; break-inside: avoid; }
 .addendum h3 { margin: 0 0 6px; color: #173f52; font-size: 10pt; }
 .meta { color: #566a75; font-size: 8.5pt; margin-top: 5px; }
-footer.content { margin-top: 22px; border-top: 1px solid #b8cdd5; padding-top: 7px; color: #536979; font-size: 8pt; display: flex; justify-content: space-between; }
 </style></head><body>
 <div class="watermark">${escapeHtml(document.watermark)}</div>
-<header><div class="eyebrow">${escapeHtml(presentation.eyebrow)}</div><h1>${escapeHtml(document.title)}</h1><div class="fidelity">${escapeHtml(presentation.fidelityLabel)}</div>
-<div class="banner">${presentation.patientBannerFieldOrder.map((key) => `<span><b class="label">${escapeHtml(presentation.patientBannerLabels[key] ?? key)}</b>${escapeHtml(bannerValues[key] ?? '')}</span>`).join('')}</div></header>
+<header><div class="eyebrow">${escapeHtml(presentation.eyebrow)}</div><h1>${escapeHtml(document.title)}</h1><div class="fidelity">${escapeHtml(presentation.fidelityLabel)} · ${escapeHtml(document.watermark)}</div>
+<div class="banner">${presentation.patientBannerFieldOrder.map((key) => `<span${key === 'documentId' ? ' class="document-id"' : ''}><b class="label">${escapeHtml(presentation.patientBannerLabels[key] ?? key)}</b>${escapeHtml(bannerValues[key] ?? '')}</span>`).join('')}</div></header>
 <main>${sections.map((section) => `<section><h2>${escapeHtml(section.heading)}</h2>${section.blocks.map(renderBlock).join('')}</section>`).join('')}
 ${document.addenda.map((addendum) => `<aside class="addendum" id="${escapeHtml(addendum.evidenceAnchorId)}"><h3>Addendum - ${escapeHtml(addendum.authoredAt)}</h3><div>${escapeHtml(addendum.text)}</div></aside>`).join('')}</main>
-<footer class="content"><span>${escapeHtml(document.watermark)}</span><span>${escapeHtml(document.documentId)}</span></footer>
 </body></html>`;
 }
 
@@ -231,15 +230,17 @@ export class PlaywrightPdfRenderProvider extends PdfRenderProvider {
       );
       const loaded = await PDFDocument.load(bytes);
       const extractedText = await extractText(new Uint8Array(bytes));
-      const requiredLabelsPresent = [
+      const requiredLabels = [
         request.document.title,
         request.document.documentId,
         request.document.watermark,
-      ].every((label) => extractedText.includes(label));
+      ];
+      const missingLabels = requiredLabels.filter((label) => !extractedText.includes(label));
+      const requiredLabelsPresent = missingLabels.length === 0;
       if (!requiredLabelsPresent || !layoutWithinBounds || loaded.getPageCount() < 1) {
         throw new ProviderError(
           'RenderValidationError',
-          `PDF validation failed for ${request.document.documentId}.`,
+          `PDF validation failed for ${request.document.documentId}: missingLabels=${missingLabels.join('|') || 'none'}; layoutWithinBounds=${layoutWithinBounds}; pageCount=${loaded.getPageCount()}.`,
           false,
         );
       }

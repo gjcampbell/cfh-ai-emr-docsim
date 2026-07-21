@@ -29,10 +29,22 @@ reproducibility checks pass offline.
   medications, five orders, and four active care-plan problems.
 - Document-specific dense RN, medication, order, plan-of-care, start-of-care, and OASIS-E2
   controlled-summary projections guarded by `home-health-richness-v1` thresholds.
+- Patient/episode context and source-fact-backed clinical projections for all 16 home-health
+  document types. Visit, plan, team, recertification, and closure documents carry applicable
+  medication, order, assessment, and goal snapshots.
+- Archetype-specific comprehensive-assessment profiles for post-stroke home health and hospice
+  metastatic lung cancer and end-stage dementia. A shared `post-acute-profile-v1` gate prevents
+  every applicable document family from regressing to a sparse shell.
+- Complete controlled content for every required and optional field in all 13 renderable industry
+  definitions.
+- A source-rule-to-generation crosswalk in
+  `docs/careficient-ai-qa-generation-coverage.md` that distinguishes visible comparisons from the
+  eight deterministic defect targets.
 
-The OASIS-E2 output remains a repository-controlled synthetic summary. It does not reproduce the
-complete CMS instrument or claim submission/conformance fidelity. Dense content profiles for the
-post-stroke and hospice archetypes remain future work rather than inferred clinical content.
+The OASIS-E2 and HOPE outputs remain repository-controlled synthetic summaries. They do not
+reproduce complete official instruments or claim submission/conformance fidelity. Typed dense
+profiles now cover all four archetypes, but their clinical plausibility still requires qualified
+human approval and they do not infer repeated observations or longitudinal trends.
 
 The guide's Phase 2 clinical-review exit criterion is not self-certifying. Catalog entries and
 coverage reports remain `pending-human-review`, and Phase 2 goldens cannot be promoted until a
@@ -134,15 +146,20 @@ certification claim.
 - The authenticated API exposes asynchronous run status, completed-bundle locators, whole-run
   resume, campaign work/run listings, catalogs, coverage/dashboard projections, reviews, retention
   evaluation history, and validation-only Template Studio workflows.
-- Generation Studio provides a document-centric, scenario-deduplicated library grouped by patient
-  archetype. Each explained variant drills into its own document files and shows expected issues from
-  the hash-verified expected-QA ledger beside completed PDF previews. The filesystem-backed loopback
-  profile can reveal the verified variant PDF directory in the host file browser without returning a
-  raw storage locator. Workspace generation history remains a separate view alongside controlled
+- Generation Studio provides a document-centric library grouped by patient archetype. It collapses
+  duplicate publications of the same bundle set while retaining distinct historical generation
+  snapshots and showing their pipeline and bundle identifiers. Each explained variant drills into
+  its own document files and shows expected issues from the hash-verified expected-QA ledger beside
+  completed PDF previews. The filesystem-backed loopback profile uses an authenticated host
+  companion to reveal the twice-validated variant PDF directory in the host file browser without
+  returning a raw storage locator. Workspace generation history remains a separate view alongside controlled
   scenario-template validation/submission and immutable clinical-archetype draft revisions. Drafts
   are explicitly not generation-eligible and require later reviewed catalog publication plus ledger
   materialization. Its loopback UI opens with an opaque, process-local, fixed-scope `HttpOnly`
   browser session and contains no bearer or tenant/workspace controls.
+- Local CLI generation, service-worker publication, API bundle reads, and the Studio library now use
+  one mounted `output/runs` filesystem repository. A validated read-through index exposes atomic CLI
+  bundles directly to the fixed local scope without copying them or creating import records.
 - PostgreSQL persistence uses forced tenant/workspace row-level security, transactional campaign +
   work + outbox submission, exclusive `SKIP LOCKED` leasing, heartbeats, attempt limits, and expired
   lease recovery.
@@ -155,14 +172,15 @@ certification claim.
   session is automatic only under the explicit Service-profile deployment flag and cannot override
   the configured default scope. The hosted profile disables that flag and verifies signed OIDC JWTs
   through JWKS, issuer, audience, and tenant/workspace claims.
-- OTLP/HTTP traces carry operational metadata only. The Compose profile includes PostgreSQL, MinIO,
-  OpenTelemetry Collector, Jaeger, API, and worker containers with generated file-mounted secrets.
+- OTLP/HTTP traces carry operational metadata only. The local Compose profile includes PostgreSQL,
+  OpenTelemetry Collector, Jaeger, API, and worker containers with generated file-mounted secrets
+  and a shared host-mounted bundle repository.
 - Human review requires independent role decisions against an immutable content hash. Retention
   evaluations persist legal-hold and review-aware decisions but remain dry-run only.
-- Automated recovery tests and a 100-scenario planning smoke budget pass. Live container integration
-  passed PostgreSQL isolation/leasing, MinIO publication/retry, and repeated API-to-worker generation:
-  both independent submissions completed on their first attempt and resolved to the same six
-  byte-identical MinIO bundle locators, with API and worker traces in Jaeger.
+- Automated recovery tests and a 100-scenario planning smoke budget pass. PostgreSQL
+  isolation/leasing, filesystem publication/indexing, and MinIO publication/retry adapters are
+  covered independently. The local API and worker now share the host `output/runs` repository so
+  CLI and service-generated bundles resolve through the same Studio library.
 
 This is an operationally tested service slice, not a production security/availability/compliance
 certification. Real TLS ingress, identity-provider administration, secret rotation, tenant-registry

@@ -12,7 +12,10 @@ import { buildCoverageReport, type CoverageReport } from '@synthetic-emr/evaluat
 import { OtlpHttpTelemetryProvider } from '@synthetic-emr/observability-opentelemetry';
 import { createPostgresServiceProviders } from '@synthetic-emr/persistence-postgres';
 import {
+  FilesystemIndexedCampaignRepository,
+  FilesystemIndexedRunRepository,
   FilesystemRunBundleFolderOpener,
+  FilesystemRunBundleIndex,
   FilesystemRunBundleReader,
 } from '@synthetic-emr/run-bundle-publisher-filesystem';
 import { MinioRunBundleReader } from '@synthetic-emr/run-bundle-publisher-minio';
@@ -84,6 +87,51 @@ async function revealInFileBrowser(directory: string): Promise<void> {
   });
 }
 
+export function publicationRelativeDirectory(publicationRoot: string, directory: string): string {
+  const root = path.resolve(publicationRoot);
+  const target = path.resolve(directory);
+  const relative = path.relative(root, target);
+  if (
+    !relative ||
+    relative === '..' ||
+    relative.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relative)
+  ) {
+    throw new Error('The document directory is outside the filesystem publication root.');
+  }
+  return relative.replaceAll(path.sep, '/');
+}
+
+function localFolderReveal(
+  endpointValue: string,
+  apiToken: string,
+  publicationRoot: string,
+): (directory: string) => Promise<void> {
+  const endpoint = new URL('/reveal', endpointValue);
+  if (
+    endpoint.protocol !== 'http:' ||
+    !['host.docker.internal', '127.0.0.1', 'localhost'].includes(endpoint.hostname)
+  ) {
+    throw new Error('The local folder reveal endpoint must be a trusted loopback host bridge.');
+  }
+  return async (directory: string): Promise<void> => {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${apiToken}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        relativePath: publicationRelativeDirectory(publicationRoot, directory),
+      }),
+    });
+    if (!response.ok) {
+      const detail = (await response.text()).trim();
+      throw new Error(detail || `The host folder bridge returned ${response.status}.`);
+    }
+  };
+}
+
 export async function main(): Promise<void> {
   const repositoryRoot = process.cwd();
   const configuration = await loadConfiguration(repositoryRoot);
@@ -117,11 +165,15 @@ export async function main(): Promise<void> {
       : null;
   const state = postgres ?? recorded;
   const publication = configuration.service.bundlePublication;
-  const filesystemPublicationRoot = path.resolve(
-    repositoryRoot,
-    configuration.service.worker.scratchRootDirectory,
-    'published',
-  );
+  const localScope = {
+    tenantId: configuration.service.tenancy.defaultTenantId,
+    workspaceId: configuration.service.tenancy.defaultWorkspaceId,
+  };
+  const filesystemRepositoryRoot = path.resolve(repositoryRoot, configuration.output.rootDirectory);
+  const filesystemIndex =
+    publication.provider === 'filesystem'
+      ? new FilesystemRunBundleIndex(filesystemRepositoryRoot, localScope)
+      : null;
   const bundleReader =
     publication.provider === 'minio'
       ? (() => {
@@ -135,7 +187,7 @@ export async function main(): Promise<void> {
             bucket: publication.bucket,
           });
         })()
-      : new FilesystemRunBundleReader(filesystemPublicationRoot);
+      : new FilesystemRunBundleReader(filesystemRepositoryRoot, localScope);
   const compiler = new ScenarioCompiler(schemas);
   const oidc = configuration.service.api.oidc;
   const authenticate =
@@ -152,12 +204,16 @@ export async function main(): Promise<void> {
     configuration.service.api.authentication === 'local-bearer' &&
     configuration.service.api.automaticLocalStudioSession
       ? createLocalStudioSession({
-          scope: {
-            tenantId: configuration.service.tenancy.defaultTenantId,
-            workspaceId: configuration.service.tenancy.defaultWorkspaceId,
-          },
+          scope: localScope,
         })
       : undefined;
+  const revealDirectory = configuration.service.api.localFolderRevealEndpoint
+    ? localFolderReveal(
+        configuration.service.api.localFolderRevealEndpoint,
+        required(secrets.apiToken, 'Local service API token secret'),
+        filesystemRepositoryRoot,
+      )
+    : revealInFileBrowser;
   const server = createGeneratorApiServer({
     ...(authenticate
       ? { authenticate }
@@ -166,18 +222,23 @@ export async function main(): Promise<void> {
     ...(localStudioSession && publication.provider === 'filesystem'
       ? {
           bundleFolderOpener: new FilesystemRunBundleFolderOpener(
-            filesystemPublicationRoot,
-            revealInFileBrowser,
+            filesystemRepositoryRoot,
+            revealDirectory,
+            localScope,
           ),
         }
       : {}),
     bodyLimitBytes: configuration.service.api.bodyLimitBytes,
     providers: {
       archetypeDrafts: state.archetypeDrafts,
-      campaigns: state.campaigns,
+      campaigns: filesystemIndex
+        ? new FilesystemIndexedCampaignRepository(state.campaigns, filesystemIndex)
+        : state.campaigns,
       submissions: state.submissions,
       reviews: state.reviews,
-      runs: state.runs,
+      runs: filesystemIndex
+        ? new FilesystemIndexedRunRepository(state.runs, filesystemIndex)
+        : state.runs,
       queue: state.queue,
       retention: state.retention,
       telemetry,

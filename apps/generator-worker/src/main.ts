@@ -84,11 +84,7 @@ export async function main(): Promise<void> {
           });
         })()
       : new FilesystemRunBundlePublisher(
-          path.resolve(
-            repositoryRoot,
-            configuration.service.worker.scratchRootDirectory,
-            'published',
-          ),
+          path.resolve(repositoryRoot, configuration.output.rootDirectory),
         );
   const coordinator = new GenerationWorkCoordinator(state.queue, state.runs, telemetry, schemas);
   const abort = new AbortController();
