@@ -10,7 +10,7 @@ describe('Codex CLI generation policy', () => {
     expect(args).toContain('--ignore-user-config');
     expect(args).toContain('--ignore-rules');
     expect(args).toContain('read-only');
-    expect(args).toContain('never');
+    expect(args).toContain('approval_policy="never"');
     expect(args).toContain('web_search="disabled"');
     expect(args.join(' ')).not.toContain('patient');
   });

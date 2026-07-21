@@ -20,7 +20,8 @@
     "The local index projects atomic CLI bundles directly as completed run and campaign records for the configured loopback scope; it does not copy or import them.",
     "Service-published bundles retain tenant/workspace paths and completion markers, while CLI bundles retain their scenario/run paths under the same configured output root.",
     "Browsable binary artifacts use raw-byte hashes; wrapped JSON artifacts validate their envelope identity and canonical data hash.",
-    "A COMPLETED.json marker is created inside the staging directory before its atomic rename into the tenant-scoped publication root.",
+    "The read-through index excludes in-progress staging directories so browser refreshes cannot race an atomic publisher rename on Windows bind mounts.",
+    "A COMPLETED.json marker is created inside the staging directory before its atomic rename into the tenant-scoped publication root; filesystems that reject directory rename use a scoped copy with the same marker written last as the visibility boundary.",
     "The optional folder opener revalidates the completed scoped bundle and reveals only the manifest-declared PDF directory through a host-supplied operating-system action."
   ]
 }

@@ -175,6 +175,43 @@ const mistakeInputs = [
 ];
 
 describe('controlled mutations', () => {
+  it('keeps the immutable base clean and applies only explicitly requested failures', () => {
+    const ledger = minimalLedger();
+    const base = materializeVariant(ledger, 'base', mistakeInputs);
+    expect(base.mistakes).toEqual([]);
+    expect(base.actualRecordState.surfaces).toEqual(ledger.expectedRecordState.surfaces);
+    expect(
+      composeExpectedQa(ledger, base, 'base', [], mistakeInputs).findings.every(
+        (finding) => finding.disposition === 'no-finding',
+      ),
+    ).toBe(true);
+
+    const variantId = 'targeted-medication-profile-gap-0123456789ab' as const;
+    const targeted = materializeVariant(ledger, variantId, mistakeInputs, [], ['MED-001']);
+    expect(targeted.mistakes.map((mistake) => mistake.targetRuleIds)).toEqual([['MED-001']]);
+    expect(
+      targeted.actualRecordState.surfaces
+        .find((surface) => surface.surface === 'medication-profile')
+        ?.facts.map((fact) => fact.factId),
+    ).toEqual([]);
+    expect(
+      targeted.actualRecordState.surfaces
+        .find((surface) => surface.surface === 'active-orders')
+        ?.facts.map((fact) => fact.factId),
+    ).toEqual(['order']);
+    const qa = composeExpectedQa(ledger, targeted, variantId, [], mistakeInputs, ['MED-001']);
+    expect(
+      qa.findings
+        .filter((finding) => finding.disposition === 'finding')
+        .map((finding) => finding.ruleId),
+    ).toEqual(['MED-001']);
+    expect(
+      qa.findings
+        .filter((finding) => finding.ruleId !== 'MED-001')
+        .every((finding) => finding.disposition === 'no-finding'),
+    ).toBe(true);
+  });
+
   it('removes exactly the three comparison facts in the positive variant', () => {
     const ledger = minimalLedger();
     const positive = materializeVariant(ledger, 'positive', mistakeInputs);

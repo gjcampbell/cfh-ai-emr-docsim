@@ -1,4 +1,4 @@
-import type { ScenarioSpecification, ScenarioVariant } from './scenario.js';
+import type { ScenarioSpecification, ScenarioVariant, TargetedVariantRequest } from './scenario.js';
 
 export type ServiceOutputFormat =
   | 'c-cda'
@@ -32,6 +32,7 @@ export interface CampaignScenarioPlanItem {
   readonly scenarioContentHash: string;
   readonly scenario: ScenarioSpecification;
   readonly variants: readonly ScenarioVariant[];
+  readonly targetedVariantRequest?: TargetedVariantRequest;
   readonly outputFormats: readonly ServiceOutputFormat[];
   readonly priority: number;
   readonly idempotencyKey: string;
@@ -64,6 +65,7 @@ export interface ServiceWorkItem {
   readonly scenarioId: string;
   readonly scenarioContentHash: string;
   readonly scenario: ScenarioSpecification;
+  readonly targetedVariantRequest?: TargetedVariantRequest;
   readonly idempotencyKey: string;
   readonly priority: number;
   readonly status: ServiceWorkItemStatus;
@@ -105,6 +107,7 @@ export interface GenerationRunRecord {
   readonly workspaceId: string;
   readonly scenarioId: string;
   readonly scenarioContentHash: string;
+  readonly targetedVariantRequest?: TargetedVariantRequest;
   readonly status: 'completed' | 'failed' | 'queued' | 'running';
   readonly requestedAt: string;
   readonly startedAt: string | null;
@@ -154,6 +157,24 @@ export interface ClinicalArchetypeDraftRecord {
   readonly reviewRequirement: 'clinical-and-visual';
   readonly synthetic: true;
   readonly dataClassification: 'synthetic';
+}
+
+export interface ScenarioAuthoringRequest {
+  readonly schemaVersion: '1.0';
+  readonly instruction: string;
+  readonly scenario: ScenarioSpecification;
+}
+
+export interface TargetedVariantAuthoringRequest {
+  readonly schemaVersion: '1.0';
+  readonly instruction: string;
+}
+
+export interface TargetedVariantAuthoringSuggestion {
+  readonly schemaVersion: '1.0';
+  readonly name: string;
+  readonly explanation: string;
+  readonly targetRuleIds: TargetedVariantRequest['targetRuleIds'];
 }
 
 export type HumanReviewRole = 'clinical' | 'legal' | 'visual';

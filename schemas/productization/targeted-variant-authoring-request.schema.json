@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/targeted-variant-authoring-request-1.0.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "instruction"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "instruction": { "type": "string", "minLength": 10, "maxLength": 2000 }
+  }
+}

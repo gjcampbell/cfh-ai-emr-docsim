@@ -443,6 +443,14 @@ try {
   const outputJson = await filesBelow(outputRoot, (file) => file.endsWith('.json'));
   for (const file of outputJson) {
     const wrapped = JSON.parse(await readFile(file, 'utf8'));
+    if (path.basename(file) === 'COMPLETED.json') {
+      assert(
+        'https://synthetic-emr.example/schemas/run-bundle-completion-marker-1.0.json',
+        wrapped,
+        file,
+      );
+      continue;
+    }
     assert('https://synthetic-emr.example/schemas/artifact-envelope-1.0.json', wrapped, file);
     if (wrapped.contentHash !== contentHash(wrapped.data)) {
       throw new Error(`Generated artifact content hash mismatch: ${file}`);

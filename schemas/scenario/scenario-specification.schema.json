@@ -225,11 +225,21 @@
       }
     },
     "variants": {
-      "type": "array",
-      "minItems": 6,
-      "maxItems": 6,
-      "uniqueItems": true,
-      "items": { "$ref": "#/definitions/variant" }
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": { "const": "base" }
+        },
+        {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/legacyVariant" }
+        }
+      ]
     },
     "outputs": {
       "type": "object",
@@ -263,7 +273,7 @@
     }
   },
   "definitions": {
-    "variant": {
+    "legacyVariant": {
       "enum": [
         "positive",
         "matched-negative",

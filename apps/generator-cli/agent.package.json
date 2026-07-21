@@ -27,6 +27,6 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/generator-cli test"],
   "knownDecisionsAndLimitations": [
-    "The CLI is the only initial composition root and generates controlled variants serially."
+    "Normal CLI generation emits one valid immutable base; custom targeted variants are requested through the service workflow."
   ]
 }

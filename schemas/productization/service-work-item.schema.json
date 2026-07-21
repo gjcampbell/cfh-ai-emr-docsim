@@ -35,6 +35,9 @@
     "scenario": {
       "$ref": "https://synthetic-emr.example/schemas/scenario-specification-1.0.json"
     },
+    "targetedVariantRequest": {
+      "$ref": "https://synthetic-emr.example/schemas/targeted-variant-request-1.0.json"
+    },
     "idempotencyKey": { "$ref": "#/definitions/hash" },
     "priority": { "type": "integer", "minimum": 0, "maximum": 100 },
     "status": { "enum": ["cancelled", "completed", "failed", "queued", "running"] },

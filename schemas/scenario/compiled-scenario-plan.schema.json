@@ -111,18 +111,30 @@
       }
     },
     "variants": {
-      "type": "array",
-      "minItems": 6,
-      "items": {
-        "enum": [
-          "positive",
-          "matched-negative",
-          "repaired",
-          "incomplete-packet",
-          "historical-distractor",
-          "source-authority"
-        ]
-      }
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": { "const": "base" }
+        },
+        {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "positive",
+              "matched-negative",
+              "repaired",
+              "incomplete-packet",
+              "historical-distractor",
+              "source-authority"
+            ]
+          }
+        }
+      ]
     }
   }
 }

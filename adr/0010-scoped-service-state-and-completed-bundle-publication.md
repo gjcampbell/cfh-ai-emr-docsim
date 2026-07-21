@@ -35,9 +35,12 @@ an already published immutable bundle. Output-affecting implementation releases 
 overwrites an older immutable bundle when a release was incorrectly left unchanged.
 Chromium PDF wall-clock metadata is canonicalized to the document's controlled authored timestamp
 before hashing so retries remain byte-identical rather than merely semantically equivalent.
-Filesystem publication uses an atomic directory rename. MinIO publication uploads every immutable
-bundle object under `tenant/workspace/run`, then writes `COMPLETED.json` last. Repeating publication
-with the same manifest hash is idempotent; a different hash for the same scoped run is rejected.
+Filesystem publication prefers an atomic directory rename. A filesystem that rejects the rename
+(including Docker Desktop Windows bind mounts) receives the already validated files at the scoped
+destination with `COMPLETED.json` written last; readers and the shared index use that marker as the
+visibility boundary. MinIO publication likewise uploads every immutable bundle object under
+`tenant/workspace/run`, then writes `COMPLETED.json` last. Repeating publication with the same
+manifest hash is idempotent; a different hash for the same scoped run is rejected.
 Published locators retain the run ID, manifest hash, byte count, synthetic classification, and
 publication time.
 

@@ -6,9 +6,14 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { CodexCliLanguageModelProvider } from '@synthetic-emr/ai-codex-cli';
+import { loadConfiguration } from '@synthetic-emr/configuration';
+import type { LanguageModelRequest } from '@synthetic-emr/provider-contracts';
+import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
+
 const bridgeHost = '127.0.0.1';
 const bridgePort = 4312;
-const maximumBodyBytes = 4096;
+const maximumBodyBytes = 1_048_576;
 
 function authorized(request: IncomingMessage, token: string): boolean {
   const supplied = Buffer.from(request.headers.authorization ?? '');
@@ -22,7 +27,7 @@ async function requestBody(request: IncomingMessage): Promise<unknown> {
   for await (const chunk of request) {
     const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     length += bytes.length;
-    if (length > maximumBodyBytes) throw new Error('The folder reveal request is too large.');
+    if (length > maximumBodyBytes) throw new Error('The host bridge request is too large.');
     chunks.push(bytes);
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
@@ -88,6 +93,11 @@ function text(response: ServerResponse, statusCode: number, value: string): void
   response.end(value);
 }
 
+function json(response: ServerResponse, statusCode: number, value: unknown): void {
+  response.writeHead(statusCode, { 'content-type': 'application/json; charset=utf-8' });
+  response.end(`${JSON.stringify(value)}\n`);
+}
+
 export async function main(): Promise<void> {
   const repositoryRoot = process.cwd();
   const outputRoot = path.join(repositoryRoot, 'output', 'runs');
@@ -98,6 +108,9 @@ export async function main(): Promise<void> {
     )
   ).trim();
   if (!token) throw new Error('The local Studio host-bridge token is empty.');
+  const configuration = await loadConfiguration(repositoryRoot);
+  const schemas = await SchemaRegistry.load(repositoryRoot);
+  const languageModel = new CodexCliLanguageModelProvider(configuration.ai.codexCli);
 
   const server = createServer(async (request, response) => {
     try {
@@ -134,6 +147,28 @@ export async function main(): Promise<void> {
         await openDirectory(directory);
         response.writeHead(204);
         response.end();
+        return;
+      }
+      if (request.method === 'GET' && url.pathname === '/language-model/health') {
+        json(response, 200, await languageModel.healthCheck());
+        return;
+      }
+      if (request.method === 'POST' && url.pathname === '/language-model') {
+        const value = await requestBody(request);
+        const validation = schemas.validate(SchemaIds.languageModelRequest, value);
+        if (!validation.valid) {
+          json(response, 422, validation);
+          return;
+        }
+        const languageModelRequest = value as LanguageModelRequest;
+        if (
+          !['scenario-authoring', 'targeted-variant-authoring'].includes(
+            languageModelRequest.taskType,
+          )
+        ) {
+          throw new Error('The local host bridge only permits synthetic authoring tasks.');
+        }
+        json(response, 200, await languageModel.generateStructured(languageModelRequest));
         return;
       }
       text(response, 404, 'Not found.');

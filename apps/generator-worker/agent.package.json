@@ -18,6 +18,7 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/generator-worker test"],
   "knownDecisionsAndLimitations": [
+    "A leased targeted-variant request generates exactly that immutable variant from its retained base scenario snapshot.",
     "A worker resumes at whole-run granularity from an immutable scenario snapshot; partial local bundles are never published.",
     "Local filesystem publication writes validated service bundles into the same configured output repository used by direct CLI generation.",
     "The initial hosted composition consumes the configured default tenant/workspace scope; additional scope discovery requires an explicit tenant registry.",

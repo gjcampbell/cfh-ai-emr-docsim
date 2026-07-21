@@ -20,7 +20,7 @@ describe('ScenarioCompiler', () => {
     const second = compiler.compile(fixture);
     expect(first).toEqual(second);
     expect(first.documentObligations).toHaveLength(4);
-    expect(first.variants).toHaveLength(6);
+    expect(first.variants).toEqual(['base']);
     expect(Object.keys(first.stageSubseeds)).toContain('record-mutate');
 
     const invalidMapping = {

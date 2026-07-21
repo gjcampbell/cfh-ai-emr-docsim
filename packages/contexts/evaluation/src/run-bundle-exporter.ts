@@ -14,6 +14,7 @@ import type {
   ScenarioVariant,
   StageExecutionManifest,
   StructuredExportSet,
+  TargetedVariantRequest,
   VariantRecord,
   VendorConformanceReport,
   VendorDocumentPresentation,
@@ -30,7 +31,7 @@ import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
 
 import { assertValidation, validatePdfDocumentAgreement, validateVariant } from './validation.js';
 
-export const GENERATION_PIPELINE_VERSION = '0.11.0';
+export const GENERATION_PIPELINE_VERSION = '0.12.0';
 
 export interface BundleExportInput {
   readonly plan: CompiledScenarioPlan;
@@ -44,6 +45,7 @@ export interface BundleExportInput {
   readonly vendorConformance: VendorConformanceReport;
   readonly structuredExports: StructuredExportSet;
   readonly variant: ScenarioVariant;
+  readonly targetedVariantRequest?: TargetedVariantRequest;
   readonly configurationHash: string;
 }
 
@@ -279,6 +281,9 @@ function stageManifests(
       stageId: syntheticId('stage', {
         scenarioId: input.plan.scenario.scenarioId,
         variant: input.variant,
+        ...(input.targetedVariantRequest
+          ? { targetedVariantRequest: input.targetedVariantRequest }
+          : {}),
         vendorProfileLockHash: sha256(input.vendorProfileLock),
         stageType,
       }),
@@ -719,6 +724,9 @@ export class RunBundleExporter {
         runId,
         scenarioId: input.plan.scenario.scenarioId,
         variant: input.variant,
+        ...(input.targetedVariantRequest
+          ? { targetedVariantRequest: input.targetedVariantRequest }
+          : {}),
         generatedAt: input.plan.compiledAt,
         synthetic: true,
         watermark: 'SYNTHETIC - NOT FOR CLINICAL USE',

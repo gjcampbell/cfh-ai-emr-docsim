@@ -10,6 +10,8 @@
     "start": "tsx src/main.ts"
   },
   "dependencies": {
+    "@synthetic-emr/ai-codex-cli": "workspace:*",
+    "@synthetic-emr/ai-recorded": "workspace:*",
     "@synthetic-emr/configuration": "workspace:*",
     "@synthetic-emr/contracts": "workspace:*",
     "@synthetic-emr/evaluation": "workspace:*",

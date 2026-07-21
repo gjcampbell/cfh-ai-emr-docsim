@@ -92,6 +92,8 @@ export const SchemaIds = {
   researchSource: 'https://synthetic-emr.example/schemas/research-source-1.0.json',
   researchTask: 'https://synthetic-emr.example/schemas/research-task-1.0.json',
   runBundleManifest: 'https://synthetic-emr.example/schemas/run-bundle-manifest-1.0.json',
+  runBundleCompletionMarker:
+    'https://synthetic-emr.example/schemas/run-bundle-completion-marker-1.0.json',
   scenario: 'https://synthetic-emr.example/schemas/scenario-specification-1.0.json',
   variantRecord: 'https://synthetic-emr.example/schemas/variant-record-1.0.json',
   evidenceIndex: 'https://synthetic-emr.example/schemas/evidence-index-1.0.json',
@@ -115,9 +117,19 @@ export const SchemaIds = {
   retentionEvaluation: 'https://synthetic-emr.example/schemas/retention-evaluation-1.0.json',
   serviceWorkItem: 'https://synthetic-emr.example/schemas/service-work-item-1.0.json',
   tenantWorkspacePolicy: 'https://synthetic-emr.example/schemas/tenant-workspace-policy-1.0.json',
+  targetedVariantRequest: 'https://synthetic-emr.example/schemas/targeted-variant-request-1.0.json',
+  scenarioAuthoringRequest:
+    'https://synthetic-emr.example/schemas/scenario-authoring-request-1.0.json',
+  scenarioAuthoringModelResult:
+    'https://synthetic-emr.example/schemas/scenario-authoring-model-result-1.0.json',
+  targetedVariantAuthoringRequest:
+    'https://synthetic-emr.example/schemas/targeted-variant-authoring-request-1.0.json',
+  targetedVariantAuthoringSuggestion:
+    'https://synthetic-emr.example/schemas/targeted-variant-authoring-suggestion-1.0.json',
   imageArtifactSet: 'https://synthetic-emr.example/schemas/image-artifact-set-1.0.json',
   imageArtifactValidation:
     'https://synthetic-emr.example/schemas/image-artifact-validation-1.0.json',
+  languageModelRequest: 'https://synthetic-emr.example/schemas/language-model-request-1.0.json',
   vendorConformanceReport:
     'https://synthetic-emr.example/schemas/vendor-conformance-report-1.0.json',
   vendorDocumentPresentation:

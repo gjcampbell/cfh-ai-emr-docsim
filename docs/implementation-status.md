@@ -7,9 +7,10 @@ envelopes, agent guardrails, recorded/Codex providers, and reproducible run bund
 
 ## Phase 1 — complete
 
-The focused heart-failure family produces four PDFs across six matched variants with exact
-`MED-001`, `ORD-001`, and `POC-001` evidence. Structural, semantic, visual, tamper, rollback, and
-reproducibility checks pass offline.
+The focused heart-failure family produces a valid immutable four-PDF base with exact `MED-001`,
+`ORD-001`, and `POC-001` evidence. Explicit requests can derive one immutable custom variant with
+only the selected failures. Structural, semantic, visual, tamper, rollback, and reproducibility
+checks pass offline.
 
 ## Phase 2 — automated implementation complete; human gates blocked
 
@@ -21,10 +22,11 @@ reproducibility checks pass offline.
 - 21 document types in the combined catalog.
 - Eight controlled QA-rule families.
 - Cross-discipline actor-knowledge asymmetry and a temporal recertification obligation.
-- Six matched variants and correction/addendum paths for every rule family.
+- One clean immutable base per generation request and one custom immutable targeted-failure variant
+  per explicit variant request; legacy six-way outputs remain readable.
 - Campaign validation/generation and deterministic coverage reports.
-- The recurrent longitudinal heart-failure campaign exercises 222 validated PDFs across six
-  variants (37 per variant).
+- The recurrent longitudinal heart-failure scenario exercises 37 validated PDFs in its base; each
+  requested targeted variant derives another 37-document packet from that exact base scenario.
 - A dense older-adult heart-failure profile with typed comprehensive assessment findings, five
   medications, five orders, and four active care-plan problems.
 - Document-specific dense RN, medication, order, plan-of-care, start-of-care, and OASIS-E2
@@ -153,7 +155,8 @@ certification claim.
   completed PDF previews. The filesystem-backed loopback profile uses an authenticated host
   companion to reveal the twice-validated variant PDF directory in the host file browser without
   returning a raw storage locator. Workspace generation history remains a separate view alongside controlled
-  scenario-template validation/submission and immutable clinical-archetype draft revisions. Drafts
+  schema/compiler-gated language-model scenario suggestions, available-rule-only targeted-variant
+  suggestions, and immutable patient-profile proposals with catalog-backed multi-selects. Drafts
   are explicitly not generation-eligible and require later reviewed catalog publication plus ledger
   materialization. Its loopback UI opens with an opaque, process-local, fixed-scope `HttpOnly`
   browser session and contains no bearer or tenant/workspace controls.

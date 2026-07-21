@@ -28,7 +28,7 @@ The platform must always know:
 
 The first useful milestone is not “generate a PDF.” It is:
 
-> Given one seed and one scenario specification, generate a reproducible patient-centered chart packet containing a visit note, medication profile, active orders, and plan of care; intentionally manifest `MED-001`, `ORD-001`, and `POC-001`; also generate matched-negative, repaired, and insufficient-evidence variants; and emit an evidence-backed expected-findings ledger that a QA system can evaluate.
+> Given one seed and one scenario specification, generate a reproducible valid patient-centered base chart packet containing a visit note, medication profile, active orders, and plan of care; then, only when explicitly requested, derive one immutable custom variant that manifests selected `MED-001`, `ORD-001`, and/or `POC-001` failures and emits an evidence-backed expected-findings ledger that a QA system can evaluate.
 
 ---
 
@@ -1617,7 +1617,7 @@ codex exec - \
   --ephemeral \
   --ignore-user-config \
   --sandbox read-only \
-  --ask-for-approval never \
+  -c 'approval_policy="never"' \
   --output-schema /work/output.schema.json \
   --output-last-message /work/result.json
 ```
@@ -2435,7 +2435,7 @@ Deliverables:
 - Recorded LLM provider.
 - Codex CLI provider spike and health check.
 - Generic post-acute render profile skeleton.
-- `MED-001` controlled case ledger with positive, negative, repaired, and incomplete variants.
+- `MED-001` controlled case ledger with a valid base and explicitly requested targeted variants.
 - Run-bundle schema.
 
 Exit criteria:
@@ -2472,13 +2472,13 @@ Deliverables:
 - Document AST and composer.
 - Playwright PDF provider.
 - Expected QA ledger.
-- Positive, matched-negative, repaired, incomplete, historical, and source-authority variants.
+- Valid immutable base generation and immutable, base-linked custom targeted-variant generation.
 - JSON/Markdown run bundle.
 
 Exit criteria:
 
-- All variants contain the expected documents and evidence.
-- Only planned mistakes differ between matched variants.
+- Base and requested variants contain the expected documents and evidence.
+- Only explicitly selected mistakes differ from the base.
 - Every finding maps to exact objects and document evidence.
 - PDFs pass structural and visual validation.
 - Recorded and Codex providers can be swapped without domain changes.
@@ -2609,7 +2609,7 @@ Add:
 13. Import Careficient QA rule IDs and acceptance mappings as a generator target catalog, preserving source provenance.
 14. Create `MED-001`, `ORD-001`, and `POC-001` mistake definitions.
 15. Create a controlled base patient archetype.
-16. Create positive, negative, repaired, incomplete, historical, and source-authority scenario variants.
+16. Create a valid base scenario and an explicit request contract for custom targeted variants.
 17. Implement recorded LLM provider.
 18. Implement generic language-model abstraction and provider conformance suite.
 19. Implement Codex CLI provider with structured output, isolation, timeout, and telemetry.
@@ -2679,7 +2679,7 @@ Complete when:
 - The bundle contains visit note, medication profile, active orders, and plan of care PDFs.
 - The same source ledger produces canonical JSON and expected QA findings.
 - `MED-001`, `ORD-001`, and `POC-001` are manifested deliberately.
-- Positive, matched-negative, repaired, incomplete, historical, and source-authority variants exist.
+- A valid immutable base exists, and explicitly requested immutable custom variants apply only their selected failures.
 - Every mistake has a typed ledger entry and exact evidence.
 - No unplanned critical mistake appears.
 - PDFs pass text, structure, and visual checks.

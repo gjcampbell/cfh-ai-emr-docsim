@@ -34,9 +34,12 @@ contains no patient data, and requires an explicit CLI flag plus task-local and 
 official-domain allowlists.
 
 Phase 2 widens the first four-document slice into four longitudinal archetypes, 21 post-acute
-document types, eight controlled QA-rule families, actor-knowledge asymmetry, temporal obligations,
-and six matched variants. Clinical facts continue to flow through the same ledger, record-state,
-mutation, evidence, AST, PDF, and bundle contracts.
+document types, eight controlled QA-rule families, actor-knowledge asymmetry, and temporal
+obligations. Normal generation produces exactly one valid immutable base. A separate explicit
+request may derive exactly one immutable custom targeted-failure variant from that base, with a
+human name, explanation, and selected rule IDs retained in its manifest. Clinical facts continue to
+flow through the same ledger, record-state, mutation, evidence, AST, PDF, and bundle contracts.
+Legacy six-way bundles remain readable but are not emitted by maintained scenarios.
 
 Document multiplicity is explicit rather than inferred from a document type. `documents.include`
 still produces one deterministic default obligation for backward compatibility. An optional
@@ -130,9 +133,10 @@ hash, preventing an operational relocation from changing an existing bundle whil
 deterministic-input change receives a new run ID. The PDF provider replaces Chromium's wall-clock
 creation/modification metadata with the document's controlled authored timestamp before hashing,
 so byte-level reproducibility also holds across separate worker executions.
-Publication begins only after validation passes. Filesystem publication swaps an entire directory;
-MinIO uploads immutable files under a scoped prefix and writes `COMPLETED.json` last. Consumers
-receive locators only from a completed logical generation record.
+Publication begins only after validation passes. Filesystem publication prefers swapping an entire
+directory; when the filesystem rejects directory rename, it copies into the scoped destination and
+writes `COMPLETED.json` last. MinIO likewise uploads immutable files under a scoped prefix and writes
+`COMPLETED.json` last. Consumers receive locators only from a completed logical generation record.
 
 Generation Studio remains a presentation application over the service API. The browser never opens
 raw `file://` or `s3://` locators. Local Service mode and the CLI share `output/runs` as one

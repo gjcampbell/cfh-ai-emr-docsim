@@ -7,15 +7,20 @@ import type {
   HumanReviewRole,
   HumanReviewTargetType,
   RetentionArtifactDescriptor,
+  ScenarioAuthoringRequest,
   ScenarioSpecification,
   ServiceOutputFormat,
+  TargetedVariantAuthoringRequest,
+  TargetedVariantRequest,
   TenantWorkspacePolicy,
 } from '@synthetic-emr/contracts';
 import type { CoverageReport } from '@synthetic-emr/evaluation';
 import {
   CampaignPlanningService,
+  type AuthoringAssistantService,
   ClinicalArchetypeDraftService,
   coverageDashboardHtml,
+  createTargetedVariantRequest,
   generationRunRecordId,
   HumanReviewService,
   queuedGenerationRunRecord,
@@ -83,6 +88,11 @@ export interface GeneratorApiOptions {
     readonly vendorProfiles: readonly unknown[];
   };
   readonly scenarioTemplates: readonly ScenarioSpecification[];
+  readonly authoringAssistantProvider?: 'codex-cli' | 'recorded';
+  readonly authoringAssistant?: Pick<
+    AuthoringAssistantService,
+    'draftScenario' | 'suggestTargetedVariant'
+  >;
   readonly compileScenario: (scenario: unknown) => void;
   readonly now: () => string;
   readonly tenancy: {
@@ -250,6 +260,41 @@ function browsableRun(record: GenerationRunRecord): Omit<GenerationRunRecord, 'b
   };
 }
 
+async function completedBaseContext(
+  options: GeneratorApiOptions,
+  scope: AuthenticatedScope,
+  baseGenerationRunRecordId: string,
+): Promise<{
+  readonly baseRun: GenerationRunRecord;
+  readonly baseRunId: string;
+  readonly baseScenario: ScenarioSpecification;
+}> {
+  const baseRun = await options.providers.runs.get(scope, baseGenerationRunRecordId);
+  if (!baseRun) throw new HttpError(404, 'Base generation run not found.');
+  if (baseRun.status !== 'completed') {
+    throw new HttpError(409, 'The immutable base must complete before deriving a variant.');
+  }
+  const baseRunIds: string[] = [];
+  for (const locator of baseRun.bundleLocators) {
+    const manifest = await options.bundleReader.readManifest({ ...scope, locator });
+    if (manifest.data.variant === 'base') baseRunIds.push(locator.runId);
+  }
+  if (baseRunIds.length !== 1) {
+    throw new HttpError(409, 'A targeted variant requires exactly one immutable base bundle.');
+  }
+  const campaign = await options.providers.campaigns.get(scope, baseRun.campaignId);
+  const baseScenario = campaign?.scenarios.find(
+    (item) =>
+      item.workItemId === baseRun.workItemId ||
+      (item.scenarioId === baseRun.scenarioId &&
+        item.scenarioContentHash === baseRun.scenarioContentHash),
+  )?.scenario;
+  if (!baseScenario) {
+    throw new HttpError(409, 'The immutable base scenario snapshot is unavailable.');
+  }
+  return { baseRun, baseRunId: baseRunIds[0]!, baseScenario };
+}
+
 export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
   const localStudioSession = options.authenticate ? undefined : options.localStudioSession;
   const campaignPlanning = new CampaignPlanningService(
@@ -296,6 +341,9 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
           generationStudioHtml({
             automaticLocalSession: Boolean(studioCookie),
             canOpenBundleFolders: Boolean(studioCookie && options.bundleFolderOpener),
+            ...(options.authoringAssistantProvider
+              ? { authoringAssistantProvider: options.authoringAssistantProvider }
+              : {}),
           }),
         );
         return;
@@ -390,6 +438,19 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
         }
         return;
       }
+      if (request.method === 'POST' && url.pathname === '/v1/authoring/scenario-suggestion') {
+        if (!options.authoringAssistant) {
+          throw new HttpError(503, 'The authoring assistant is not configured.');
+        }
+        const value = await body<ScenarioAuthoringRequest>(request, options.bodyLimitBytes);
+        const validation = options.schemas.validate(SchemaIds.scenarioAuthoringRequest, value);
+        if (!validation.valid) {
+          json(response, 422, validation);
+          return;
+        }
+        json(response, 200, await options.authoringAssistant.draftScenario(value));
+        return;
+      }
       if (request.method === 'POST' && url.pathname === '/v1/campaigns') {
         const idempotencyKey = request.headers['idempotency-key'];
         if (typeof idempotencyKey !== 'string') {
@@ -441,6 +502,116 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
         options.schemas.assert(SchemaIds.generationRunRecord, run);
         await options.providers.runs.save(run);
         json(response, 202, run);
+        return;
+      }
+      const targetedVariantParts = routeParts(
+        url.pathname,
+        /^\/v1\/generation-runs\/([^/]+)\/targeted-variants$/,
+      );
+      const targetedVariantSuggestionParts = routeParts(
+        url.pathname,
+        /^\/v1\/generation-runs\/([^/]+)\/targeted-variant-suggestion$/,
+      );
+      if (request.method === 'POST' && targetedVariantSuggestionParts) {
+        if (!options.authoringAssistant) {
+          throw new HttpError(503, 'The authoring assistant is not configured.');
+        }
+        const value = await body<TargetedVariantAuthoringRequest>(request, options.bodyLimitBytes);
+        const validation = options.schemas.validate(
+          SchemaIds.targetedVariantAuthoringRequest,
+          value,
+        );
+        if (!validation.valid) {
+          json(response, 422, validation);
+          return;
+        }
+        const context = await completedBaseContext(
+          options,
+          scope,
+          targetedVariantSuggestionParts[0]!,
+        );
+        const availableFailures = context.baseScenario.mistakes.map((mistake) => ({
+          ruleId: mistake.targetRule,
+          mutation: mistake.mutation,
+        }));
+        json(
+          response,
+          200,
+          await options.authoringAssistant.suggestTargetedVariant({
+            request: value,
+            availableFailures,
+          }),
+        );
+        return;
+      }
+      if (request.method === 'POST' && targetedVariantParts) {
+        const idempotencyKey = request.headers['idempotency-key'];
+        if (typeof idempotencyKey !== 'string') {
+          throw new HttpError(400, 'Idempotency-Key header is required.');
+        }
+        const context = await completedBaseContext(options, scope, targetedVariantParts[0]!);
+        const { baseRun, baseScenario } = context;
+        const value = await body<unknown>(request, options.bodyLimitBytes);
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+          throw new HttpError(400, 'Targeted variant request must be an object.');
+        }
+        const allowedKeys = new Set(['name', 'explanation', 'targetRuleIds', 'requestedBy']);
+        if (Object.keys(value).some((key) => !allowedKeys.has(key))) {
+          throw new HttpError(400, 'Targeted variant request contains unsupported fields.');
+        }
+        const candidate = value as {
+          readonly name?: unknown;
+          readonly explanation?: unknown;
+          readonly targetRuleIds?: unknown;
+          readonly requestedBy?: unknown;
+        };
+        if (
+          typeof candidate.name !== 'string' ||
+          typeof candidate.explanation !== 'string' ||
+          !Array.isArray(candidate.targetRuleIds) ||
+          !candidate.targetRuleIds.every((ruleId) => typeof ruleId === 'string') ||
+          typeof candidate.requestedBy !== 'string'
+        ) {
+          throw new HttpError(400, 'Targeted variant request fields are invalid.');
+        }
+        const requestedAt = options.now();
+        const targetedVariantRequest = createTargetedVariantRequest({
+          name: candidate.name,
+          explanation: candidate.explanation,
+          baseGenerationRunRecordId: baseRun.generationRunRecordId,
+          baseRunId: context.baseRunId,
+          targetRuleIds: candidate.targetRuleIds as TargetedVariantRequest['targetRuleIds'],
+          requestedBy: candidate.requestedBy,
+          requestedAt,
+        });
+        const validation = options.schemas.validate(
+          SchemaIds.targetedVariantRequest,
+          targetedVariantRequest,
+        );
+        if (!validation.valid) {
+          json(response, 422, validation);
+          return;
+        }
+        options.compileScenario(baseScenario);
+        let plan;
+        try {
+          plan = await campaignPlanning.planAndEnqueue({
+            policy: policy(scope, options),
+            scenarios: [baseScenario],
+            createdBy: targetedVariantRequest.requestedBy,
+            createdAt: requestedAt,
+            idempotencyKey,
+            targetedVariantRequest,
+          });
+        } catch (error) {
+          throw new HttpError(422, error instanceof Error ? error.message : String(error));
+        }
+        const item = (await options.providers.queue.list(scope, plan.campaignId))[0];
+        if (!item) throw new Error('Targeted variant generation work was not created.');
+        const queued = queuedGenerationRunRecord(item);
+        const existing = await options.providers.runs.get(scope, queued.generationRunRecordId);
+        if (!existing) await options.providers.runs.save(queued);
+        json(response, 202, existing ?? queued);
         return;
       }
       const manifestParts = routeParts(

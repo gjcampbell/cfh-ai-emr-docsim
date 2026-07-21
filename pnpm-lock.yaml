@@ -57,6 +57,12 @@ importers:
 
   apps/generator-api:
     dependencies:
+      '@synthetic-emr/ai-codex-cli':
+        specifier: workspace:*
+        version: link:../../packages/providers/ai-codex-cli
+      '@synthetic-emr/ai-recorded':
+        specifier: workspace:*
+        version: link:../../packages/providers/ai-recorded
       '@synthetic-emr/configuration':
         specifier: workspace:*
         version: link:../../packages/platform/configuration

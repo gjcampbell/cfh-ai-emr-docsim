@@ -5,6 +5,7 @@ import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { RecordedLanguageModelProvider } from '@synthetic-emr/ai-recorded';
 import type {
   ArtifactEnvelope,
   CampaignPlan,
@@ -15,7 +16,10 @@ import type {
   ScenarioSpecification,
 } from '@synthetic-emr/contracts';
 import { buildCoverageReport } from '@synthetic-emr/evaluation';
-import { GenerationWorkCoordinator } from '@synthetic-emr/productization';
+import {
+  AuthoringAssistantService,
+  GenerationWorkCoordinator,
+} from '@synthetic-emr/productization';
 import {
   RunBundleFolderOpener,
   RunBundleReader,
@@ -87,6 +91,20 @@ describe('generator service API', () => {
     const compiler = new ScenarioCompiler(schemas);
     bundleReader = new RecordedBundleReader();
     bundleFolderOpener = new RecordedBundleFolderOpener();
+    const authoringAssistant = new AuthoringAssistantService(
+      new RecordedLanguageModelProvider(),
+      { id: 'scenario-authoring', version: '1.0.0', content: 'Controlled scenario prompt.' },
+      {
+        id: 'targeted-variant-authoring',
+        version: '1.0.0',
+        content: 'Controlled targeted variant prompt.',
+      },
+      schemas,
+      (value) => {
+        compiler.compile(value);
+      },
+      1_000,
+    );
     server = createGeneratorApiServer({
       token,
       bodyLimitBytes: 1_048_576,
@@ -96,6 +114,7 @@ describe('generator service API', () => {
       schemas,
       coverage: buildCoverageReport([scenario]),
       scenarioTemplates: [scenario],
+      authoringAssistant,
       compileScenario: (value) => {
         compiler.compile(value);
       },
@@ -354,7 +373,7 @@ describe('generator service API', () => {
     const manifestData = {
       runId: 'syn-run-service-test',
       scenarioId: scenario.scenarioId,
-      variant: 'positive',
+      variant: 'base',
       generatedAt: '2026-07-16T12:00:12.000Z',
       synthetic: true,
       watermark: 'SYNTHETIC - NOT FOR CLINICAL USE',
@@ -471,6 +490,52 @@ describe('generator service API', () => {
       { headers: headers() },
     );
     expect(bundle.status).toBe(200);
+    const targetedSuggestion = await fetch(
+      `${baseUrl}/v1/generation-runs/${completed.generationRunRecordId}/targeted-variant-suggestion`,
+      {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({
+          schemaVersion: '1.0',
+          instruction: 'Create a medication reconciliation omission for QA.',
+        }),
+      },
+    );
+    expect(targetedSuggestion.status).toBe(200);
+    expect(await targetedSuggestion.json()).toMatchObject({
+      schemaVersion: '1.0',
+      targetRuleIds: ['MED-001'],
+    });
+    const targeted = await fetch(
+      `${baseUrl}/v1/generation-runs/${completed.generationRunRecordId}/targeted-variants`,
+      {
+        method: 'POST',
+        headers: { ...headers(), 'idempotency-key': 'targeted-variant-request-0001' },
+        body: JSON.stringify({
+          name: 'Medication profile gap',
+          explanation: 'Omit only the active medication from the profile for this QA case.',
+          targetRuleIds: ['MED-001'],
+          requestedBy: 'syn-user-variant-author',
+        }),
+      },
+    );
+    expect(targeted.status).toBe(202);
+    const targetedRun = (await targeted.json()) as GenerationRunRecord;
+    expect(targetedRun.targetedVariantRequest).toMatchObject({
+      kind: 'targeted-failure',
+      name: 'Medication profile gap',
+      baseGenerationRunRecordId: completed.generationRunRecordId,
+      baseRunId: 'syn-run-service-test',
+      targetRuleIds: ['MED-001'],
+      immutable: true,
+    });
+    expect(targetedRun.targetedVariantRequest?.variantId).toMatch(
+      /^targeted-medication-profile-gap-[a-f0-9]{12}$/,
+    );
+    const targetedItems = await providers.queue.list(scope, targetedRun.campaignId);
+    expect(targetedItems).toHaveLength(1);
+    expect(targetedItems[0]?.scenario.variants).toEqual(['base']);
+    expect(targetedItems[0]?.targetedVariantRequest).toEqual(targetedRun.targetedVariantRequest);
     expect(providers.telemetry.events().some((event) => event.operation === 'work-recovered')).toBe(
       true,
     );
@@ -493,6 +558,17 @@ describe('generator service API', () => {
       body: JSON.stringify(scenario),
     });
     expect(validation.status).toBe(200);
+    const assisted = await fetch(`${baseUrl}/v1/authoring/scenario-suggestion`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({
+        schemaVersion: '1.0',
+        instruction: 'Keep this controlled starting point for a new synthetic scenario.',
+        scenario,
+      }),
+    });
+    expect(assisted.status).toBe(200);
+    expect(await assisted.json()).toEqual(scenario);
     const compilerInvalid = await fetch(`${baseUrl}/v1/scenarios/validate`, {
       method: 'POST',
       headers: headers(),

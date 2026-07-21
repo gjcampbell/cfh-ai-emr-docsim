@@ -85,4 +85,31 @@ describe('RecordedLanguageModelProvider', () => {
     expect(first.value.text).toContain('2 L/min');
     expect(provider.getCapabilities().deterministic).toBe(true);
   });
+
+  it('selects matching controlled failures for an offline variant-authoring suggestion', async () => {
+    const provider = new RecordedLanguageModelProvider();
+    const result = await provider.generateStructured<{
+      readonly name: string;
+      readonly targetRuleIds: readonly string[];
+    }>({
+      taskType: 'targeted-variant-authoring',
+      promptTemplateId: 'targeted-variant-authoring',
+      promptTemplateVersion: '1.0.0',
+      prompt: 'versioned prompt asset',
+      structuredInput: {
+        instruction: 'Omit an active medication from the medication profile for reconciliation QA.',
+        availableFailures: [
+          { ruleId: 'MED-001', mutation: 'omit-active-medication-from-profile' },
+          { ruleId: 'ORD-001', mutation: 'document-treatment-without-active-order' },
+        ],
+      },
+      inputArtifactHashes: [],
+      outputSchema: { type: 'object' },
+      timeoutMs: 1_000,
+      networkPolicy: 'offline',
+      dataClassification: 'synthetic',
+    });
+    expect(result.value.targetRuleIds).toEqual(['MED-001']);
+    expect(result.value.name).toContain('MED-001');
+  });
 });

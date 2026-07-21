@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0",
-  "release": "0.11.1-unified-filesystem-document-library",
+  "release": "0.13.0-assisted-scenario-and-variant-authoring",
   "status": "phase-7-automated-slice-complete-external-certification-and-human-gates-pending",
   "implemented": [
     "strict-versioned-contracts-and-artifact-envelopes",
     "deterministic-controlled-case-ledger",
-    "six-matched-home-health-variants",
+    "immutable-valid-base-with-on-demand-custom-targeted-variants",
     "typed-MED-001-ORD-001-POC-001-mutations",
     "actor-knowledge-and-expected-versus-actual-record-state",
     "four-document-semantic-AST",
@@ -78,7 +78,14 @@
     "typed-dense-profiles-for-post-stroke-and-hospice-archetypes",
     "post-acute-profile-v1-all-document-density-gate",
     "shared-filesystem-repository-for-cli-service-worker-and-generation-studio",
-    "validated-read-through-cli-bundle-index-without-copy-or-import"
+    "validated-read-through-cli-bundle-index-without-copy-or-import",
+    "collapsed-by-default-expected-issues-disclosure",
+    "immutable-base-linked-targeted-variant-authoring",
+    "schema-and-compiler-gated-language-model-scenario-authoring-suggestions",
+    "available-rule-constrained-language-model-targeted-variant-suggestions",
+    "authenticated-loopback-codex-cli-authoring-bridge-for-local-compose",
+    "catalog-backed-patient-profile-document-and-clinical-area-multi-selects",
+    "strict-run-bundle-completion-marker-contract"
   ],
   "plannedNext": [
     "production-tls-ingress-secret-manager-identity-provider-and-operations-validation",
@@ -113,6 +120,7 @@
     "The industry taxonomy contains seventeen families, while thirteen document types currently have complete renderable definitions and controlled clinical fixtures.",
     "Occurrence schedules create distinct time-cutoff document instances but do not invent new clinical measurements; later occurrences repeat earlier facts unless the case ledger contains newer facts.",
     "The automatic Generation Studio session requires the explicit loopback Service-profile deployment flag and is not hosted identity; unrelated local processes remain inside the trusted-machine boundary.",
-    "Clinical archetype drafts are metadata and density proposals only. They are not generation-eligible until a later reviewed catalog publication and ledger-materialization workflow is implemented."
+    "Clinical archetype drafts are metadata and density proposals only. They are not generation-eligible until a later reviewed catalog publication and ledger-materialization workflow is implemented.",
+    "The default recorded authoring provider is deterministic and does not interpret arbitrary scenario instructions; instruction-aware drafting requires an explicitly configured, installed, and authenticated Codex CLI."
   ]
 }

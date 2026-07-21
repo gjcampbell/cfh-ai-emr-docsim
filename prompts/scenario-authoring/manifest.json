@@ -1,0 +1,9 @@
+{
+  "promptTemplateId": "scenario-authoring",
+  "version": "1.0.0",
+  "asset": "v1.md",
+  "taskType": "scenario-authoring",
+  "networkPolicy": "offline",
+  "dataClassification": "synthetic",
+  "outputSchema": "schemas/productization/scenario-authoring-model-result.schema.json"
+}

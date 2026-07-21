@@ -2,6 +2,7 @@ import type {
   ProfileEvidenceSet,
   ResearchSource,
   ScenarioSpecification,
+  TargetedVariantRequest,
   VendorConformanceReport,
   VendorProfile,
   VendorProfileLock,
@@ -54,7 +55,10 @@ export class GenerationApplication {
     return this.compiler.compile(scenario);
   }
 
-  async generate(scenario: ScenarioSpecification): Promise<readonly BundleExportResult[]> {
+  async generate(
+    scenario: ScenarioSpecification,
+    targetedVariantRequest?: TargetedVariantRequest,
+  ): Promise<readonly BundleExportResult[]> {
     const plan = this.compiler.compile(scenario);
     const resolvedProfile = this.resolvedProfiles.get(plan.catalogLock.vendorProfileId);
     if (!resolvedProfile) {
@@ -68,12 +72,15 @@ export class GenerationApplication {
     assertProfileGenerationEligible(resolvedProfile.profile, plan.scenario.episode.program);
     const ledger = materializeControlledCase(plan);
     const results: BundleExportResult[] = [];
-    for (const variant of plan.variants) {
+    const variants = targetedVariantRequest ? [targetedVariantRequest.variantId] : plan.variants;
+    for (const variant of variants) {
+      const targetRuleIds = targetedVariantRequest?.targetRuleIds ?? [];
       const record = materializeVariant(
         ledger,
         variant,
         plan.scenario.mistakes,
         plan.documentObligations,
+        targetRuleIds,
       );
       const documents = await this.documents.compose(plan, ledger, record, variant);
       const qa = composeExpectedQa(
@@ -82,6 +89,7 @@ export class GenerationApplication {
         variant,
         plan.documentObligations,
         plan.scenario.mistakes,
+        targetRuleIds,
       );
       const presentations = documents.map((document) =>
         this.vendorProfiles.presentationFor(
@@ -141,6 +149,7 @@ export class GenerationApplication {
           vendorConformance,
           structuredExports,
           variant,
+          ...(targetedVariantRequest ? { targetedVariantRequest } : {}),
           configurationHash: sha256(this.configuration),
         }),
       );

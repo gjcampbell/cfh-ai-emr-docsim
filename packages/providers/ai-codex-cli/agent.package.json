@@ -1,5 +1,5 @@
 {
-  "purpose": "Opt-in isolated Codex CLI structured-output adapter for synthetic narrative realization.",
+  "purpose": "Opt-in isolated Codex CLI structured-output adapter for synthetic narrative realization and Studio authoring assistance.",
   "boundedContext": "provider-management",
   "ownedAggregates": [],
   "publicEntryPoints": ["src/index.ts"],

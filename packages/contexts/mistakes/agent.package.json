@@ -12,6 +12,7 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/mistakes test"],
   "knownDecisionsAndLimitations": [
+    "The base never applies configured mutations; a targeted variant applies only the rule IDs named by its immutable request.",
     "The initial mutation catalog implements OmitRecordFact for MED-001, ORD-001, and POC-001."
   ]
 }

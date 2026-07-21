@@ -9,16 +9,22 @@ import type {
   RetentionArtifactDescriptor,
   RetentionEvaluation,
   RunBundleLocator,
+  ScenarioAuthoringRequest,
   ScenarioSpecification,
   ServiceTelemetryEvent,
   ServiceWorkItem,
+  TargetedScenarioVariant,
+  TargetedVariantAuthoringRequest,
+  TargetedVariantAuthoringSuggestion,
+  TargetedVariantRequest,
   TenantWorkspacePolicy,
 } from '@synthetic-emr/contracts';
-import { sha256, syntheticId } from '@synthetic-emr/domain-kernel';
+import { sha256, stableStringify, syntheticId } from '@synthetic-emr/domain-kernel';
 import type {
   CampaignSubmissionProvider,
   ClinicalArchetypeDraftRepository,
   HumanReviewRepository,
+  LanguageModelProvider,
   RunRepository,
   RetentionEvaluationRepository,
   TelemetryProvider,
@@ -45,6 +51,149 @@ function telemetryEvent(
   };
 }
 
+export function createTargetedVariantRequest(input: {
+  readonly name: string;
+  readonly explanation: string;
+  readonly baseGenerationRunRecordId: string;
+  readonly baseRunId: string;
+  readonly targetRuleIds: TargetedVariantRequest['targetRuleIds'];
+  readonly requestedBy: string;
+  readonly requestedAt: string;
+}): TargetedVariantRequest {
+  const name = input.name.trim();
+  const explanation = input.explanation.trim();
+  const targetRuleIds = [...new Set(input.targetRuleIds)].sort();
+  const slug =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 48) || 'failure';
+  const identity = {
+    name,
+    explanation,
+    baseGenerationRunRecordId: input.baseGenerationRunRecordId,
+    baseRunId: input.baseRunId,
+    targetRuleIds,
+    requestedBy: input.requestedBy,
+    requestedAt: input.requestedAt,
+  };
+  return {
+    schemaVersion: '1.0',
+    variantId: `targeted-${slug}-${sha256(identity).slice(0, 12)}` as TargetedScenarioVariant,
+    kind: 'targeted-failure',
+    name,
+    explanation,
+    baseGenerationRunRecordId: input.baseGenerationRunRecordId,
+    baseRunId: input.baseRunId,
+    targetRuleIds,
+    requestedBy: input.requestedBy,
+    requestedAt: input.requestedAt,
+    immutable: true,
+  };
+}
+
+export interface AuthoringAssistantPromptAsset {
+  readonly id: 'scenario-authoring' | 'targeted-variant-authoring';
+  readonly version: '1.0.0';
+  readonly content: string;
+}
+
+export interface AvailableTargetedFailure {
+  readonly ruleId: TargetedVariantRequest['targetRuleIds'][number];
+  readonly mutation: string;
+}
+
+export class AuthoringAssistantService {
+  public constructor(
+    private readonly provider: LanguageModelProvider,
+    private readonly scenarioPrompt: AuthoringAssistantPromptAsset,
+    private readonly targetedVariantPrompt: AuthoringAssistantPromptAsset,
+    private readonly schemas: SchemaRegistry,
+    private readonly compileScenario: (scenario: unknown) => void,
+    private readonly timeoutMs: number,
+  ) {}
+
+  async draftScenario(request: ScenarioAuthoringRequest): Promise<ScenarioSpecification> {
+    this.schemas.assert(SchemaIds.scenarioAuthoringRequest, request);
+    if (request.scenario.variants.length !== 1 || request.scenario.variants[0] !== 'base') {
+      throw new Error(
+        'Assisted scenario authoring requires an immutable base-only starting point.',
+      );
+    }
+    const response = await this.provider.generateStructured<{ readonly scenarioJson: string }>({
+      taskType: 'scenario-authoring',
+      promptTemplateId: this.scenarioPrompt.id,
+      promptTemplateVersion: this.scenarioPrompt.version,
+      prompt: `${this.scenarioPrompt.content}\n\nAUTHORING REQUEST JSON:\n${stableStringify(request)}`,
+      structuredInput: request,
+      inputArtifactHashes: [sha256(request.scenario)],
+      outputSchema: this.schemas.schema(SchemaIds.scenarioAuthoringModelResult),
+      timeoutMs: this.timeoutMs,
+      networkPolicy: 'offline',
+      dataClassification: 'synthetic',
+    });
+    let scenario: ScenarioSpecification;
+    try {
+      scenario = JSON.parse(response.value.scenarioJson) as ScenarioSpecification;
+    } catch {
+      throw new Error('The authoring assistant returned invalid scenario JSON.');
+    }
+    this.schemas.assert(SchemaIds.scenario, scenario);
+    if (
+      scenario.scenarioId !== request.scenario.scenarioId ||
+      scenario.seed !== request.scenario.seed
+    ) {
+      throw new Error('The authoring assistant changed the operator-controlled scenario identity.');
+    }
+    if (scenario.variants.length !== 1 || scenario.variants[0] !== 'base') {
+      throw new Error('The authoring assistant may only return an immutable base scenario.');
+    }
+    this.compileScenario(scenario);
+    return scenario;
+  }
+
+  async suggestTargetedVariant(input: {
+    readonly request: TargetedVariantAuthoringRequest;
+    readonly availableFailures: readonly AvailableTargetedFailure[];
+  }): Promise<TargetedVariantAuthoringSuggestion> {
+    this.schemas.assert(SchemaIds.targetedVariantAuthoringRequest, input.request);
+    if (!input.availableFailures.length) {
+      throw new Error('The base scenario does not declare any targeted failures.');
+    }
+    const controlledInput = {
+      instruction: input.request.instruction,
+      availableFailures: input.availableFailures,
+    };
+    const response = await this.provider.generateStructured<TargetedVariantAuthoringSuggestion>({
+      taskType: 'targeted-variant-authoring',
+      promptTemplateId: this.targetedVariantPrompt.id,
+      promptTemplateVersion: this.targetedVariantPrompt.version,
+      prompt: `${this.targetedVariantPrompt.content}\n\nCONTROLLED REQUEST JSON:\n${stableStringify(controlledInput)}`,
+      structuredInput: controlledInput,
+      inputArtifactHashes: [sha256(controlledInput)],
+      outputSchema: this.schemas.schema(SchemaIds.targetedVariantAuthoringSuggestion),
+      timeoutMs: this.timeoutMs,
+      networkPolicy: 'offline',
+      dataClassification: 'synthetic',
+    });
+    this.schemas.assert(SchemaIds.targetedVariantAuthoringSuggestion, response.value);
+    if (new Set(response.value.targetRuleIds).size !== response.value.targetRuleIds.length) {
+      throw new Error('The authoring assistant repeated a targeted failure rule.');
+    }
+    const availableRuleIds = new Set(input.availableFailures.map((failure) => failure.ruleId));
+    const unavailable = response.value.targetRuleIds.filter(
+      (ruleId) => !availableRuleIds.has(ruleId),
+    );
+    if (unavailable.length) {
+      throw new Error(
+        `The authoring assistant selected unavailable failures: ${unavailable.join(', ')}.`,
+      );
+    }
+    return response.value;
+  }
+}
+
 export class CampaignPlanningService {
   public constructor(
     private readonly submissions: CampaignSubmissionProvider,
@@ -58,11 +207,29 @@ export class CampaignPlanningService {
     readonly createdAt: string;
     readonly createdBy: string;
     readonly idempotencyKey: string;
+    readonly targetedVariantRequest?: TargetedVariantRequest;
   }): Promise<CampaignPlan> {
     this.schemas.assert(SchemaIds.tenantWorkspacePolicy, request.policy);
     if (!request.scenarios.length) throw new Error('A campaign requires at least one scenario.');
     if (request.scenarios.length > request.policy.maximumScenariosPerCampaign) {
       throw new Error('Campaign exceeds the tenant workspace scenario limit.');
+    }
+    if (request.targetedVariantRequest && request.scenarios.length !== 1) {
+      throw new Error('A targeted variant request must derive from exactly one base scenario.');
+    }
+    if (request.targetedVariantRequest) {
+      this.schemas.assert(SchemaIds.targetedVariantRequest, request.targetedVariantRequest);
+      const availableRules = new Set(
+        request.scenarios[0]!.mistakes.map((mistake) => mistake.targetRule),
+      );
+      const unavailable = request.targetedVariantRequest.targetRuleIds.filter(
+        (ruleId) => !availableRules.has(ruleId),
+      );
+      if (unavailable.length) {
+        throw new Error(
+          `Targeted variant requests unavailable scenario failures: ${unavailable.join(', ')}.`,
+        );
+      }
     }
     const scenarioIds = request.scenarios.map((scenario) => scenario.scenarioId);
     if (new Set(scenarioIds).size !== scenarioIds.length) {
@@ -96,6 +263,16 @@ export class CampaignPlanningService {
       workspaceId: request.policy.workspaceId,
       createdBy: request.createdBy,
       scenarios: request.scenarios,
+      targetedVariantIntent: request.targetedVariantRequest
+        ? {
+            name: request.targetedVariantRequest.name,
+            explanation: request.targetedVariantRequest.explanation,
+            baseGenerationRunRecordId: request.targetedVariantRequest.baseGenerationRunRecordId,
+            baseRunId: request.targetedVariantRequest.baseRunId,
+            targetRuleIds: request.targetedVariantRequest.targetRuleIds,
+            requestedBy: request.targetedVariantRequest.requestedBy,
+          }
+        : null,
     });
     const scenarioItems = request.scenarios.map((scenario, index) => {
       const scenarioContentHash = sha256(scenario);
@@ -104,7 +281,12 @@ export class CampaignPlanningService {
         scenarioId: scenario.scenarioId,
         scenarioContentHash,
         scenario,
-        variants: [...scenario.variants],
+        variants: request.targetedVariantRequest
+          ? [request.targetedVariantRequest.variantId]
+          : [...scenario.variants],
+        ...(request.targetedVariantRequest
+          ? { targetedVariantRequest: request.targetedVariantRequest }
+          : {}),
         outputFormats: [...scenario.outputs.formats],
         priority: request.scenarios.length - index,
         idempotencyKey: sha256({
@@ -143,6 +325,9 @@ export class CampaignPlanningService {
       scenarioId: item.scenarioId,
       scenarioContentHash: item.scenarioContentHash,
       scenario: item.scenario,
+      ...(item.targetedVariantRequest
+        ? { targetedVariantRequest: item.targetedVariantRequest }
+        : {}),
       idempotencyKey: item.idempotencyKey,
       priority: item.priority,
       status: 'queued',
@@ -156,14 +341,14 @@ export class CampaignPlanningService {
       updatedAt: request.createdAt,
     }));
     for (const workItem of workItems) this.schemas.assert(SchemaIds.serviceWorkItem, workItem);
-    await this.submissions.submit(plan, workItems);
+    const submitted = await this.submissions.submit(plan, workItems);
     await this.telemetry.record(
       telemetryEvent('campaign-planned', plan, request.createdAt, plan.campaignId, {
         campaignId: plan.campaignId,
         scenarioCount: plan.scenarios.length,
       }),
     );
-    return plan;
+    return submitted.plan;
   }
 }
 
@@ -437,6 +622,7 @@ export function queuedGenerationRunRecord(item: ServiceWorkItem): GenerationRunR
     workspaceId: item.workspaceId,
     scenarioId: item.scenarioId,
     scenarioContentHash: item.scenarioContentHash,
+    ...(item.targetedVariantRequest ? { targetedVariantRequest: item.targetedVariantRequest } : {}),
     status: 'queued',
     requestedAt: item.createdAt,
     startedAt: null,
@@ -487,6 +673,9 @@ export class GenerationWorkCoordinator {
       workspaceId: item.workspaceId,
       scenarioId: item.scenarioId,
       scenarioContentHash: item.scenarioContentHash,
+      ...(item.targetedVariantRequest
+        ? { targetedVariantRequest: item.targetedVariantRequest }
+        : {}),
       status: 'running',
       requestedAt: item.createdAt,
       startedAt: request.now,

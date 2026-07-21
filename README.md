@@ -4,8 +4,10 @@ A deterministic synthetic clinical-world simulator and document factory for eval
 record QA systems. The source of truth is a typed case ledger; PDFs, canonical JSON, FHIR R4,
 selected C-CDA, and expected QA findings are projections of that ledger.
 
-The implemented foundation generates the guide's six matched variants for both a focused
-four-document QA packet and longitudinal home-health/hospice episode sets. Phase 2 includes two
+The implemented foundation generates one valid, immutable base packet for both a focused
+four-document QA case and longitudinal home-health/hospice episode sets. A user may explicitly
+request an immutable custom variant linked to that base and select only the targeted QA failures it
+should contain; variants are never created as a generic automatic matrix. Phase 2 includes two
 controlled archetypes per program, 21 document types, and eight typed QA-rule families spanning
 medications, orders, plans of care, allergies, authentication, interdisciplinary alignment,
 recertification timing, and discharge continuity.
@@ -60,9 +62,11 @@ Variant items explain their controlled purpose, drill into their own document fi
 issues from the hash-verified QA ledger beside authenticated PDF previews. Filesystem-backed loopback
 deployments can also reveal a variant's PDF directory in the operating-system file browser without
 exposing a raw storage locator to browser JavaScript. Generation-run history remains a separate view,
-alongside controlled scenario-template editing/submission and immutable clinical-archetype draft
-revisions. The loopback Studio opens with an automatic, fixed-scope browser session, so local API
-credentials and tenant/workspace fields are not exposed in its UI. Archetype drafts remain explicitly
+alongside assistant-guided scenario and targeted-variant drafting and immutable patient-profile
+proposals. Scenario suggestions still pass the strict schema and controlled compiler, variant
+suggestions can select only failures declared by the completed base scenario, and neither assistant
+action creates a run. The loopback Studio opens with an automatic, fixed-scope browser session, so local API
+credentials and tenant/workspace fields are not exposed in its UI. Patient-profile proposals remain explicitly
 ineligible for generation until a reviewed catalog publication and ledger-materialization workflow
 exists.
 
@@ -75,7 +79,8 @@ this project is intended for diagnosis, treatment, or real clinical use.
 - pnpm 11 or later
 - Docker Desktop / Docker Compose for the recommended Generation Studio UI
 - Playwright Chromium (`pnpm exec playwright install chromium`) for direct host-side CLI generation
-- Optional: Codex CLI for opt-in interactive narrative realization
+- Optional: an installed and signed-in Codex CLI for instruction-aware Studio authoring and
+  interactive narrative realization
 
 ## Run the UI (recommended)
 
@@ -100,6 +105,29 @@ pnpm ui:stop    # stop services and the host companion; generated Docker volumes
 
 The Studio uses its own fixed-scope local browser session, so you do not need to copy API tokens or
 tenant/workspace IDs into the UI.
+
+The default UI uses the deterministic recorded provider: it preserves a valid scenario starting
+point and can match variant language to known failure rules without network access. To let the LLM
+interpret free-form scenario and variant instructions, opt in to the existing Codex CLI provider
+before starting the UI. The authenticated host companion executes the local CLI; model credentials
+are not mounted into the API container or exposed to browser JavaScript.
+
+PowerShell:
+
+```powershell
+$env:SYNTHETICEMR__AI__PROVIDER = 'codex-cli'
+pnpm ui
+```
+
+macOS/Linux:
+
+```bash
+SYNTHETICEMR__AI__PROVIDER=codex-cli pnpm ui
+```
+
+The Codex adapter runs in an isolated read-only temporary workspace with web search disabled. UI
+startup reports an unhealthy dependency if the host CLI is missing or not authenticated. Remove
+the environment override to return to deterministic recorded authoring.
 
 ## CLI workflow (optional)
 

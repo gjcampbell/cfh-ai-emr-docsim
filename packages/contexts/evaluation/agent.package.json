@@ -23,6 +23,7 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/evaluation test"],
   "knownDecisionsAndLimitations": [
+    "Run manifests retain the complete targeted-variant request and immutable linkage to the base run when applicable.",
     "Output-affecting implementation changes advance the generation pipeline version because it participates in deterministic run identity.",
     "Clinical semantic hashes exclude presentation data; profile locks and applied presentations have a separate presentation hash.",
     "Run-bundle validation requires PDF, DocumentAst, FHIR, and emitted C-CDA surfaces to agree except for explicitly recorded planned discrepancies.",

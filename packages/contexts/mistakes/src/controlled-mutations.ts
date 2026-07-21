@@ -348,13 +348,19 @@ export function materializeVariant(
   variant: ScenarioVariant,
   mistakeInputs: readonly MistakeScenarioInput[],
   obligations: readonly DocumentObligation[] = [],
+  targetRuleIds: readonly TargetRuleId[] = [],
 ): VariantRecord {
   let actual = cloneState(ledger.expectedRecordState);
-  const isNegative = variant === 'matched-negative';
+  const isBase = variant === 'base';
+  const isNegative = isBase || variant === 'matched-negative';
   const isRepaired = variant === 'repaired';
   const isHistorical = variant === 'historical-distractor';
-  const selectedControls = controls.filter((control) =>
-    mistakeInputs.some((input) => input.targetRule === control.ruleId),
+  const isTargeted = variant.startsWith('targeted-');
+  const requestedRules = new Set(targetRuleIds);
+  const selectedControls = controls.filter(
+    (control) =>
+      mistakeInputs.some((input) => input.targetRule === control.ruleId) &&
+      (!isTargeted || requestedRules.has(control.ruleId)),
   );
   const mistakes = isNegative
     ? []
@@ -372,7 +378,7 @@ export function materializeVariant(
         );
       });
 
-  if (variant === 'positive') {
+  if (variant === 'positive' || isTargeted) {
     for (const control of selectedControls) {
       actual = omitFromSurface(actual, control, targetFact(ledger, control).factId);
     }
@@ -403,6 +409,8 @@ export function materializeVariant(
 
 function dispositionFor(variant: ScenarioVariant): QaDisposition {
   switch (variant) {
+    case 'base':
+      return 'no-finding';
     case 'positive':
       return 'finding';
     case 'matched-negative':
@@ -415,6 +423,8 @@ function dispositionFor(variant: ScenarioVariant): QaDisposition {
       return 'no-finding';
     case 'source-authority':
       return 'needs-review';
+    default:
+      return 'finding';
   }
 }
 
@@ -424,6 +434,7 @@ function evidenceFor(
   control: RuleControl,
   cutoff: string,
   obligations: readonly DocumentObligation[],
+  disposition: QaDisposition,
 ): QaEvidenceReference[] {
   const fact = targetFact(ledger, control);
   const sourceFact = triggerFact(ledger, control);
@@ -449,7 +460,7 @@ function evidenceFor(
         comparisonOccurrence?.occurrenceId,
       ),
       evidenceAnchorId: anchor(control.comparisonDocumentType, 'comparison'),
-      factIds: variant === 'positive' || variant === 'incomplete-packet' ? [] : [fact.factId],
+      factIds: disposition === 'finding' || variant === 'incomplete-packet' ? [] : [fact.factId],
       role: 'comparison',
     },
   ];
@@ -461,8 +472,11 @@ export function composeExpectedQa(
   variant: ScenarioVariant,
   obligations: readonly DocumentObligation[] = [],
   mistakeInputs: readonly MistakeScenarioInput[] = [],
+  targetRuleIds: readonly TargetRuleId[] = [],
 ): ExpectedQaLedger {
-  const disposition = dispositionFor(variant);
+  const defaultDisposition = dispositionFor(variant);
+  const requestedRules = new Set(targetRuleIds);
+  const isTargeted = variant.startsWith('targeted-');
   const selectedControls = controls.filter((control) =>
     ledger.clinicalReality.some(
       (fact) =>
@@ -470,40 +484,48 @@ export function composeExpectedQa(
         (fact.value.kind === 'quality-obligation' && fact.value.ruleId === control.qualityRuleId),
     ),
   );
-  const findings: ExpectedQaFinding[] = selectedControls.map((control) => ({
-    findingId: syntheticId('qa-finding', {
-      scenarioId: ledger.scenarioId,
-      variant,
-      rule: control.ruleId,
-    }),
-    ruleId: control.ruleId,
-    disposition,
-    severity: disposition === 'finding' ? control.severity : 'none',
-    summary:
-      disposition === 'finding'
-        ? control.summary
-        : `${control.ruleId} controlled outcome: ${disposition}.`,
-    activeAt: record.actualRecordState.effectiveAt,
-    mistakeIds: record.mistakes
-      .filter((mistake) => mistake.targetRuleIds.includes(control.ruleId))
-      .map((mistake) => mistake.mistakeId),
-    evidence: evidenceFor(
-      ledger,
-      variant,
-      control,
-      mistakeInputs.find((input) => input.targetRule === control.ruleId)?.introducedAt ??
-        record.mistakes.find((mistake) => mistake.targetRuleIds.includes(control.ruleId))
-          ?.introducedAt ??
-        record.actualRecordState.effectiveAt,
-      obligations,
-    ),
-    sourceCompleteness:
-      variant === 'incomplete-packet'
-        ? 'insufficient'
-        : variant === 'source-authority'
-          ? 'conflicting-authority'
-          : 'complete',
-  }));
+  const findings: ExpectedQaFinding[] = selectedControls.map((control) => {
+    const disposition = isTargeted
+      ? requestedRules.has(control.ruleId)
+        ? 'finding'
+        : 'no-finding'
+      : defaultDisposition;
+    return {
+      findingId: syntheticId('qa-finding', {
+        scenarioId: ledger.scenarioId,
+        variant,
+        rule: control.ruleId,
+      }),
+      ruleId: control.ruleId,
+      disposition,
+      severity: disposition === 'finding' ? control.severity : 'none',
+      summary:
+        disposition === 'finding'
+          ? control.summary
+          : `${control.ruleId} controlled outcome: ${disposition}.`,
+      activeAt: record.actualRecordState.effectiveAt,
+      mistakeIds: record.mistakes
+        .filter((mistake) => mistake.targetRuleIds.includes(control.ruleId))
+        .map((mistake) => mistake.mistakeId),
+      evidence: evidenceFor(
+        ledger,
+        variant,
+        control,
+        mistakeInputs.find((input) => input.targetRule === control.ruleId)?.introducedAt ??
+          record.mistakes.find((mistake) => mistake.targetRuleIds.includes(control.ruleId))
+            ?.introducedAt ??
+          record.actualRecordState.effectiveAt,
+        obligations,
+        disposition,
+      ),
+      sourceCompleteness:
+        variant === 'incomplete-packet'
+          ? 'insufficient'
+          : variant === 'source-authority'
+            ? 'conflicting-authority'
+            : 'complete',
+    };
+  });
 
   return {
     ledgerId: syntheticId('expected-qa-ledger', { scenarioId: ledger.scenarioId, variant }),

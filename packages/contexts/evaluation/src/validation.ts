@@ -97,8 +97,9 @@ export function validateVariant(
     (surface) => surface.surface !== 'narrative-note',
   );
   const mutationPrecisionValid =
-    variant === 'positive'
-      ? record.mistakes.length === qa.findings.length &&
+    variant === 'positive' || variant.startsWith('targeted-')
+      ? record.mistakes.length ===
+          qa.findings.filter((finding) => finding.disposition === 'finding').length &&
         record.mistakes.every((mistake) =>
           mistake.beforeFactIds.every((factId) =>
             comparisonSurfaces.every((surface) =>
@@ -106,7 +107,7 @@ export function validateVariant(
             ),
           ),
         )
-      : variant === 'matched-negative'
+      : variant === 'base' || variant === 'matched-negative'
         ? record.mistakes.length === 0 &&
           ledger.expectedRecordState.surfaces.every((expectedSurface) => {
             const actualSurface = record.actualRecordState.surfaces.find(

@@ -52,12 +52,7 @@ mistakes:
     repairAfterHours: 30
 
 variants:
-  - 'positive'
-  - 'matched-negative'
-  - 'repaired'
-  - 'incomplete-packet'
-  - 'historical-distractor'
-  - 'source-authority'
+  - 'base'
 
 outputs:
   formats:

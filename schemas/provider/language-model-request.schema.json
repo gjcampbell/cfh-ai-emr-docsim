@@ -16,7 +16,14 @@
     "dataClassification"
   ],
   "properties": {
-    "taskType": { "enum": ["health-check", "narrative-realization"] },
+    "taskType": {
+      "enum": [
+        "health-check",
+        "narrative-realization",
+        "scenario-authoring",
+        "targeted-variant-authoring"
+      ]
+    },
     "promptTemplateId": { "type": "string", "minLength": 1 },
     "promptTemplateVersion": { "type": "string", "minLength": 1 },
     "prompt": { "type": "string", "minLength": 1 },

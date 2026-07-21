@@ -17,6 +17,7 @@ import type {
   ArtifactEnvelope,
   CampaignPlan,
   GenerationRunRecord,
+  RunBundleCompletionMarker,
   RunBundleLocator,
   RunBundleManifest,
   ScenarioSpecification,
@@ -34,16 +35,6 @@ import {
   type RunBundleReadRequest,
   type TenantWorkspaceScope,
 } from '@synthetic-emr/provider-contracts';
-
-interface CompletionMarker {
-  readonly schemaVersion: '1.0';
-  readonly runId: string;
-  readonly manifestContentHash: string;
-  readonly publishedAt: string;
-  readonly totalBytes: number;
-  readonly synthetic: true;
-  readonly dataClassification: 'synthetic';
-}
 
 async function directoryBytes(directory: string): Promise<number> {
   let total = 0;
@@ -102,11 +93,11 @@ function artifactContentHashMatches(
   }
 }
 
-async function markerAt(directory: string): Promise<CompletionMarker | null> {
+async function markerAt(directory: string): Promise<RunBundleCompletionMarker | null> {
   try {
     return JSON.parse(
       await readFile(path.join(directory, 'COMPLETED.json'), 'utf8'),
-    ) as CompletionMarker;
+    ) as RunBundleCompletionMarker;
   } catch {
     return null;
   }
@@ -125,6 +116,7 @@ interface FilesystemIndexSnapshot {
 }
 
 const variantOrder: readonly ScenarioVariant[] = [
+  'base',
   'positive',
   'matched-negative',
   'repaired',
@@ -133,8 +125,20 @@ const variantOrder: readonly ScenarioVariant[] = [
   'source-authority',
 ];
 
+function variantRank(variant: ScenarioVariant): number {
+  const legacyRank = variantOrder.indexOf(variant);
+  if (variant === 'base') return 0;
+  return legacyRank >= 0 ? legacyRank + 10 : 1;
+}
+
 function sameScope(left: TenantWorkspaceScope, right: TenantWorkspaceScope): boolean {
   return left.tenantId === right.tenantId && left.workspaceId === right.workspaceId;
+}
+
+export function isCompletedRunBundleDirectoryName(name: string): boolean {
+  return (
+    /^syn-run-[A-Za-z0-9._-]+$/.test(name) && !name.startsWith('.') && !name.includes('.staging-')
+  );
 }
 
 function outputFormats(
@@ -191,8 +195,8 @@ export class FilesystemRunBundleIndex {
     for (const [groupKey, candidates] of grouped) {
       const ordered = [...candidates].sort(
         (left, right) =>
-          variantOrder.indexOf(left.envelope.data.variant) -
-          variantOrder.indexOf(right.envelope.data.variant),
+          variantRank(left.envelope.data.variant) - variantRank(right.envelope.data.variant) ||
+          left.envelope.data.variant.localeCompare(right.envelope.data.variant),
       );
       const first = ordered[0]!;
       const variants = ordered.map((bundle) => bundle.envelope.data.variant);
@@ -282,7 +286,7 @@ export class FilesystemRunBundleIndex {
           continue;
         }
         for (const run of runEntries) {
-          if (!run.isDirectory() || !/^syn-run-[A-Za-z0-9._-]+$/.test(run.name)) continue;
+          if (!run.isDirectory() || !isCompletedRunBundleDirectoryName(run.name)) continue;
           candidates.push({
             directory: path.join(workspaceDirectory, run.name),
             objectKey: [scope.tenantId, scope.workspaceId, run.name].join('/'),
@@ -294,7 +298,7 @@ export class FilesystemRunBundleIndex {
       if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(first.name)) continue;
       const scenarioDirectory = path.join(this.repositoryRoot, first.name);
       for (const run of await readdir(scenarioDirectory, { withFileTypes: true })) {
-        if (!run.isDirectory() || !/^syn-run-[A-Za-z0-9._-]+$/.test(run.name)) continue;
+        if (!run.isDirectory() || !isCompletedRunBundleDirectoryName(run.name)) continue;
         candidates.push({
           directory: path.join(scenarioDirectory, run.name),
           objectKey: [first.name, run.name].join('/'),
@@ -515,8 +519,18 @@ async function assertPublishable(request: RunBundlePublishRequest): Promise<void
   }
 }
 
+type DirectoryRename = (source: string, target: string) => Promise<void>;
+
+function requiresCompletionMarkerFallback(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  return code === 'EACCES' || code === 'EPERM' || code === 'EXDEV';
+}
+
 export class FilesystemRunBundlePublisher extends RunBundlePublisher {
-  public constructor(private readonly publicationRoot: string) {
+  public constructor(
+    private readonly publicationRoot: string,
+    private readonly renameDirectory: DirectoryRename = rename,
+  ) {
     super();
   }
 
@@ -536,6 +550,7 @@ export class FilesystemRunBundlePublisher extends RunBundlePublisher {
       return this.locator(relativeDirectory, existing);
     }
 
+    await rm(target, { recursive: true, force: true });
     await mkdir(path.dirname(target), { recursive: true });
     const staging = this.safePath(`${relativeDirectory}.staging-${process.pid}-${Date.now()}`);
     await rm(staging, { recursive: true, force: true });
@@ -546,7 +561,7 @@ export class FilesystemRunBundlePublisher extends RunBundlePublisher {
         errorOnExist: true,
       });
       const totalBytes = await directoryBytes(staging);
-      const marker: CompletionMarker = {
+      const marker: RunBundleCompletionMarker = {
         schemaVersion: '1.0',
         runId: request.runId,
         manifestContentHash: request.manifestContentHash,
@@ -557,16 +572,52 @@ export class FilesystemRunBundlePublisher extends RunBundlePublisher {
       };
       await writeFile(path.join(staging, 'COMPLETED.json'), `${JSON.stringify(marker, null, 2)}\n`);
       try {
-        await rename(staging, target);
+        await this.renameDirectory(staging, target);
       } catch (error) {
         const raced = await markerAt(target);
-        if (!raced || raced.manifestContentHash !== request.manifestContentHash) throw error;
-        await rm(staging, { recursive: true, force: true });
-        return this.locator(relativeDirectory, raced);
+        if (raced) {
+          if (raced.manifestContentHash !== request.manifestContentHash) {
+            throw new Error(
+              'A different bundle is already published for this scoped run identifier.',
+            );
+          }
+          await rm(staging, { recursive: true, force: true });
+          return this.locator(relativeDirectory, raced);
+        }
+        if (!requiresCompletionMarkerFallback(error)) throw error;
+        await this.publishWithCompletionMarker(staging, target, marker);
       }
       return this.locator(relativeDirectory, marker);
     } catch (error) {
       await rm(staging, { recursive: true, force: true });
+      throw error;
+    }
+  }
+
+  private async publishWithCompletionMarker(
+    staging: string,
+    target: string,
+    marker: RunBundleCompletionMarker,
+  ): Promise<void> {
+    await rm(target, { recursive: true, force: true });
+    try {
+      await cp(staging, target, {
+        recursive: true,
+        force: false,
+        errorOnExist: true,
+        filter: (source) => path.basename(source) !== 'COMPLETED.json',
+      });
+      await writeFile(path.join(target, 'COMPLETED.json'), `${JSON.stringify(marker, null, 2)}\n`, {
+        flag: 'wx',
+      });
+      await rm(staging, { recursive: true, force: true });
+    } catch (error) {
+      const completed = await markerAt(target);
+      if (completed?.manifestContentHash === marker.manifestContentHash) {
+        await rm(staging, { recursive: true, force: true });
+        return;
+      }
+      if (!completed) await rm(target, { recursive: true, force: true });
       throw error;
     }
   }
@@ -590,7 +641,7 @@ export class FilesystemRunBundlePublisher extends RunBundlePublisher {
     return target;
   }
 
-  private locator(relativeDirectory: string, marker: CompletionMarker): RunBundleLocator {
+  private locator(relativeDirectory: string, marker: RunBundleCompletionMarker): RunBundleLocator {
     const directory = this.safePath(relativeDirectory);
     return {
       runId: marker.runId,

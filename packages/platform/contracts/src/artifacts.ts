@@ -67,6 +67,7 @@ export interface RunBundleManifest {
   readonly runId: string;
   readonly scenarioId: string;
   readonly variant: ScenarioVariant;
+  readonly targetedVariantRequest?: TargetedVariantRequest;
   readonly generatedAt: string;
   readonly synthetic: true;
   readonly watermark: 'SYNTHETIC - NOT FOR CLINICAL USE';
@@ -75,6 +76,17 @@ export interface RunBundleManifest {
   readonly artifacts: readonly BundleArtifactEntry[];
   readonly stages: readonly StageExecutionManifest[];
   readonly validation: BundleValidationSummary;
+}
+
+export interface RunBundleCompletionMarker {
+  readonly schemaVersion: '1.0';
+  readonly runId: string;
+  readonly manifestContentHash: string;
+  readonly publishedAt: string;
+  readonly totalBytes: number;
+  readonly objectCount?: number;
+  readonly synthetic: true;
+  readonly dataClassification: 'synthetic';
 }
 
 export interface BundleArtifactEntry {
@@ -98,4 +110,4 @@ export interface BundleValidationSummary {
   readonly imageFailureDomainValid?: boolean;
 }
 
-import type { ScenarioVariant } from './scenario.js';
+import type { ScenarioVariant, TargetedVariantRequest } from './scenario.js';

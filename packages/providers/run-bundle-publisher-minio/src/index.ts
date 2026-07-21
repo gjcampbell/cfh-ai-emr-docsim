@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import type {
   ArtifactEnvelope,
+  RunBundleCompletionMarker,
   RunBundleLocator,
   RunBundleManifest,
 } from '@synthetic-emr/contracts';
@@ -33,17 +34,6 @@ interface LocalFile {
   readonly relativePath: string;
   readonly size: number;
   readonly sha256: string;
-}
-
-interface CompletionMarker {
-  readonly schemaVersion: '1.0';
-  readonly runId: string;
-  readonly manifestContentHash: string;
-  readonly publishedAt: string;
-  readonly totalBytes: number;
-  readonly objectCount: number;
-  readonly synthetic: true;
-  readonly dataClassification: 'synthetic';
 }
 
 function objectSegment(value: string, label: string): string {
@@ -190,7 +180,7 @@ export class MinioRunBundlePublisher extends RunBundlePublisher {
         },
       );
     }
-    const marker: CompletionMarker = {
+    const marker: RunBundleCompletionMarker = {
       schemaVersion: '1.0',
       runId: request.runId,
       manifestContentHash: request.manifestContentHash,
@@ -223,11 +213,11 @@ export class MinioRunBundlePublisher extends RunBundlePublisher {
     }
   }
 
-  private async readMarker(objectKey: string): Promise<CompletionMarker | null> {
+  private async readMarker(objectKey: string): Promise<RunBundleCompletionMarker | null> {
     try {
       return JSON.parse(
         await streamText(await this.client.getObject(this.options.bucket, objectKey)),
-      ) as CompletionMarker;
+      ) as RunBundleCompletionMarker;
     } catch (error) {
       if (
         error &&
@@ -241,7 +231,7 @@ export class MinioRunBundlePublisher extends RunBundlePublisher {
     }
   }
 
-  private locator(objectKey: string, marker: CompletionMarker): RunBundleLocator {
+  private locator(objectKey: string, marker: RunBundleCompletionMarker): RunBundleLocator {
     return {
       runId: marker.runId,
       artifactUri: `s3://${this.options.bucket}/${objectKey.slice(0, -'/COMPLETED.json'.length)}`,
@@ -271,7 +261,7 @@ export class MinioRunBundleReader extends RunBundleReader {
       await streamText(
         await this.client.getObject(this.options.bucket, `${prefix}/COMPLETED.json`),
       ),
-    ) as CompletionMarker;
+    ) as RunBundleCompletionMarker;
     if (
       marker.runId !== request.locator.runId ||
       marker.manifestContentHash !== request.locator.manifestContentHash ||

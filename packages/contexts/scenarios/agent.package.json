@@ -16,6 +16,7 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/scenarios test"],
   "knownDecisionsAndLimitations": [
+    "Maintained scenario plans contain only the valid base; requested targeted variants are service work intent, not predeclared scenario fan-out.",
     "The initial compiler supports the controlled home-health heart-failure family only."
   ]
 }

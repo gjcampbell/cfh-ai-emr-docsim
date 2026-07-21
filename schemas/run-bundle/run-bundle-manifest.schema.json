@@ -18,15 +18,9 @@
   "properties": {
     "runId": { "type": "string", "pattern": "^syn-run-" },
     "scenarioId": { "type": "string" },
-    "variant": {
-      "enum": [
-        "positive",
-        "matched-negative",
-        "repaired",
-        "incomplete-packet",
-        "historical-distractor",
-        "source-authority"
-      ]
+    "variant": { "$ref": "#/definitions/variant" },
+    "targetedVariantRequest": {
+      "$ref": "https://synthetic-emr.example/schemas/targeted-variant-request-1.0.json"
     },
     "generatedAt": { "type": "string", "format": "date-time" },
     "synthetic": { "const": true },
@@ -119,7 +113,46 @@
       }
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "variant": {
+            "type": "string",
+            "pattern": "^targeted-"
+          }
+        }
+      },
+      "then": {
+        "required": ["targetedVariantRequest"],
+        "properties": {
+          "targetedVariantRequest": {
+            "$ref": "https://synthetic-emr.example/schemas/targeted-variant-request-1.0.json"
+          }
+        }
+      },
+      "else": {
+        "properties": { "targetedVariantRequest": false }
+      }
+    }
+  ],
   "definitions": {
+    "variant": {
+      "anyOf": [
+        {
+          "enum": [
+            "base",
+            "positive",
+            "matched-negative",
+            "repaired",
+            "incomplete-packet",
+            "historical-distractor",
+            "source-authority"
+          ]
+        },
+        { "type": "string", "pattern": "^targeted-[a-z0-9][a-z0-9-]*-[a-f0-9]{12}$" }
+      ]
+    },
     "artifactReference": {
       "type": "object",
       "additionalProperties": false,

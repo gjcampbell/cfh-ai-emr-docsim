@@ -5,6 +5,7 @@ import type {
   ArtifactEnvelope,
   RunBundleManifest,
   ScenarioSpecification,
+  TargetedVariantRequest,
 } from '@synthetic-emr/contracts';
 import { validateBundle } from '@synthetic-emr/generator-cli';
 import {
@@ -24,7 +25,10 @@ interface BundleResult {
 }
 
 export interface GenerationEngine {
-  generate(scenario: ScenarioSpecification): Promise<readonly BundleResult[]>;
+  generate(
+    scenario: ScenarioSpecification,
+    targetedVariantRequest?: TargetedVariantRequest,
+  ): Promise<readonly BundleResult[]>;
 }
 
 export interface WorkerExecutionOptions {
@@ -93,7 +97,10 @@ export async function executeOne(options: WorkerExecutionOptions): Promise<Worke
   timer.unref();
 
   try {
-    const results = await options.application.generate(claimed.item.scenario);
+    const results = await options.application.generate(
+      claimed.item.scenario,
+      claimed.item.targetedVariantRequest,
+    );
     const locators = [];
     for (const result of results) {
       if (heartbeatFailure) throw heartbeatFailure;

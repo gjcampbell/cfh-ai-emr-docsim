@@ -16,6 +16,6 @@
   "providersImplemented": ["LanguageModelProvider"],
   "testCommands": ["pnpm --filter @synthetic-emr/ai-recorded test"],
   "knownDecisionsAndLimitations": [
-    "Supports the controlled RN narrative and health-check tasks only."
+    "Authoring tasks return deterministic offline suggestions; instruction-aware generative drafting requires the configured Codex CLI adapter."
   ]
 }

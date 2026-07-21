@@ -30,7 +30,8 @@
     "adr/0007-catalog-driven-industry-documents.md",
     "adr/0008-ledger-projected-structured-exports.md",
     "adr/0009-immutable-image-projections-and-nondiagnostic-dicom.md",
-    "adr/0010-scoped-service-state-and-completed-bundle-publication.md"
+    "adr/0010-scoped-service-state-and-completed-bundle-publication.md",
+    "adr/0011-immutable-base-and-requested-targeted-variants.md"
   ],
   "forbiddenDependencyClasses": [
     "provider-to-domain-reversal",

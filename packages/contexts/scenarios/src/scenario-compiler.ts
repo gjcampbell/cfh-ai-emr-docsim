@@ -19,14 +19,7 @@ const verticalSliceDocuments: readonly InitialDocumentType[] = [
   'plan-of-care',
 ];
 
-const requiredVariants: readonly ScenarioVariant[] = [
-  'positive',
-  'matched-negative',
-  'repaired',
-  'incomplete-packet',
-  'historical-distractor',
-  'source-authority',
-];
+const requiredVariants: readonly ScenarioVariant[] = ['base'];
 
 const verticalSliceRules: readonly TargetRuleId[] = ['MED-001', 'ORD-001', 'POC-001'];
 const phaseTwoRules: readonly TargetRuleId[] = [

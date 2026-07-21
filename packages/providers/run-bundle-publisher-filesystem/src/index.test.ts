@@ -26,6 +26,7 @@ import {
   FilesystemRunBundleFolderOpener,
   FilesystemRunBundlePublisher,
   FilesystemRunBundleReader,
+  isCompletedRunBundleDirectoryName,
 } from './index.js';
 
 const temporaryDirectories: string[] = [];
@@ -71,6 +72,14 @@ afterEach(async () => {
 });
 
 describe('filesystem run-bundle publication', () => {
+  it('keeps in-progress staging directories out of the shared bundle index', () => {
+    expect(isCompletedRunBundleDirectoryName('syn-run-a1b2c3d4e5f6')).toBe(true);
+    expect(isCompletedRunBundleDirectoryName('syn-run-a1b2c3d4e5f6.staging-34-1784643813659')).toBe(
+      false,
+    );
+    expect(isCompletedRunBundleDirectoryName('.syn-run-a1b2c3d4e5f6.staging-34')).toBe(false);
+  });
+
   it('publishes atomically and treats an identical retry as idempotent', async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), 'synthetic-publisher-'));
     temporaryDirectories.push(root);
@@ -135,6 +144,24 @@ describe('filesystem run-bundle publication', () => {
       manifestContentHash: envelope.contentHash,
       synthetic: true,
     });
+    const fallbackPublished = path.join(root, 'fallback-published');
+    const fallbackPublisher = new FilesystemRunBundlePublisher(fallbackPublished, async () => {
+      throw Object.assign(new Error('Controlled Windows bind-mount rename failure.'), {
+        code: 'EACCES',
+      });
+    });
+    const fallback = await fallbackPublisher.publish(request);
+    expect(
+      JSON.parse(
+        await readFile(path.join(fallbackPublished, fallback.objectKey, 'COMPLETED.json'), 'utf8'),
+      ),
+    ).toMatchObject({
+      manifestContentHash: envelope.contentHash,
+      synthetic: true,
+    });
+    await expect(
+      readFile(path.join(fallbackPublished, fallback.objectKey, 'artifact.txt'), 'utf8'),
+    ).resolves.toBe('SYNTHETIC - NOT FOR CLINICAL USE');
     const changed = { ...envelope, contentHash: 'd'.repeat(64) };
     await writeFile(path.join(local, 'manifest.json'), JSON.stringify(changed));
     await expect(

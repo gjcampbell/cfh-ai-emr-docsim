@@ -297,15 +297,7 @@ mistakes:
       introducedAt: '2026-08-30T10:00:00-05:00',
       repairAfterHours: 48,
     }
-variants:
-  [
-    'positive',
-    'matched-negative',
-    'repaired',
-    'incomplete-packet',
-    'historical-distractor',
-    'source-authority',
-  ]
+variants: ['base']
 outputs:
   formats:
     [

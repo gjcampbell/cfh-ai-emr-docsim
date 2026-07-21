@@ -23,7 +23,8 @@ import type {
 } from '@synthetic-emr/contracts';
 
 export interface LanguageModelRequest {
-  readonly taskType: 'health-check' | 'narrative-realization';
+  readonly taskType:
+    'health-check' | 'narrative-realization' | 'scenario-authoring' | 'targeted-variant-authoring';
   readonly promptTemplateId: string;
   readonly promptTemplateVersion: string;
   readonly prompt: string;

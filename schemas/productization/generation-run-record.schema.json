@@ -29,6 +29,9 @@
     "workspaceId": { "type": "string", "pattern": "^syn-workspace-[a-z0-9-]+$" },
     "scenarioId": { "type": "string", "minLength": 1 },
     "scenarioContentHash": { "$ref": "#/definitions/hash" },
+    "targetedVariantRequest": {
+      "$ref": "https://synthetic-emr.example/schemas/targeted-variant-request-1.0.json"
+    },
     "status": { "enum": ["completed", "failed", "queued", "running"] },
     "requestedAt": { "type": "string", "format": "date-time" },
     "startedAt": { "type": ["string", "null"], "format": "date-time" },

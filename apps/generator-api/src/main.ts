@@ -6,11 +6,14 @@ import { pathToFileURL } from 'node:url';
 
 import { parse as parseYaml } from 'yaml';
 
+import { CodexCliLanguageModelProvider } from '@synthetic-emr/ai-codex-cli';
+import { RecordedLanguageModelProvider } from '@synthetic-emr/ai-recorded';
 import { loadConfiguration, loadServiceSecrets } from '@synthetic-emr/configuration';
 import type { ArtifactEnvelope, ScenarioSpecification } from '@synthetic-emr/contracts';
 import { buildCoverageReport, type CoverageReport } from '@synthetic-emr/evaluation';
 import { OtlpHttpTelemetryProvider } from '@synthetic-emr/observability-opentelemetry';
 import { createPostgresServiceProviders } from '@synthetic-emr/persistence-postgres';
+import { AuthoringAssistantService } from '@synthetic-emr/productization';
 import {
   FilesystemIndexedCampaignRepository,
   FilesystemIndexedRunRepository,
@@ -24,6 +27,7 @@ import { ScenarioCompiler } from '@synthetic-emr/scenarios';
 import { createMemoryServiceProviders } from '@synthetic-emr/service-state-memory';
 
 import { createOidcAuthenticator } from './auth.js';
+import { HostBridgeLanguageModelProvider } from './host-language-model.js';
 import { createGeneratorApiServer } from './server.js';
 import { createLocalStudioSession } from './studio-session.js';
 
@@ -189,6 +193,33 @@ export async function main(): Promise<void> {
         })()
       : new FilesystemRunBundleReader(filesystemRepositoryRoot, localScope);
   const compiler = new ScenarioCompiler(schemas);
+  const languageModel =
+    configuration.ai.provider === 'codex-cli'
+      ? configuration.service.api.localFolderRevealEndpoint
+        ? new HostBridgeLanguageModelProvider({
+            endpoint: configuration.service.api.localFolderRevealEndpoint,
+            apiToken: required(secrets.apiToken, 'Local service API token secret'),
+          })
+        : new CodexCliLanguageModelProvider(configuration.ai.codexCli)
+      : new RecordedLanguageModelProvider();
+  const [scenarioAuthoringPrompt, targetedVariantAuthoringPrompt] = await Promise.all([
+    readFile(path.join(repositoryRoot, 'prompts', 'scenario-authoring', 'v1.md'), 'utf8'),
+    readFile(path.join(repositoryRoot, 'prompts', 'targeted-variant-authoring', 'v1.md'), 'utf8'),
+  ]);
+  const authoringAssistant = new AuthoringAssistantService(
+    languageModel,
+    { id: 'scenario-authoring', version: '1.0.0', content: scenarioAuthoringPrompt },
+    {
+      id: 'targeted-variant-authoring',
+      version: '1.0.0',
+      content: targetedVariantAuthoringPrompt,
+    },
+    schemas,
+    (scenario) => {
+      compiler.compile(scenario);
+    },
+    configuration.ai.codexCli.timeoutMs,
+  );
   const oidc = configuration.service.api.oidc;
   const authenticate =
     configuration.service.api.authentication === 'oidc-jwt'
@@ -244,7 +275,11 @@ export async function main(): Promise<void> {
       telemetry,
     },
     bundleReader,
-    healthChecks: [...(postgres ? [postgres.healthCheck] : []), () => telemetry.healthCheck()],
+    healthChecks: [
+      ...(postgres ? [postgres.healthCheck] : []),
+      () => telemetry.healthCheck(),
+      () => languageModel.healthCheck(),
+    ],
     schemas,
     coverage: await coverage(repositoryRoot, templates),
     catalogs: {
@@ -253,6 +288,8 @@ export async function main(): Promise<void> {
       vendorProfiles: await jsonCatalog(path.join(repositoryRoot, 'catalogs/vendor-profiles')),
     },
     scenarioTemplates: templates,
+    authoringAssistant,
+    authoringAssistantProvider: configuration.ai.provider,
     compileScenario: (scenario) => {
       compiler.compile(scenario);
     },

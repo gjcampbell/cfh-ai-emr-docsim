@@ -52,6 +52,7 @@ services:
     command: ['service:api']
     environment:
       SYNTHETICEMR__ENVIRONMENT: Service
+      SYNTHETICEMR__AI__PROVIDER: ${SYNTHETICEMR__AI__PROVIDER:-recorded}
     secrets:
       - api_token
       - postgres_connection

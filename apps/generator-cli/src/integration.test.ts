@@ -11,6 +11,7 @@ import type {
   ArtifactEnvelope,
   ExpectedQaLedger,
   ScenarioSpecification,
+  TargetedVariantRequest,
 } from '@synthetic-emr/contracts';
 import { DocumentComposer, NarrativeRealizer } from '@synthetic-emr/document-composition';
 import { RunBundleExporter } from '@synthetic-emr/evaluation';
@@ -46,7 +47,7 @@ class FailingPdfRenderProvider extends PdfRenderProvider {
 }
 
 describe('first vertical slice', () => {
-  it('generates six reproducible, evidence-backed four-document bundles offline', async () => {
+  it('generates an immutable base and an explicitly requested targeted variant offline', async () => {
     const outputRoot = path.join(repositoryRoot, 'tmp', 'integration-runs');
     await rm(outputRoot, { recursive: true, force: true });
     try {
@@ -92,7 +93,8 @@ describe('first vertical slice', () => {
 
       const first = await application.generate(scenario);
       const second = await application.generate(scenario);
-      expect(first).toHaveLength(6);
+      expect(first).toHaveLength(1);
+      expect(first[0]?.manifest.variant).toBe('base');
       expect(second.map((result) => result.manifest)).toEqual(
         first.map((result) => result.manifest),
       );
@@ -191,10 +193,8 @@ describe('first vertical slice', () => {
         });
       }
 
-      const positive = first.find((result) => result.manifest.variant === 'positive');
-      const incomplete = first.find((result) => result.manifest.variant === 'incomplete-packet');
-      expect(positive).toBeDefined();
-      expect(incomplete).toBeDefined();
+      const base = first[0];
+      expect(base).toBeDefined();
       const readQa = async (relativeDirectory: string): Promise<ExpectedQaLedger> => {
         const wrapped = JSON.parse(
           await readFile(
@@ -205,18 +205,42 @@ describe('first vertical slice', () => {
         return wrapped.data;
       };
       expect(
-        (await readQa(positive!.relativeDirectory)).findings.every(
-          (finding) => finding.disposition === 'finding',
-        ),
-      ).toBe(true);
-      expect(
-        (await readQa(incomplete!.relativeDirectory)).findings.every(
-          (finding) => finding.disposition === 'insufficient-evidence',
+        (await readQa(base!.relativeDirectory)).findings.every(
+          (finding) => finding.disposition === 'no-finding',
         ),
       ).toBe(true);
 
-      const positiveDirectory = path.join(outputRoot, positive!.relativeDirectory);
-      const manifestPath = path.join(positiveDirectory, 'manifest.json');
+      const targetedRequest: TargetedVariantRequest = {
+        schemaVersion: '1.0',
+        variantId: 'targeted-medication-omission-a1b2c3d4e5f6',
+        kind: 'targeted-failure',
+        name: 'Medication omission',
+        explanation: 'Omits medication reconciliation while preserving every other base fact.',
+        baseGenerationRunRecordId: 'syn-generation-run-record-integration-base',
+        baseRunId: base!.manifest.runId,
+        targetRuleIds: ['MED-001'],
+        requestedBy: 'syn-user-integration-test',
+        requestedAt: '2025-01-01T00:00:00.000Z',
+        immutable: true,
+      };
+      const targeted = await application.generate(scenario, targetedRequest);
+      expect(targeted).toHaveLength(1);
+      expect(targeted[0]?.manifest.targetedVariantRequest).toEqual(targetedRequest);
+      const targetedFindings = await readQa(targeted[0]!.relativeDirectory);
+      expect(
+        targetedFindings.findings.filter((finding) => finding.disposition === 'finding'),
+      ).toHaveLength(1);
+      expect(
+        targetedFindings.findings.find((finding) => finding.disposition === 'finding')?.ruleId,
+      ).toBe('MED-001');
+      expect(
+        targetedFindings.findings
+          .filter((finding) => finding.ruleId !== 'MED-001')
+          .every((finding) => finding.disposition === 'no-finding'),
+      ).toBe(true);
+
+      const baseDirectory = path.join(outputRoot, base!.relativeDirectory);
+      const manifestPath = path.join(baseDirectory, 'manifest.json');
       const validManifestBeforeFailure = await readFile(manifestPath, 'utf8');
       const failingApplication = new GenerationApplication(
         new ScenarioCompiler(schemas),
@@ -250,15 +274,15 @@ describe('first vertical slice', () => {
         'Controlled renderer failure',
       );
       expect(await readFile(manifestPath, 'utf8')).toBe(validManifestBeforeFailure);
-      await expect(validateBundle(positiveDirectory, schemas)).resolves.toMatchObject({
-        variant: 'positive',
+      await expect(validateBundle(baseDirectory, schemas)).resolves.toMatchObject({
+        variant: 'base',
       });
 
-      const qaPath = path.join(positiveDirectory, 'expected/qa-findings.json');
+      const qaPath = path.join(baseDirectory, 'expected/qa-findings.json');
       const originalQa = await readFile(qaPath, 'utf8');
       const tamperedQa = JSON.parse(originalQa) as ArtifactEnvelope<ExpectedQaLedger>;
       const firstFinding = tamperedQa.data.findings[0];
-      if (!firstFinding) throw new Error('Positive QA fixture has no findings.');
+      if (!firstFinding) throw new Error('Base QA fixture has no entries.');
       const alteredQa = {
         ...tamperedQa,
         data: {
@@ -270,29 +294,24 @@ describe('first vertical slice', () => {
         },
       };
       await writeFile(qaPath, JSON.stringify(alteredQa, null, 2), 'utf8');
-      await expect(validateBundle(positiveDirectory, schemas)).rejects.toThrow(
-        'content hash mismatch',
-      );
+      await expect(validateBundle(baseDirectory, schemas)).rejects.toThrow('content hash mismatch');
       await writeFile(qaPath, originalQa, 'utf8');
 
-      const ccdaPath = path.join(positiveDirectory, 'exports/ccda/plan-of-care.xml');
+      const ccdaPath = path.join(baseDirectory, 'exports/ccda/plan-of-care.xml');
       const originalCcda = await readFile(ccdaPath, 'utf8');
       await writeFile(ccdaPath, `${originalCcda} `, 'utf8');
-      await expect(validateBundle(positiveDirectory, schemas)).rejects.toThrow(
+      await expect(validateBundle(baseDirectory, schemas)).rejects.toThrow(
         'ccda-xml content hash mismatch',
       );
       await writeFile(ccdaPath, originalCcda, 'utf8');
 
-      const degradedPath = path.join(
-        positiveDirectory,
-        'images/degraded/plan-of-care/page-001.jpg',
-      );
+      const degradedPath = path.join(baseDirectory, 'images/degraded/plan-of-care/page-001.jpg');
       const originalDegraded = await readFile(degradedPath);
       const tamperedDegraded = Buffer.from(originalDegraded);
       tamperedDegraded[tamperedDegraded.length - 3] =
         (tamperedDegraded[tamperedDegraded.length - 3] ?? 0) ^ 0xff;
       await writeFile(degradedPath, tamperedDegraded);
-      await expect(validateBundle(positiveDirectory, schemas)).rejects.toThrow(
+      await expect(validateBundle(baseDirectory, schemas)).rejects.toThrow(
         'degraded-image-jpeg content hash mismatch',
       );
     } finally {

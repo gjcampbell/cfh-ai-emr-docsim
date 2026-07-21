@@ -1,8 +1,13 @@
 {
-  "purpose": "Expose an authenticated tenant-scoped HTTP API and local Generation Studio shell for campaign planning, verified bundle browsing, controlled archetype drafts, status, coverage dashboards, review workflow, retention dry-runs, and template validation.",
+  "purpose": "Expose an authenticated tenant-scoped HTTP API and local Generation Studio shell for campaign planning, verified bundle browsing, assistant-guided scenario and variant drafting, controlled patient-profile proposals, status, coverage dashboards, review workflow, retention dry-runs, and template validation.",
   "boundedContext": "generator-service-api",
   "ownedAggregates": [],
-  "publicEntryPoints": ["src/main.ts", "src/auth.ts", "src/host-folder-bridge.ts"],
+  "publicEntryPoints": [
+    "src/main.ts",
+    "src/auth.ts",
+    "src/host-folder-bridge.ts",
+    "src/host-language-model.ts"
+  ],
   "eventsPublished": [],
   "eventsConsumed": [],
   "allowedDependencies": [
@@ -16,11 +21,13 @@
     "yaml"
   ],
   "forbiddenDependencies": ["clinical mutation logic in the host", "inline credentials"],
-  "configurationSections": ["Service", "Research"],
+  "configurationSections": ["AI", "Service", "Research"],
   "schemasOwned": [],
-  "providersImplemented": [],
+  "providersImplemented": ["LanguageModelProvider (authenticated local host bridge proxy)"],
   "testCommands": ["pnpm --filter @synthetic-emr/generator-api test"],
   "knownDecisionsAndLimitations": [
+    "The targeted-variant endpoint accepts a custom name, explanation, and rule selection only for a completed single-base generation run.",
+    "Authoring endpoints pass strict synthetic requests through the configured LanguageModelProvider, revalidate results, and never enqueue work; local Compose can proxy opt-in Codex CLI authoring through the authenticated loopback host companion.",
     "Default offline tests use process-local memory state; hosted persistence requires the PostgreSQL provider.",
     "Local filesystem mode composes PostgreSQL workflow state with a read-through index of validated CLI and service bundles from the shared output repository.",
     "An explicit trusted Service-profile setting enables the loopback Generation Studio's opaque process-local HttpOnly session fixed to the configured default scope; direct API clients continue to use bearer authentication.",

@@ -1,6 +1,6 @@
 import type { VendorProfileId } from './research.js';
 
-export type ScenarioVariant =
+export type LegacyScenarioVariant =
   | 'positive'
   | 'matched-negative'
   | 'repaired'
@@ -8,8 +8,26 @@ export type ScenarioVariant =
   | 'historical-distractor'
   | 'source-authority';
 
+export type TargetedScenarioVariant = `targeted-${string}`;
+
+export type ScenarioVariant = 'base' | LegacyScenarioVariant | TargetedScenarioVariant;
+
 export type TargetRuleId =
   'ALL-001' | 'DIS-001' | 'IDT-001' | 'MED-001' | 'ORD-001' | 'POC-001' | 'SIG-001' | 'TMP-001';
+
+export interface TargetedVariantRequest {
+  readonly schemaVersion: '1.0';
+  readonly variantId: TargetedScenarioVariant;
+  readonly kind: 'targeted-failure';
+  readonly name: string;
+  readonly explanation: string;
+  readonly baseGenerationRunRecordId: string;
+  readonly baseRunId: string;
+  readonly targetRuleIds: readonly TargetRuleId[];
+  readonly requestedBy: string;
+  readonly requestedAt: string;
+  readonly immutable: true;
+}
 
 export type ClinicalArchetype =
   | 'hospice-end-stage-dementia'

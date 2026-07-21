@@ -1,0 +1,9 @@
+{
+  "promptTemplateId": "targeted-variant-authoring",
+  "version": "1.0.0",
+  "asset": "v1.md",
+  "taskType": "targeted-variant-authoring",
+  "networkPolicy": "offline",
+  "dataClassification": "synthetic",
+  "outputSchema": "schemas/productization/targeted-variant-authoring-suggestion.schema.json"
+}

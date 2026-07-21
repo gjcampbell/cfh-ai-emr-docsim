@@ -3,9 +3,11 @@
 Phase 7 adds an asynchronous modular-monolith service profile. The API plans tenant-scoped work in
 PostgreSQL; the worker leases an immutable scenario snapshot, generates into local scratch, runs the
 strict CLI bundle validator, and publishes completed bundles into the shared `output/runs`
-filesystem repository. Service publications write `COMPLETED.json` before their atomic final rename;
-direct CLI generation already atomically renames its complete scenario/run directory. The local API
-indexes both layouts through the same filesystem adapter.
+filesystem repository. Service publication prefers an atomic final directory rename. Filesystems
+such as Docker Desktop Windows bind mounts that reject that rename instead copy into the scoped
+destination and write `COMPLETED.json` last; the index never exposes a scoped directory before that
+marker exists. Direct CLI generation atomically renames its complete scenario/run directory. The
+local API indexes both layouts through the same filesystem adapter.
 
 ## Local startup
 
@@ -57,14 +59,20 @@ processes remain part of that trusted-machine boundary.
 
 Studio opens on a document-centric library. It collapses duplicate publications of the same bundle
 set while preserving distinct historical generation snapshots, groups documents under the patient
-archetype and scenario, and lists positive, matched-negative, repaired, incomplete,
-historical-distractor, and source-authority variants with an explanation of each controlled purpose.
+archetype and scenario, and lists the valid base plus any explicitly requested custom targeted
+variants with their author-supplied explanations. A base detail pane can submit one custom variant
+request by selecting the exact rule failures to impose; this does not alter the base or create a
+generic variant matrix. Older six-way bundle sets remain browseable as legacy history.
 The scenario card shows the producing pipeline version and every variant shows its immutable bundle
 run identifier, so older snapshots remain distinguishable. Expanding a variant lists its own files;
-its detail pane shows expected issues read from the bundle's expected-QA ledger. Generation-run
-history remains available on a separate tab. Studio opens only manifest-declared PDF/image artifacts from complete indexed
+its detail pane shows a collapsed-by-default expected-issues disclosure read from the bundle's
+expected-QA ledger. Generation-run history remains available on a separate tab. Studio opens only manifest-declared PDF/image artifacts from complete indexed
 bundles, validates and submits controlled scenario templates, and creates immutable
-clinical-archetype draft revisions. Bundle bytes are proxied through the authenticated API: raw
+patient-profile proposals. The scenario authoring assistant revises a complete controlled starting
+scenario from a plain-language request, then requires the strict scenario schema and compiler to
+accept the result. The targeted-variant assistant can suggest only the rule failures already
+declared by the completed base scenario. Both actions populate reviewable UI state and never enqueue
+generation. Bundle bytes are proxied through the authenticated API: raw
 filesystem and MinIO locators are never exposed as directly navigable document URLs, and artifact
 hashes are checked before preview. Binary documents and images use exact byte hashes. Wrapped JSON
 artifacts, such as the expected-QA ledger, validate envelope identity plus the canonical data hash
@@ -87,9 +95,18 @@ appear automatically after a Studio refresh—there is no import, copy, or Postg
 Hosted mode remains free to select MinIO and does not expose unscoped local CLI directories.
 
 Clinical-archetype drafts record proposed document obligations and content-density targets. They
-are always marked `not-published`, require clinical and visual review, and cannot be selected for
+are presented in Studio as reusable patient-profile proposals. Known document types and clinical
+areas use multi-select controls rather than comma-delimited free text. Proposals are always marked
+`not-published`, require clinical and visual review, and cannot be selected for
 generation. Catalog publication and patient-ledger materialization for new archetypes remain a
 separate future capability.
+
+Service mode composes authoring through the same `LanguageModelProvider` boundary used by document
+narrative realization. The default Compose profile uses the deterministic recorded adapter. With
+`SYNTHETICEMR__AI__PROVIDER=codex-cli`, the API sends only strict synthetic authoring requests to the
+bearer-authenticated loopback host companion, which invokes the installed host Codex CLI. The
+companion permits only scenario-authoring and targeted-variant-authoring tasks; Codex credentials
+and raw storage paths do not enter the browser or API container.
 
 Useful verification commands:
 

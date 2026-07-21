@@ -34,6 +34,7 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/provider-contracts test"],
   "knownDecisionsAndLimitations": [
-    "Task-specific application ports can wrap these generic provider contracts."
+    "Task-specific application ports can wrap these generic provider contracts.",
+    "The language-model task discriminator includes scenario and targeted-variant authoring without coupling the port to a model vendor."
   ]
 }
