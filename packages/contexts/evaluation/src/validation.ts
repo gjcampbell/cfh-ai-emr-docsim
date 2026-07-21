@@ -145,7 +145,7 @@ export function assertValidation(summary: BundleValidationSummary): void {
 function normalizedVisibleText(value: string): string {
   return value
     .replace(/\s+/g, ' ')
-    .replace(/\s*-\s*/g, '-')
+    .replace(/\s*[-–—]\s*/g, '-')
     .trim()
     .toLowerCase();
 }

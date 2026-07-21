@@ -51,7 +51,9 @@ the configured default tenant/workspace. The API token and scope controls are no
 JavaScript, `localStorage`, or `sessionStorage`. Studio requests also carry a same-origin-only custom
 marker; the session is rejected for non-loopback hosts, mismatched origins, and requests without the
 marker. Refreshing Studio reissues the current process session; restarting the API rotates it and
-invalidates the old cookie. This behavior additionally requires the trusted deployment setting
+invalidates the old cookie. After an unauthorized response, the loopback Studio renews the session
+and retries the request once without reloading or discarding in-progress form state. This behavior
+additionally requires the trusted deployment setting
 `service.api.automaticLocalStudioSession=true`, which is enabled only by the loopback-published
 Service profile and must remain disabled for other network topologies. It is a trusted-local-machine
 convenience, not a hosted identity mechanism. Cookies do not isolate ports, so unrelated local
@@ -64,18 +66,33 @@ variants with their author-supplied explanations. A base detail pane can submit 
 request by selecting the exact rule failures to impose; this does not alter the base or create a
 generic variant matrix. Older six-way bundle sets remain browseable as legacy history.
 The scenario card shows the producing pipeline version and every variant shows its immutable bundle
-run identifier, so older snapshots remain distinguishable. Expanding a variant lists its own files;
+run identifier, so older snapshots remain distinguishable. Expanding a variant lists its documents
+by canonical occurrence date and displays that date on every row;
 its detail pane shows a collapsed-by-default expected-issues disclosure read from the bundle's
-expected-QA ledger. Generation-run history remains available on a separate tab. Studio opens only manifest-declared PDF/image artifacts from complete indexed
-bundles, validates and submits controlled scenario templates, and creates immutable
-patient-profile proposals. The scenario authoring assistant revises a complete controlled starting
-scenario from a plain-language request, then requires the strict scenario schema and compiler to
-accept the result. The targeted-variant assistant can suggest only the rule failures already
+expected-QA ledger. Generation-run history remains available on a separate tab. Studio opens only
+manifest-declared artifacts from complete indexed bundles. The right pane can preview rendered and
+image-only PDFs, native/overlay/degraded page images, canonical document and presentation JSON,
+FHIR R4 document JSON, and available C-CDA XML/model JSON. Document JSON renders in a read-only
+Monaco viewer and the Scenario editor offers synchronized JSON-Schema Form and editable Monaco JSON
+tabs; both load from
+same-origin service assets with no CDN dependency. Studio also validates and submits
+controlled scenario templates and creates immutable
+patient-profile proposals. Create scenario can select one of those saved proposals; the Studio then
+uses a dedicated typed clinical implementation and hides the template selector so it is not
+presented as a second patient choice. The scenario authoring assistant receives the immutable profile
+record, that implementation's controlled scenario, and an optional plain-language request, then
+requires the strict scenario schema, profile constraints, and compiler to accept the result. It may
+adjust scheduling but cannot replace ledger facts. The profile-selected document set is authoritative;
+no program-wide packet is added. Scenario identity and seed are assigned automatically. The
+document-presentation selector is independent of the patient definition and lists the generic
+profile plus clearly labeled evidence-backed vendor-inspired synthetic previews. Creating
+or editing those profiles remains repository-managed under `catalogs/vendor-profiles` and
+`vendor-evidence/evidence-sets`; compatibility claims still require publication and legal review. The targeted-variant assistant can suggest only the rule failures already
 declared by the completed base scenario. Both actions populate reviewable UI state and never enqueue
 generation. Bundle bytes are proxied through the authenticated API: raw
 filesystem and MinIO locators are never exposed as directly navigable document URLs, and artifact
-hashes are checked before preview. Binary documents and images use exact byte hashes. Wrapped JSON
-artifacts, such as the expected-QA ledger, validate envelope identity plus the canonical data hash
+hashes are checked before preview. Binary documents, XML, and images use exact byte hashes. Wrapped JSON
+artifacts, including the canonical document export and expected-QA ledger, validate envelope identity plus the canonical data hash
 recorded by the manifest.
 
 When the loopback Service profile uses filesystem publication, each variant item also offers an
@@ -97,9 +114,10 @@ Hosted mode remains free to select MinIO and does not expose unscoped local CLI 
 Clinical-archetype drafts record proposed document obligations and content-density targets. They
 are presented in Studio as reusable patient-profile proposals. Known document types and clinical
 areas use multi-select controls rather than comma-delimited free text. Proposals are always marked
-`not-published`, require clinical and visual review, and cannot be selected for
-generation. Catalog publication and patient-ledger materialization for new archetypes remain a
-separate future capability.
+`not-published` and require clinical and visual review. They can constrain a reviewable scenario
+suggestion through a maintained controlled baseline, but that does not publish the proposal or
+provide custom patient-ledger materialization for a new archetype. Catalog publication and full
+ledger materialization remain a separate future capability.
 
 Service mode composes authoring through the same `LanguageModelProvider` boundary used by document
 narrative realization. The default Compose profile uses the deterministic recorded adapter. With

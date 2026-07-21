@@ -30,6 +30,6 @@
   "knownDecisionsAndLimitations": [
     "Normal generation emits one valid immutable base; an explicit targeted request emits exactly one immutable custom variant linked to that base.",
     "Legacy six-way variant identifiers remain accepted only for validation and browsing of historical bundles.",
-    "Candidate vendor-inspired profiles are rejected until their publication review gate passes."
+    "Evidence-backed vendor-inspired candidates are allowed only as qualified synthetic previews; compatibility and pixel-accuracy levels still require approved legal review and publication."
   ]
 }

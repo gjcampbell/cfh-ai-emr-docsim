@@ -85,6 +85,7 @@ export const SchemaIds = {
   coverageReport: 'https://synthetic-emr.example/schemas/coverage-report-1.0.json',
   corrections: 'https://synthetic-emr.example/schemas/correction-events-1.0.json',
   documentAst: 'https://synthetic-emr.example/schemas/document-ast-1.0.json',
+  documentBrowserIndex: 'https://synthetic-emr.example/schemas/document-browser-index-1.0.json',
   documentTaxonomy: 'https://synthetic-emr.example/schemas/document-taxonomy-1.0.json',
   expectedQa: 'https://synthetic-emr.example/schemas/expected-qa-ledger-1.0.json',
   mistakeLedger: 'https://synthetic-emr.example/schemas/mistake-ledger-1.0.json',
@@ -120,6 +121,8 @@ export const SchemaIds = {
   targetedVariantRequest: 'https://synthetic-emr.example/schemas/targeted-variant-request-1.0.json',
   scenarioAuthoringRequest:
     'https://synthetic-emr.example/schemas/scenario-authoring-request-1.0.json',
+  profileScenarioAuthoringRequest:
+    'https://synthetic-emr.example/schemas/profile-scenario-authoring-request-1.0.json',
   scenarioAuthoringModelResult:
     'https://synthetic-emr.example/schemas/scenario-authoring-model-result-1.0.json',
   targetedVariantAuthoringRequest:

@@ -26,6 +26,7 @@
     "@synthetic-emr/run-bundle-publisher-filesystem": "workspace:*",
     "@synthetic-emr/run-bundle-publisher-minio": "workspace:*",
     "jose": "*",
+    "monaco-editor": "*",
     "yaml": "*"
   },
   "devDependencies": {

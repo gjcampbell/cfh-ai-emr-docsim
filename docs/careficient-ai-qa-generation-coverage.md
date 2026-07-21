@@ -58,8 +58,8 @@ mutations before they can become deterministic rule targets.
 ### Post-acute scenario generation
 
 `pnpm synth generate <scenario.yaml>` generates canonical JSON, PDFs, expected-QA ledgers, and the
-other configured run artifacts from a case ledger. The catalog supports 21 home-health and hospice
-document types. The dense older-adult heart-failure scenario currently exercises all 16 applicable
+other configured run artifacts from a case ledger. The scenario contract supports 21 home-health
+and hospice types plus 13 catalog-driven industry types. The dense older-adult heart-failure scenario currently exercises all 16 applicable
 home-health document types with:
 
 - a patient and episode overview on every document;
@@ -74,6 +74,11 @@ closure, HOPE, and bereavement documents through the same temporal and source-tr
 All four longitudinal archetypes are guarded by a shared minimum profile-density gate; the
 heart-failure slice retains stricter per-document thresholds because it also has a larger typed
 medication, order, and care-plan set.
+
+The working-age motor-vehicle polytrauma continuum supplies ledger-backed section facts for all 13
+industry definitions and composes the existing chaplain type. Its maintained fixture selects 29
+document types without adding an IDT care plan and explicitly schedules recurrent imaging,
+laboratory, inpatient-progress, RN, physical-therapy, and mental-health documents.
 
 ### Industry fixture generation
 
@@ -96,5 +101,5 @@ fully defined and renderable, as reported by `pnpm synth industry:coverage`.
   unless the ledger gains authoritative facts for them.
 - OASIS-E2 and HOPE outputs are controlled summaries, not complete instruments or submission-ready
   artifacts.
-- Candidate vendor-inspired presentation profiles remain generation-blocked pending independent
-  legal review and product-version evidence.
+- Candidate vendor-inspired presentation profiles are limited to clearly labeled synthetic previews
+  pending independent legal review and product-version evidence; no compatibility claim is made.

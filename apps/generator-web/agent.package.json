@@ -18,11 +18,14 @@
   "testCommands": ["pnpm --filter @synthetic-emr/generator-web test"],
   "knownDecisionsAndLimitations": [
     "The local Generation Studio receives an automatic fixed-scope HttpOnly session; bearer and tenant/workspace values are absent from browser JavaScript.",
-    "The default document library groups completed indexed CLI and service bundles by patient archetype, collapses duplicate publications while retaining distinct historical bundle snapshots, explains each variant, drills from variants into their files, and shows expected issues from verified expected-QA ledgers in a collapsed-by-default disclosure.",
+    "When an API restart rotates that local session, the Studio renews it once and safely retries the unauthenticated request without reloading or discarding in-progress form state.",
+    "The default document library groups completed indexed CLI and service bundles by patient archetype, collapses duplicate publications while retaining distinct historical bundle snapshots, explains each variant, drills from variants into canonical-occurrence-sorted documents, displays each occurrence date, previews verified JSON formats in a read-only local Monaco editor alongside PDF/FHIR/C-CDA/image formats, and shows expected issues in a collapsed-by-default disclosure.",
     "A valid base can request one immutable custom targeted-failure variant by name, explanation, and selected rule IDs; the base and completed variant are not modified in place.",
-    "Scenario and targeted-variant assistants populate reviewable form state only; strict API validation, controlled compilation, and an explicit Generate or Create action remain required.",
+    "Scenario and targeted-variant assistants populate reviewable form state only; Create scenario uses a saved patient profile only through its named typed clinical implementation and never substitutes an unrelated baseline or adds unselected documents.",
+    "Scenario identity and seed are assigned automatically, synchronized JSON-Schema Form and same-origin Monaco JSON tabs edit one value, and the independent presentation selector labels public-evidence vendor-inspired candidates as synthetic previews.",
     "Filesystem-backed loopback sessions can request that the host reveal a verified variant PDF folder without receiving its storage locator; hosted, MinIO, and bearer-only sessions do not expose that action.",
     "The explicit bearer connection form remains a non-default fallback when the API host does not provide an automatic local Studio session.",
-    "Clinical archetype drafts are explained as reusable patient-profile proposals, use catalog-backed document and clinical-area multi-selects, and are never generation-eligible in this slice."
+    "Clinical archetype drafts are explained as reusable patient-profile proposals and use catalog-backed document and clinical-area multi-selects; unmatched profiles remain non-generatable until a typed implementation is added.",
+    "Vendor-profile creation and editing remain repository-managed because their presentation claims require evidence; candidate previews are available without implying publication or compatibility."
   ]
 }

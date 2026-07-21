@@ -6,6 +6,8 @@ import type {
   HumanReviewRecord,
   HumanReviewRole,
   HumanReviewTargetType,
+  InitialDocumentType,
+  ProfileScenarioAuthoringRequest,
   RetentionArtifactDescriptor,
   RetentionEvaluation,
   RunBundleLocator,
@@ -32,6 +34,62 @@ import type {
   WorkQueue,
 } from '@synthetic-emr/provider-contracts';
 import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
+
+const targetDocuments: Readonly<
+  Record<ScenarioSpecification['mistakes'][number]['targetRule'], readonly InitialDocumentType[]>
+> = {
+  'ALL-001': ['allergy-profile'],
+  'DIS-001': ['discharge-summary'],
+  'IDT-001': ['idt-care-plan'],
+  'MED-001': ['medication-profile'],
+  'ORD-001': ['active-orders'],
+  'POC-001': ['plan-of-care'],
+  'SIG-001': ['visit-signature-log'],
+  'TMP-001': ['recertification'],
+};
+
+function isPolytraumaProfile(draft: ClinicalArchetypeDraftRecord): boolean {
+  const text =
+    `${draft.candidate.archetypeId} ${draft.candidate.displayName} ${draft.candidate.summary}`.toLowerCase();
+  const documents = new Set(draft.candidate.documentObligations);
+  return (
+    (text.includes('polytrauma') ||
+      text.includes('motor-vehicle') ||
+      text.includes('motor vehicle')) &&
+    ['emergency-department-note', 'operative-note', 'inpatient-admission-history-physical'].every(
+      (documentType) => documents.has(documentType),
+    )
+  );
+}
+
+function staffForDocuments(
+  staff: ScenarioSpecification['staff'],
+  documents: readonly InitialDocumentType[],
+): ScenarioSpecification['staff'] {
+  const requiredRoles = new Set(staff.map((actor) => actor.role));
+  if (documents.includes('chaplain-note')) requiredRoles.add('chaplain');
+  if (
+    documents.some((documentType) =>
+      [
+        'physical-therapy-evaluation',
+        'physical-therapy-progress-note',
+        'therapy-visit-note',
+      ].includes(documentType),
+    )
+  ) {
+    requiredRoles.add('physical-therapist');
+  }
+  if (documents.includes('medical-social-work-note')) requiredRoles.add('medical-social-worker');
+  if (documents.includes('aide-visit-note')) requiredRoles.add('aide');
+  const additions = [...requiredRoles]
+    .filter((role) => !staff.some((actor) => actor.role === role))
+    .map((role) => ({
+      actorId: `profile-${role}`,
+      role,
+      documentationStyle: role === 'physician' ? ('brief' as const) : ('concise' as const),
+    }));
+  return [...staff, ...additions];
+}
 
 function telemetryEvent(
   operation: ServiceTelemetryEvent['operation'],
@@ -94,7 +152,7 @@ export function createTargetedVariantRequest(input: {
 }
 
 export interface AuthoringAssistantPromptAsset {
-  readonly id: 'scenario-authoring' | 'targeted-variant-authoring';
+  readonly id: 'profile-scenario-authoring' | 'scenario-authoring' | 'targeted-variant-authoring';
   readonly version: '1.0.0';
   readonly content: string;
 }
@@ -108,6 +166,7 @@ export class AuthoringAssistantService {
   public constructor(
     private readonly provider: LanguageModelProvider,
     private readonly scenarioPrompt: AuthoringAssistantPromptAsset,
+    private readonly profileScenarioPrompt: AuthoringAssistantPromptAsset,
     private readonly targetedVariantPrompt: AuthoringAssistantPromptAsset,
     private readonly schemas: SchemaRegistry,
     private readonly compileScenario: (scenario: unknown) => void,
@@ -135,7 +194,14 @@ export class AuthoringAssistantService {
     });
     let scenario: ScenarioSpecification;
     try {
-      scenario = JSON.parse(response.value.scenarioJson) as ScenarioSpecification;
+      const value = JSON.parse(response.value.scenarioJson) as ScenarioSpecification;
+      scenario = {
+        ...value,
+        documents: {
+          ...value.documents,
+          vendorProfile: request.scenario.documents.vendorProfile,
+        },
+      };
     } catch {
       throw new Error('The authoring assistant returned invalid scenario JSON.');
     }
@@ -148,6 +214,157 @@ export class AuthoringAssistantService {
     }
     if (scenario.variants.length !== 1 || scenario.variants[0] !== 'base') {
       throw new Error('The authoring assistant may only return an immutable base scenario.');
+    }
+    this.compileScenario(scenario);
+    return scenario;
+  }
+
+  async draftScenarioFromProfile(
+    request: ProfileScenarioAuthoringRequest,
+    draft: ClinicalArchetypeDraftRecord,
+  ): Promise<ScenarioSpecification> {
+    this.schemas.assert(SchemaIds.profileScenarioAuthoringRequest, request);
+    this.schemas.assert(SchemaIds.clinicalArchetypeDraftRecord, draft);
+    if (request.scenario.variants.length !== 1 || request.scenario.variants[0] !== 'base') {
+      throw new ProfileScenarioAuthoringError(
+        'Profile-assisted authoring requires an immutable base-only starting point.',
+      );
+    }
+    if (!draft.candidate.programs.includes(request.scenario.episode.program)) {
+      throw new ProfileScenarioAuthoringError(
+        `The selected profile does not include the ${request.scenario.episode.program} program.`,
+      );
+    }
+    const requestedDocuments = new Set(draft.candidate.documentObligations);
+    const hasDedicatedImplementation = isPolytraumaProfile(draft);
+    if (!hasDedicatedImplementation) {
+      throw new ProfileScenarioAuthoringError(
+        'This patient profile does not yet have a typed clinical implementation. The Studio will not substitute an unrelated patient baseline.',
+      );
+    }
+    const controlledDocuments = draft.candidate
+      .documentObligations as readonly InitialDocumentType[];
+    const controlledMistakes = request.scenario.mistakes.filter((mistake) =>
+      targetDocuments[mistake.targetRule].every((documentType) =>
+        controlledDocuments.includes(documentType),
+      ),
+    );
+    const sourceProfile = (
+      documents: readonly string[],
+    ): NonNullable<ScenarioSpecification['sourceProfile']> => ({
+      draftId: draft.draftId,
+      revision: draft.revision,
+      candidateContentHash: draft.candidateContentHash,
+      archetypeId: draft.candidate.archetypeId,
+      displayName: draft.candidate.displayName,
+      summary: draft.candidate.summary,
+      documentObligations: draft.candidate.documentObligations,
+      deferredDocumentObligations: draft.candidate.documentObligations.filter(
+        (documentType) => !documents.includes(documentType),
+      ),
+      baselineOnlyDocumentObligations: documents.filter(
+        (documentType) => !requestedDocuments.has(documentType),
+      ),
+      contentTargets: draft.candidate.contentTargets,
+    });
+    const controlledScenario: ScenarioSpecification = {
+      ...request.scenario,
+      patient: {
+        ...request.scenario.patient,
+        archetype: 'working-age-mvc-polytrauma-recovery',
+        ageRange: draft.candidate.ageRange,
+        complexity: draft.candidate.complexity,
+      },
+      staff: staffForDocuments(request.scenario.staff, controlledDocuments),
+      documents: {
+        vendorProfile: request.scenario.documents.vendorProfile,
+        include: controlledDocuments,
+      },
+      mistakes: controlledMistakes,
+      sourceProfile: sourceProfile(controlledDocuments),
+    };
+    this.schemas.assert(SchemaIds.scenario, controlledScenario);
+    this.compileScenario(controlledScenario);
+    const controlledInput = {
+      ...request,
+      clinicalArchetypeDraft: draft,
+      scenario: controlledScenario,
+    };
+    const response = await this.provider.generateStructured<{ readonly scenarioJson: string }>({
+      taskType: 'scenario-authoring',
+      promptTemplateId: this.profileScenarioPrompt.id,
+      promptTemplateVersion: this.profileScenarioPrompt.version,
+      prompt: `${this.profileScenarioPrompt.content}\n\nPROFILE AUTHORING REQUEST JSON:\n${stableStringify(controlledInput)}`,
+      structuredInput: controlledInput,
+      inputArtifactHashes: [draft.candidateContentHash, sha256(controlledScenario)],
+      outputSchema: this.schemas.schema(SchemaIds.scenarioAuthoringModelResult),
+      timeoutMs: this.timeoutMs,
+      networkPolicy: 'offline',
+      dataClassification: 'synthetic',
+    });
+    let scenario: ScenarioSpecification;
+    try {
+      const value = JSON.parse(response.value.scenarioJson) as ScenarioSpecification;
+      scenario = {
+        ...value,
+        // Mistake definitions are compiler-owned targets for later, explicitly requested
+        // variants. They do not mean that the immutable base contains those failures, and an
+        // authoring model must not remove or rewrite them while drafting the base scenario.
+        mistakes: controlledScenario.mistakes,
+        patient: controlledScenario.patient,
+        staff: staffForDocuments(value.staff ?? controlledScenario.staff, controlledDocuments),
+        documents: {
+          include: controlledDocuments,
+          vendorProfile: controlledScenario.documents.vendorProfile,
+          ...(value.documents?.occurrences
+            ? {
+                occurrences: value.documents.occurrences.filter((occurrence) =>
+                  controlledDocuments.includes(occurrence.documentType),
+                ),
+              }
+            : {}),
+        },
+        sourceProfile: sourceProfile(controlledDocuments),
+      };
+    } catch {
+      throw new Error('The profile authoring assistant returned invalid scenario JSON.');
+    }
+    this.schemas.assert(SchemaIds.scenario, scenario);
+    if (
+      scenario.scenarioId !== request.scenario.scenarioId ||
+      scenario.seed !== request.scenario.seed
+    ) {
+      throw new Error(
+        'The profile authoring assistant changed the operator-controlled scenario identity.',
+      );
+    }
+    if (scenario.patient.archetype !== controlledScenario.patient.archetype) {
+      throw new Error(
+        'The profile authoring assistant changed the profile clinical implementation.',
+      );
+    }
+    if (scenario.episode.program !== request.scenario.episode.program) {
+      throw new Error('The profile authoring assistant changed the controlled episode program.');
+    }
+    if (
+      scenario.patient.ageRange[0] !== draft.candidate.ageRange[0] ||
+      scenario.patient.ageRange[1] !== draft.candidate.ageRange[1] ||
+      scenario.patient.complexity !== draft.candidate.complexity
+    ) {
+      throw new Error(
+        'The profile authoring assistant changed immutable patient-profile constraints.',
+      );
+    }
+    if (scenario.variants.length !== 1 || scenario.variants[0] !== 'base') {
+      throw new Error(
+        'The profile authoring assistant may only return an immutable base scenario.',
+      );
+    }
+    const changedDocuments =
+      scenario.documents.include.length !== controlledDocuments.length ||
+      scenario.documents.include.some((documentType) => !requestedDocuments.has(documentType));
+    if (changedDocuments) {
+      throw new Error('The profile authoring assistant changed the profile-selected document set.');
     }
     this.compileScenario(scenario);
     return scenario;
@@ -191,6 +408,13 @@ export class AuthoringAssistantService {
       );
     }
     return response.value;
+  }
+}
+
+export class ProfileScenarioAuthoringError extends Error {
+  public constructor(message: string) {
+    super(message);
+    this.name = 'ProfileScenarioAuthoringError';
   }
 }
 

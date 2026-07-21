@@ -23,6 +23,7 @@
   ],
   "testCommands": ["pnpm --filter @synthetic-emr/persistence-postgres test"],
   "knownDecisionsAndLimitations": [
+    "Immutable JSONB draft records are compared with PostgreSQL JSONB equality so database key normalization cannot create a false overwrite conflict.",
     "PostgreSQL integration tests are opt-in through the service Compose profile and cover row-level isolation plus exclusive leasing.",
     "Queue recovery reruns a whole idempotent generation request; it does not resume inside a partially rendered bundle."
   ]

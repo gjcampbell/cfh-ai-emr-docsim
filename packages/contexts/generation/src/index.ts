@@ -27,12 +27,17 @@ export function assertProfileGenerationEligible(
   profile: VendorProfile,
   program: ScenarioSpecification['episode']['program'],
 ): void {
+  const evidenceBackedPreview =
+    profile.fidelityLevel === 'vendor-inspired' &&
+    profile.publicationStatus === 'candidate-public-evidence' &&
+    profile.allowedUse === 'synthetic-test-artifacts-only';
   if (
     profile.publicationStatus !== 'published-generic' &&
-    profile.publicationStatus !== 'published'
+    profile.publicationStatus !== 'published' &&
+    !evidenceBackedPreview
   ) {
     throw new Error(
-      `Vendor profile ${profile.id} is a candidate and cannot be used for generation before review.`,
+      `Vendor profile ${profile.id} is not eligible for synthetic generation or evidence-backed preview.`,
     );
   }
   if (!profile.careSettings.includes(program)) {

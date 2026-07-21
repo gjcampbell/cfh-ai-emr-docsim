@@ -37,7 +37,8 @@
   "testCommands": ["pnpm --filter @synthetic-emr/productization test"],
   "knownDecisionsAndLimitations": [
     "Targeted variants are explicit immutable requests linked to one completed base and select only rule IDs declared by that scenario.",
-    "Language-model authoring results remain transient suggestions; scenario identity and base-only status are preserved, available variant rules are enforced, and no suggestion creates a run.",
+    "Language-model authoring results remain transient suggestions; scenario identity, operator-selected document-presentation profile, and base-only status are preserved, available variant rules are enforced, and no suggestion creates a run.",
+    "A saved immutable clinical-archetype draft can constrain a scenario only through its own named typed implementation; unmatched drafts fail explicitly rather than borrowing another patient, and implemented profile document selections are exact.",
     "Retention evaluation is dry-run only until a separately authorized deletion workflow exists.",
     "Human review state records approvals but cannot self-certify reviewer qualifications.",
     "The first service slice provides run-level lease recovery, not stage-level continuation inside a partially generated bundle."

@@ -99,4 +99,50 @@ describe('ScenarioCompiler', () => {
       }),
     ).toThrow('does not support event type closure');
   });
+
+  it('compiles the polytrauma continuum without adding an unselected IDT care plan', async () => {
+    const fixture = parseYaml(
+      await readFile(
+        path.join(repositoryRoot, 'fixtures/cases/hh-mvc-polytrauma-continuum.yaml'),
+        'utf8',
+      ),
+    );
+    const compiler = new ScenarioCompiler(await SchemaRegistry.load(repositoryRoot));
+    const plan = compiler.compile(fixture);
+
+    expect(plan.scenario.patient.archetype).toBe('working-age-mvc-polytrauma-recovery');
+    expect(plan.documentObligations.some((item) => item.documentType === 'idt-care-plan')).toBe(
+      false,
+    );
+    expect(
+      plan.documentObligations.filter(
+        (item) => item.documentType === 'physical-therapy-progress-note',
+      ),
+    ).toHaveLength(3);
+    expect(plan.scenario.mistakes.map((mistake) => mistake.targetRule)).not.toContain('IDT-001');
+  });
+
+  it('rejects a failure target when its comparison document was not selected', async () => {
+    const fixture = parseYaml(
+      await readFile(
+        path.join(repositoryRoot, 'fixtures/cases/hh-mvc-polytrauma-continuum.yaml'),
+        'utf8',
+      ),
+    );
+    const compiler = new ScenarioCompiler(await SchemaRegistry.load(repositoryRoot));
+    expect(() =>
+      compiler.compile({
+        ...fixture,
+        mistakes: [
+          ...fixture.mistakes,
+          {
+            targetRule: 'IDT-001',
+            mutation: 'omit-discipline-concern-from-idt-plan',
+            introducedAt: '2026-07-15T10:00:00-05:00',
+            repairAfterHours: 30,
+          },
+        ],
+      }),
+    ).toThrow(/IDT-001 is unavailable/);
+  });
 });

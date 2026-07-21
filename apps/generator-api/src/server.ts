@@ -1,11 +1,21 @@
 import { timingSafeEqual } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import type {
+  ArtifactEnvelope,
+  BundleArtifactEntry,
   ClinicalArchetypeCandidate,
+  DocumentAst,
+  DocumentBrowserArtifactType,
+  DocumentBrowserFormat,
+  DocumentBrowserIndex,
   GenerationRunRecord,
   HumanReviewRole,
   HumanReviewTargetType,
+  ProfileScenarioAuthoringRequest,
   RetentionArtifactDescriptor,
   ScenarioAuthoringRequest,
   ScenarioSpecification,
@@ -23,6 +33,7 @@ import {
   createTargetedVariantRequest,
   generationRunRecordId,
   HumanReviewService,
+  ProfileScenarioAuthoringError,
   queuedGenerationRunRecord,
   RetentionPlanningService,
 } from '@synthetic-emr/productization';
@@ -43,6 +54,19 @@ import { generationStudioHtml } from '@synthetic-emr/generator-web';
 
 import type { LocalStudioSession } from './studio-session.js';
 
+const monacoVsDirectory = path.resolve(
+  path.dirname(fileURLToPath(import.meta.resolve('monaco-editor'))),
+  '..',
+  '..',
+  'min',
+  'vs',
+);
+const monacoAssetPrefix = '/assets/monaco/vs/';
+const monacoContentTypes = new Map([
+  ['.css', 'text/css; charset=utf-8'],
+  ['.js', 'text/javascript; charset=utf-8'],
+]);
+
 const outputFormats: readonly ServiceOutputFormat[] = [
   'c-cda',
   'canonical-json',
@@ -53,6 +77,88 @@ const outputFormats: readonly ServiceOutputFormat[] = [
   'pdf',
   'scanner-artifacts',
 ];
+
+const documentPreviewContentTypes = new Map<
+  DocumentBrowserArtifactType,
+  DocumentBrowserFormat['contentType']
+>([
+  ['pdf', 'application/pdf'],
+  ['document-ast', 'application/json; charset=utf-8'],
+  ['vendor-document-presentation', 'application/json; charset=utf-8'],
+  ['fhir-r4-document-bundle', 'application/json; charset=utf-8'],
+  ['ccda-document-export', 'application/json; charset=utf-8'],
+  ['ccda-xml', 'application/xml; charset=utf-8'],
+  ['image-only-pdf', 'application/pdf'],
+  ['page-image-png', 'image/png'],
+  ['overlay-image-png', 'image/png'],
+  ['degraded-image-jpeg', 'image/jpeg'],
+]);
+
+const documentPreviewOrder: readonly DocumentBrowserArtifactType[] = [
+  'pdf',
+  'document-ast',
+  'vendor-document-presentation',
+  'fhir-r4-document-bundle',
+  'ccda-xml',
+  'ccda-document-export',
+  'image-only-pdf',
+  'page-image-png',
+  'overlay-image-png',
+  'degraded-image-jpeg',
+];
+
+function previewArtifactType(value: string): DocumentBrowserArtifactType | null {
+  return documentPreviewContentTypes.has(value as DocumentBrowserArtifactType)
+    ? (value as DocumentBrowserArtifactType)
+    : null;
+}
+
+function documentArtifactStem(
+  artifact: Pick<BundleArtifactEntry, 'artifactType' | 'relativePath'>,
+): string | null {
+  const artifactType = previewArtifactType(artifact.artifactType);
+  if (!artifactType) return null;
+  const parts = artifact.relativePath.replaceAll('\\', '/').split('/');
+  if (
+    artifactType === 'page-image-png' ||
+    artifactType === 'overlay-image-png' ||
+    artifactType === 'degraded-image-jpeg'
+  ) {
+    return parts.at(-2) ?? null;
+  }
+  return parts.at(-1)?.replace(/\.(?:json|xml|pdf)$/i, '') ?? null;
+}
+
+function documentFormats(
+  artifacts: readonly BundleArtifactEntry[],
+  stem: string,
+): readonly DocumentBrowserFormat[] {
+  return artifacts
+    .flatMap((artifact): DocumentBrowserFormat[] => {
+      const artifactType = previewArtifactType(artifact.artifactType);
+      const contentType = artifactType ? documentPreviewContentTypes.get(artifactType) : undefined;
+      if (!artifactType || !contentType || documentArtifactStem(artifact) !== stem) return [];
+      const pageMatch = /\/page-(\d+)\.(?:png|jpg)$/i.exec(
+        artifact.relativePath.replaceAll('\\', '/'),
+      );
+      return [
+        {
+          artifactId: artifact.artifactId,
+          artifactType,
+          relativePath: artifact.relativePath,
+          contentType,
+          ...(pageMatch ? { pageNumber: Number(pageMatch[1]) } : {}),
+        },
+      ];
+    })
+    .sort(
+      (left, right) =>
+        documentPreviewOrder.indexOf(left.artifactType) -
+          documentPreviewOrder.indexOf(right.artifactType) ||
+        (left.pageNumber ?? 0) - (right.pageNumber ?? 0) ||
+        left.relativePath.localeCompare(right.relativePath),
+    );
+}
 
 export interface AuthenticatedScope {
   readonly tenantId: string;
@@ -91,7 +197,7 @@ export interface GeneratorApiOptions {
   readonly authoringAssistantProvider?: 'codex-cli' | 'recorded';
   readonly authoringAssistant?: Pick<
     AuthoringAssistantService,
-    'draftScenario' | 'suggestTargetedVariant'
+    'draftScenario' | 'draftScenarioFromProfile' | 'suggestTargetedVariant'
   >;
   readonly compileScenario: (scenario: unknown) => void;
   readonly now: () => string;
@@ -115,12 +221,45 @@ class HttpError extends Error {
 function applySecurityHeaders(response: ServerResponse): void {
   response.setHeader(
     'Content-Security-Policy',
-    "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-src blob:; img-src blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self' blob:; frame-src blob:; img-src blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
   );
   response.setHeader('Referrer-Policy', 'no-referrer');
   response.setHeader('X-Content-Type-Options', 'nosniff');
   response.setHeader('X-Frame-Options', 'DENY');
   response.setHeader('Cache-Control', 'no-store');
+}
+
+async function monacoAsset(response: ServerResponse, pathname: string): Promise<void> {
+  const requested = decodeURIComponent(pathname.slice(monacoAssetPrefix.length));
+  const segments = requested.split('/');
+  if (
+    !requested ||
+    requested.startsWith('/') ||
+    segments.some((segment) => !segment || segment === '.' || segment === '..')
+  ) {
+    throw new HttpError(404, 'Monaco asset not found.');
+  }
+  const target = path.resolve(monacoVsDirectory, ...segments);
+  if (!target.startsWith(`${monacoVsDirectory}${path.sep}`)) {
+    throw new HttpError(404, 'Monaco asset not found.');
+  }
+  const contentType = monacoContentTypes.get(path.extname(target).toLowerCase());
+  if (!contentType) throw new HttpError(404, 'Monaco asset not found.');
+  let value: Uint8Array;
+  try {
+    value = await readFile(target);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      throw new HttpError(404, 'Monaco asset not found.');
+    }
+    throw error;
+  }
+  applySecurityHeaders(response);
+  response.statusCode = 200;
+  response.setHeader('Content-Type', contentType);
+  response.setHeader('Content-Length', String(value.byteLength));
+  response.setHeader('Cache-Control', 'public, max-age=86400');
+  response.end(Buffer.from(value));
 }
 
 function json(response: ServerResponse, statusCode: number, value: unknown): void {
@@ -331,6 +470,10 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
           dataClassification: 'operational-metadata',
           dependencies,
         });
+        return;
+      }
+      if (request.method === 'GET' && url.pathname.startsWith(monacoAssetPrefix)) {
+        await monacoAsset(response, url.pathname);
         return;
       }
       if (request.method === 'GET' && url.pathname === '/generation-studio') {
@@ -631,6 +774,89 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
         json(response, 200, manifest);
         return;
       }
+      const documentIndexParts = routeParts(
+        url.pathname,
+        /^\/v1\/generation-runs\/([^/]+)\/bundles\/([^/]+)\/documents$/,
+      );
+      if (request.method === 'GET' && documentIndexParts) {
+        const [generationRunRecordId, runId] = documentIndexParts;
+        const run = await options.providers.runs.get(scope, generationRunRecordId!);
+        if (!run) throw new HttpError(404, 'Generation run not found.');
+        if (run.status !== 'completed') throw new HttpError(409, 'Generation bundle is not ready.');
+        const locator = run.bundleLocators.find((candidate) => candidate.runId === runId);
+        if (!locator) throw new HttpError(404, 'Published run bundle not found.');
+        const manifest = await options.bundleReader.readManifest({ ...scope, locator });
+        options.schemas.assert(SchemaIds.artifactEnvelope, manifest);
+        options.schemas.assert(SchemaIds.runBundleManifest, manifest.data);
+        const canonicalArtifact = manifest.data.artifacts.find(
+          (artifact) => artifact.artifactType === 'canonical-json',
+        );
+        if (!canonicalArtifact) {
+          throw new Error('The completed bundle has no canonical document export.');
+        }
+        const canonicalRead = await options.bundleReader.readArtifact({
+          ...scope,
+          locator,
+          artifactId: canonicalArtifact.artifactId,
+        });
+        const canonicalEnvelope = JSON.parse(
+          Buffer.from(canonicalRead.bytes).toString('utf8'),
+        ) as ArtifactEnvelope<{ readonly documents?: readonly unknown[] }>;
+        options.schemas.assert(SchemaIds.artifactEnvelope, canonicalEnvelope);
+        if (
+          canonicalEnvelope.artifactId !== canonicalArtifact.artifactId ||
+          canonicalEnvelope.artifactType !== 'canonical-json' ||
+          canonicalEnvelope.contentHash !== canonicalArtifact.contentHash ||
+          !Array.isArray(canonicalEnvelope.data.documents)
+        ) {
+          throw new Error(
+            'The canonical document export does not match its bundle manifest entry.',
+          );
+        }
+        const documents = canonicalEnvelope.data.documents.map((value) => {
+          options.schemas.assert(SchemaIds.documentAst, value);
+          const document = value as DocumentAst;
+          const astPathSuffix =
+            document.occurrenceId && document.occurrenceId !== 'default'
+              ? `${document.documentType}--${document.occurrenceId}.json`
+              : `${document.documentType}.json`;
+          const astArtifact = manifest.data.artifacts.find(
+            (artifact) =>
+              artifact.artifactType === 'document-ast' &&
+              artifact.relativePath.replaceAll('\\', '/').endsWith(`/ast/${astPathSuffix}`),
+          );
+          if (!astArtifact) {
+            throw new Error(`The canonical document ${document.documentId} has no AST artifact.`);
+          }
+          const stem = documentArtifactStem(astArtifact);
+          if (!stem) throw new Error('The document AST path has no document identity.');
+          return {
+            documentId: document.documentId,
+            documentType: document.documentType,
+            ...(document.occurrenceId ? { occurrenceId: document.occurrenceId } : {}),
+            ...(document.occurrenceSequence
+              ? { occurrenceSequence: document.occurrenceSequence }
+              : {}),
+            ...(document.eventType ? { eventType: document.eventType } : {}),
+            title: document.title,
+            canonicalOccurrenceAt: document.authoredAt,
+            formats: documentFormats(manifest.data.artifacts, stem),
+          };
+        });
+        const index: DocumentBrowserIndex = {
+          schemaVersion: '1.0',
+          runId: manifest.data.runId,
+          documents: documents.sort(
+            (left, right) =>
+              Date.parse(left.canonicalOccurrenceAt) - Date.parse(right.canonicalOccurrenceAt) ||
+              (left.occurrenceSequence ?? 0) - (right.occurrenceSequence ?? 0) ||
+              left.title.localeCompare(right.title),
+          ),
+        };
+        options.schemas.assert(SchemaIds.documentBrowserIndex, index);
+        json(response, 200, index);
+        return;
+      }
       const revealDocumentsParts = routeParts(
         url.pathname,
         /^\/v1\/generation-runs\/([^/]+)\/bundles\/([^/]+)\/reveal-documents$/,
@@ -768,6 +994,38 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
           createdAt: options.now(),
         });
         json(response, 201, record);
+        return;
+      }
+      const profileScenarioDraftId = routeId(
+        url.pathname,
+        '/v1/clinical-archetype-drafts/',
+        '/scenario-suggestion',
+      );
+      if (request.method === 'POST' && profileScenarioDraftId) {
+        if (!options.authoringAssistant) {
+          throw new HttpError(503, 'The authoring assistant is not configured.');
+        }
+        const value = await body<ProfileScenarioAuthoringRequest>(request, options.bodyLimitBytes);
+        const validation = options.schemas.validate(
+          SchemaIds.profileScenarioAuthoringRequest,
+          value,
+        );
+        if (!validation.valid) {
+          json(response, 422, validation);
+          return;
+        }
+        const draft = await options.providers.archetypeDrafts.get(scope, profileScenarioDraftId);
+        if (!draft) throw new HttpError(404, 'Clinical archetype draft not found.');
+        try {
+          json(
+            response,
+            200,
+            await options.authoringAssistant.draftScenarioFromProfile(value, draft),
+          );
+        } catch (error) {
+          if (!(error instanceof ProfileScenarioAuthoringError)) throw error;
+          throw new HttpError(422, error.message);
+        }
         return;
       }
       const archetypeDraftId = routeId(url.pathname, '/v1/clinical-archetype-drafts/');

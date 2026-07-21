@@ -25,6 +25,10 @@ interface JsonRow<T> {
   readonly record: T;
 }
 
+interface JsonMatchRow {
+  readonly matches: boolean;
+}
+
 async function scoped<T>(
   pool: Pool,
   scope: TenantWorkspaceScope,
@@ -563,12 +567,12 @@ export class PostgresClinicalArchetypeDraftRepository extends ClinicalArchetypeD
           record.createdAt,
         ],
       );
-      const existing = await client.query<JsonRow<ClinicalArchetypeDraftRecord>>(
-        `SELECT record FROM service_clinical_archetype_drafts
+      const existing = await client.query<JsonMatchRow>(
+        `SELECT record = $4::jsonb AS matches FROM service_clinical_archetype_drafts
          WHERE tenant_id=$1 AND workspace_id=$2 AND draft_id=$3`,
-        [record.tenantId, record.workspaceId, record.draftId],
+        [record.tenantId, record.workspaceId, record.draftId, record],
       );
-      if (JSON.stringify(existing.rows[0]?.record) !== JSON.stringify(record)) {
+      if (existing.rows[0]?.matches !== true) {
         throw new Error('A clinical archetype draft revision is immutable.');
       }
     });

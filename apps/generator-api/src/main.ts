@@ -202,13 +202,20 @@ export async function main(): Promise<void> {
           })
         : new CodexCliLanguageModelProvider(configuration.ai.codexCli)
       : new RecordedLanguageModelProvider();
-  const [scenarioAuthoringPrompt, targetedVariantAuthoringPrompt] = await Promise.all([
-    readFile(path.join(repositoryRoot, 'prompts', 'scenario-authoring', 'v1.md'), 'utf8'),
-    readFile(path.join(repositoryRoot, 'prompts', 'targeted-variant-authoring', 'v1.md'), 'utf8'),
-  ]);
+  const [scenarioAuthoringPrompt, profileScenarioAuthoringPrompt, targetedVariantAuthoringPrompt] =
+    await Promise.all([
+      readFile(path.join(repositoryRoot, 'prompts', 'scenario-authoring', 'v1.md'), 'utf8'),
+      readFile(path.join(repositoryRoot, 'prompts', 'profile-scenario-authoring', 'v1.md'), 'utf8'),
+      readFile(path.join(repositoryRoot, 'prompts', 'targeted-variant-authoring', 'v1.md'), 'utf8'),
+    ]);
   const authoringAssistant = new AuthoringAssistantService(
     languageModel,
     { id: 'scenario-authoring', version: '1.0.0', content: scenarioAuthoringPrompt },
+    {
+      id: 'profile-scenario-authoring',
+      version: '1.0.0',
+      content: profileScenarioAuthoringPrompt,
+    },
     {
       id: 'targeted-variant-authoring',
       version: '1.0.0',

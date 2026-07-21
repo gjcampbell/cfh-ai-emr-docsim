@@ -6,6 +6,7 @@ import type {
   DocumentAst,
   DocumentBlock,
   DocumentSection,
+  IndustryDocumentDefinition,
   InitialDocumentType,
   RecordFact,
   RecordSurface,
@@ -21,39 +22,123 @@ const titles: Record<InitialDocumentType, string> = {
   'active-orders': 'Active Orders',
   'aide-visit-note': 'Home Health Aide Visit Note',
   'allergy-profile': 'Allergy Profile',
+  'ambulatory-consult-note': 'Ambulatory Consult Note',
+  'ambulatory-progress-note': 'Ambulatory Progress Note',
   'bereavement-plan': 'Bereavement Plan',
   'chaplain-note': 'Chaplain Visit Note',
   'death-visit-summary': 'Death Visit Summary',
   'discharge-summary': 'Discharge Summary',
+  'diagnostic-imaging-report': 'Diagnostic Imaging Report',
+  'emergency-department-note': 'Emergency Department Note',
   'hope-assessment': 'HOPE Assessment - Controlled Summary',
   'idg-note': 'Interdisciplinary Group Note',
   'idt-care-plan': 'Interdisciplinary Team Care Plan',
+  'inpatient-admission-history-physical': 'Inpatient Admission History and Physical',
+  'inpatient-progress-note': 'Inpatient Progress Note',
+  'laboratory-report': 'Laboratory Report',
   'medical-social-work-note': 'Medical Social Work Note',
+  'mental-health-progress-note': 'Mental Health Progress Note',
   'medication-profile': 'Medication Profile',
   'oasis-e2-assessment': 'OASIS-E2 Assessment - Controlled Summary',
   'plan-of-care': 'Plan of Care',
+  'physical-therapy-evaluation': 'Physical Therapy Evaluation',
+  'physical-therapy-progress-note': 'Physical Therapy Progress Note',
   'prn-visit-note': 'PRN Visit Note',
+  'procedure-note': 'Procedure Note',
+  'psychiatry-initial-evaluation': 'Psychiatry Initial Evaluation',
   recertification: 'Recertification',
   'referral-intake': 'Referral and Intake',
   'rn-visit-note': 'Registered Nurse Visit Note',
   'start-of-care-assessment': 'Start of Care Assessment',
   'therapy-visit-note': 'Physical Therapy Visit Note',
+  'operative-note': 'Operative Note',
   'visit-signature-log': 'Visit Signature Log',
 };
 
 const surfaceByDocument: Partial<Record<InitialDocumentType, RecordSurface>> = {
   'active-orders': 'active-orders',
   'allergy-profile': 'allergy-profile',
+  'ambulatory-consult-note': 'clinical-document',
+  'ambulatory-progress-note': 'clinical-document',
   'start-of-care-assessment': 'comprehensive-assessment',
   'oasis-e2-assessment': 'comprehensive-assessment',
   'discharge-summary': 'discharge-summary',
+  'diagnostic-imaging-report': 'clinical-document',
+  'emergency-department-note': 'clinical-document',
   'idt-care-plan': 'idt-care-plan',
+  'inpatient-admission-history-physical': 'clinical-document',
+  'inpatient-progress-note': 'clinical-document',
+  'laboratory-report': 'clinical-document',
   'medication-profile': 'medication-profile',
+  'mental-health-progress-note': 'clinical-document',
   'plan-of-care': 'care-plan',
+  'physical-therapy-evaluation': 'clinical-document',
+  'physical-therapy-progress-note': 'clinical-document',
+  'procedure-note': 'clinical-document',
+  'psychiatry-initial-evaluation': 'clinical-document',
   recertification: 'recertification',
   'rn-visit-note': 'narrative-note',
+  'operative-note': 'clinical-document',
   'visit-signature-log': 'visit-signature-log',
 };
+
+function industrySections(
+  definition: IndustryDocumentDefinition,
+  facts: readonly RecordFact[],
+  occurrenceId: string,
+): DocumentSection[] {
+  const sectionFacts = facts.filter(
+    (fact) =>
+      fact.value.kind === 'clinical-document-section' &&
+      fact.value.documentType === definition.documentType &&
+      (fact.value.occurrenceId === null || fact.value.occurrenceId === occurrenceId),
+  );
+  return [...definition.requiredSections, ...definition.optionalSections].flatMap((requirement) => {
+    const fact = sectionFacts.find(
+      (candidate) =>
+        candidate.value.kind === 'clinical-document-section' &&
+        candidate.value.sectionId === requirement.sectionId,
+    );
+    if (!fact || fact.value.kind !== 'clinical-document-section') {
+      if (definition.requiredSections.some((item) => item.sectionId === requirement.sectionId)) {
+        throw new Error(
+          `${definition.documentType} is missing controlled ledger section ${requirement.sectionId}.`,
+        );
+      }
+      return [];
+    }
+    const values = new Map(fact.value.fields.map((field) => [field.fieldId, field.value]));
+    const fields = [...requirement.requiredFields, ...requirement.optionalFields].flatMap(
+      (field) => {
+        const value = values.get(field.fieldId);
+        if (!value) {
+          if (requirement.requiredFields.some((item) => item.fieldId === field.fieldId)) {
+            throw new Error(
+              `${definition.documentType}/${requirement.sectionId} is missing controlled ledger field ${field.fieldId}.`,
+            );
+          }
+          return [];
+        }
+        return [
+          {
+            label: field.label,
+            value,
+            state: 'populated' as const,
+            evidenceAnchorId: `anchor-${definition.documentType}-${requirement.sectionId}-${field.fieldId}`,
+            sourceFactIds: [fact.factId],
+          },
+        ];
+      },
+    );
+    return [
+      {
+        sectionId: requirement.sectionId,
+        heading: requirement.title,
+        blocks: [{ type: 'field-list' as const, fields }],
+      },
+    ];
+  });
+}
 
 function docId(
   scenarioId: string,
@@ -120,6 +205,12 @@ function qualityTriggerSection(
 
 function formatFact(fact: RecordFact): readonly string[] {
   switch (fact.value.kind) {
+    case 'clinical-document-section':
+      return [
+        humanize(fact.value.documentType),
+        humanize(fact.value.sectionId),
+        fact.value.fields.map((field) => field.value).join(' '),
+      ];
     case 'assessment-finding':
       return [
         fact.value.label,
@@ -182,7 +273,7 @@ function approvedNarrativeStatements(facts: readonly RecordFact[]): string[] {
   const intervention = facts.find((fact) => fact.value.kind === 'intervention');
   if (medication?.value.kind === 'medication') {
     statements.push(
-      `Medication reconciliation includes ${medication.value.name} ${medication.value.dose.value} ${medication.value.dose.unit} by mouth once daily as needed for edema or dyspnea.`,
+      `Medication reconciliation includes ${medication.value.name} ${medication.value.dose.value} ${medication.value.dose.unit} by mouth, ${humanize(medication.value.frequency).toLowerCase()}, for ${humanize(medication.value.reason).toLowerCase()}.`,
     );
   }
   if (symptom?.value.kind === 'symptom') {
@@ -873,7 +964,16 @@ function addendaFor(
 }
 
 export class DocumentComposer {
-  public constructor(private readonly narratives: NarrativeRealizer) {}
+  private readonly industryDefinitions: ReadonlyMap<string, IndustryDocumentDefinition>;
+
+  public constructor(
+    private readonly narratives: NarrativeRealizer,
+    industryDefinitions: readonly IndustryDocumentDefinition[] = [],
+  ) {
+    this.industryDefinitions = new Map(
+      industryDefinitions.map((definition) => [definition.documentType, definition]),
+    );
+  }
 
   async compose(
     plan: CompiledScenarioPlan,
@@ -902,7 +1002,21 @@ export class DocumentComposer {
           : [];
       let sections: DocumentSection[];
       let sourceFacts: RecordFact[] = [...surfaceFacts, ...triggerFacts];
-      if (documentType === 'rn-visit-note') {
+      const industryDefinition = this.industryDefinitions.get(documentType);
+      if (industryDefinition) {
+        const eligibleFacts = factsAuthoredBy(
+          factsFromSurface(record, 'clinical-document'),
+          obligation.dueAt,
+        ).filter(
+          (fact) =>
+            fact.value.kind === 'clinical-document-section' &&
+            fact.value.documentType === documentType &&
+            (fact.value.occurrenceId === null ||
+              fact.value.occurrenceId === obligation.occurrenceId),
+        );
+        sourceFacts = eligibleFacts;
+        sections = industrySections(industryDefinition, eligibleFacts, obligation.occurrenceId);
+      } else if (documentType === 'rn-visit-note') {
         if (!surface) throw new Error('Narrative record surface is missing.');
         const narrativeFacts = uniqueFacts([
           ...factsAuthoredBy(surface.facts, obligation.dueAt),
@@ -1203,7 +1317,11 @@ export class DocumentComposer {
         ?.facts.filter((fact) => fact.value.kind === 'assessment-finding').length ?? 0;
     const hasDenseAssessment = richAssessmentCount >= 28;
     if (hasDenseAssessment && variant !== 'incomplete-packet') {
-      for (const document of documents) assertPostAcuteProfileV1(document);
+      for (const document of documents) {
+        if (!this.industryDefinitions.has(document.documentType)) {
+          assertPostAcuteProfileV1(document);
+        }
+      }
     }
     const isDenseHeartFailureProfile =
       ledger.episode.primaryCondition.conceptId === 'I50.9-example' && hasDenseAssessment;

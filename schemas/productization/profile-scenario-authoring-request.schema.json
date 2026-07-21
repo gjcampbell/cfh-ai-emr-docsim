@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/profile-scenario-authoring-request-1.0.json",
+  "title": "ProfileScenarioAuthoringRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "instruction", "scenario"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "instruction": { "type": "string", "maxLength": 2000 },
+    "scenario": {
+      "$ref": "https://synthetic-emr.example/schemas/scenario-specification-1.0.json"
+    }
+  }
+}

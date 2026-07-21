@@ -206,10 +206,22 @@ describe('filesystem run-bundle publication', () => {
     } satisfies ArtifactEnvelope<typeof expectedQaData>;
     const expectedQaBytes = Buffer.from(JSON.stringify(expectedQaEnvelope, null, 2));
     const expectedQaHash = expectedQaEnvelope.contentHash;
+    const canonicalData = { documents: [], synthetic: true };
+    const canonicalEnvelope = {
+      ...expectedQaEnvelope,
+      artifactId: 'syn-artifact-reader-canonical-json',
+      artifactType: 'canonical-json',
+      contentHash: sha256(canonicalData),
+      data: canonicalData,
+    } satisfies ArtifactEnvelope<typeof canonicalData>;
+    const canonicalBytes = Buffer.from(JSON.stringify(canonicalEnvelope, null, 2));
+    const relativeCanonical = 'exports/canonical-json/case.json';
     await mkdir(path.join(local, 'documents', 'pdf'), { recursive: true });
     await mkdir(path.join(local, 'expected'), { recursive: true });
+    await mkdir(path.join(local, 'exports', 'canonical-json'), { recursive: true });
     await writeFile(path.join(local, relativePdf), pdfBytes);
     await writeFile(path.join(local, relativeExpectedQa), expectedQaBytes);
+    await writeFile(path.join(local, relativeCanonical), canonicalBytes);
     const data = {
       runId: 'syn-run-reader-test',
       scenarioId: 'SYN-READER-001',
@@ -230,6 +242,12 @@ describe('filesystem run-bundle publication', () => {
           artifactType: 'expected-qa-ledger',
           relativePath: relativeExpectedQa,
           contentHash: expectedQaHash,
+        },
+        {
+          artifactId: canonicalEnvelope.artifactId,
+          artifactType: canonicalEnvelope.artifactType,
+          relativePath: relativeCanonical,
+          contentHash: canonicalEnvelope.contentHash,
         },
       ],
       stages: [],
@@ -286,6 +304,13 @@ describe('filesystem run-bundle publication', () => {
     });
     expect(Buffer.from(expectedQa.bytes)).toEqual(expectedQaBytes);
     expect(expectedQa.contentType).toBe('application/json; charset=utf-8');
+    const canonical = await reader.readArtifact({
+      ...scope,
+      locator,
+      artifactId: canonicalEnvelope.artifactId,
+    });
+    expect(Buffer.from(canonical.bytes)).toEqual(canonicalBytes);
+    expect(canonical.contentType).toBe('application/json; charset=utf-8');
 
     await writeFile(
       path.join(published, locator.objectKey, relativeExpectedQa),

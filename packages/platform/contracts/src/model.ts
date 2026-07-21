@@ -1,5 +1,5 @@
 import type { ClinicalQuantity } from '@synthetic-emr/domain-kernel';
-import type { EpisodeProgram, StaffRole, TargetRuleId } from './scenario.js';
+import type { EpisodeProgram, InitialDocumentType, StaffRole, TargetRuleId } from './scenario.js';
 
 export type TruthStatus = 'false' | 'simulated-not-observable' | 'true' | 'uncertain';
 export type KnowledgeStatus = 'communicated' | 'known' | 'suspected' | 'unknown' | 'unread';
@@ -19,6 +19,7 @@ export type RecordSurface =
   | 'active-orders'
   | 'allergy-profile'
   | 'care-plan'
+  | 'clinical-document'
   | 'comprehensive-assessment'
   | 'discharge-summary'
   | 'idt-care-plan'
@@ -94,11 +95,24 @@ export interface ActorKnowledgeSnapshot {
 export type FactValue =
   | AssessmentFindingFactValue
   | CarePlanProblemFactValue
+  | ClinicalDocumentSectionFactValue
   | InterventionFactValue
   | MedicationFactValue
   | OrderFactValue
   | QualityObligationFactValue
   | SymptomFactValue;
+
+export interface ClinicalDocumentSectionFactValue {
+  readonly kind: 'clinical-document-section';
+  readonly sectionFactId: string;
+  readonly documentType: InitialDocumentType;
+  readonly occurrenceId: string | null;
+  readonly sectionId: string;
+  readonly fields: readonly {
+    readonly fieldId: string;
+    readonly value: string;
+  }[];
+}
 
 export type AssessmentDomain =
   | 'cardiopulmonary'
@@ -160,13 +174,23 @@ export interface MedicationFactValue {
   readonly name: string;
   readonly dose: ClinicalQuantity<'mg'>;
   readonly route: 'oral';
-  readonly frequency: 'once-daily' | 'once-daily-as-needed' | 'once-daily-evening' | 'twice-daily';
+  readonly frequency:
+    | 'every-six-hours-as-needed'
+    | 'every-eight-hours'
+    | 'once-daily'
+    | 'once-daily-as-needed'
+    | 'once-daily-evening'
+    | 'twice-daily';
   readonly prn: boolean;
   readonly reason:
     | 'edema-or-dyspnea'
     | 'heart-failure-or-hypertension'
     | 'heart-rate-control'
     | 'hyperlipidemia'
+    | 'multimodal-pain-control'
+    | 'neuropathic-pain-control'
+    | 'opioid-bowel-regimen'
+    | 'venous-thromboembolism-prophylaxis'
     | 'vascular-protection';
 }
 
@@ -178,13 +202,17 @@ export interface OrderFactValue {
     | 'low-sodium-diet'
     | 'oxygen-via-nasal-cannula'
     | 'physical-therapy-evaluation'
-    | 'skilled-nursing-visits';
+    | 'skilled-nursing-visits'
+    | 'surgical-wound-care'
+    | 'weight-bearing-precautions';
   readonly flowRate: ClinicalQuantity<'L/min'> | null;
   readonly indication:
     | 'activity-intolerance'
     | 'heart-failure-management'
     | 'home-safety-and-deconditioning'
     | 'fluid-volume-management'
+    | 'polytrauma-recovery'
+    | 'postoperative-wound-management'
     | 'worsening-dyspnea';
   readonly effectiveStart: string;
 }
@@ -201,16 +229,28 @@ export interface CarePlanProblemFactValue {
   readonly kind: 'care-plan-problem';
   readonly problemId: string;
   readonly problem:
-    'activity-intolerance' | 'fall-risk' | 'medication-management-complexity' | 'worsening-dyspnea';
+    | 'activity-intolerance'
+    | 'acute-traumatic-pain'
+    | 'fall-risk'
+    | 'impaired-mobility'
+    | 'medication-management-complexity'
+    | 'postoperative-wounds'
+    | 'worsening-dyspnea';
   readonly goal:
     | 'no-falls-through-episode'
     | 'patient-or-caregiver-explains-medication-regimen'
     | 'patient-reports-improved-breathing'
+    | 'pain-remains-controlled-for-therapy'
+    | 'safely-transfers-with-caregiver'
+    | 'surgical-wounds-heal-without-infection'
     | 'tolerates-room-to-room-ambulation-with-rest-break';
   readonly intervention:
     | 'assess-fall-risk-and-reinforce-device-use'
     | 'assess-respiratory-status-and-escalate'
+    | 'coordinate-analgesia-and-nonpharmacologic-relief'
+    | 'monitor-incisions-and-teach-infection-precautions'
     | 'reconcile-medications-and-teach-high-risk-precautions'
+    | 'train-protected-transfers-and-device-use'
     | 'teach-energy-conservation-and-pacing';
 }
 

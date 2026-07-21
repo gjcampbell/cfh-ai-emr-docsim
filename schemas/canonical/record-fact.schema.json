@@ -26,6 +26,43 @@
           "additionalProperties": false,
           "required": [
             "kind",
+            "sectionFactId",
+            "documentType",
+            "occurrenceId",
+            "sectionId",
+            "fields"
+          ],
+          "properties": {
+            "kind": { "const": "clinical-document-section" },
+            "sectionFactId": { "type": "string", "pattern": "^syn-clinical-document-section-" },
+            "documentType": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+            "occurrenceId": {
+              "oneOf": [
+                { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+                { "type": "null" }
+              ]
+            },
+            "sectionId": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+            "fields": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["fieldId", "value"],
+                "properties": {
+                  "fieldId": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+                  "value": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
             "findingId",
             "domain",
             "itemCode",
@@ -106,7 +143,14 @@
             "dose": { "$ref": "#/definitions/mgQuantity" },
             "route": { "const": "oral" },
             "frequency": {
-              "enum": ["once-daily", "once-daily-as-needed", "once-daily-evening", "twice-daily"]
+              "enum": [
+                "every-six-hours-as-needed",
+                "every-eight-hours",
+                "once-daily",
+                "once-daily-as-needed",
+                "once-daily-evening",
+                "twice-daily"
+              ]
             },
             "prn": { "type": "boolean" },
             "reason": {
@@ -115,6 +159,10 @@
                 "heart-failure-or-hypertension",
                 "heart-rate-control",
                 "hyperlipidemia",
+                "multimodal-pain-control",
+                "neuropathic-pain-control",
+                "opioid-bowel-regimen",
+                "venous-thromboembolism-prophylaxis",
                 "vascular-protection"
               ]
             }
@@ -133,7 +181,9 @@
                 "low-sodium-diet",
                 "oxygen-via-nasal-cannula",
                 "physical-therapy-evaluation",
-                "skilled-nursing-visits"
+                "skilled-nursing-visits",
+                "surgical-wound-care",
+                "weight-bearing-precautions"
               ]
             },
             "flowRate": {
@@ -144,6 +194,8 @@
                 "activity-intolerance",
                 "heart-failure-management",
                 "home-safety-and-deconditioning",
+                "polytrauma-recovery",
+                "postoperative-wound-management",
                 "fluid-volume-management",
                 "worsening-dyspnea"
               ]
@@ -173,8 +225,11 @@
             "problem": {
               "enum": [
                 "activity-intolerance",
+                "acute-traumatic-pain",
                 "fall-risk",
+                "impaired-mobility",
                 "medication-management-complexity",
+                "postoperative-wounds",
                 "worsening-dyspnea"
               ]
             },
@@ -183,6 +238,9 @@
                 "no-falls-through-episode",
                 "patient-or-caregiver-explains-medication-regimen",
                 "patient-reports-improved-breathing",
+                "pain-remains-controlled-for-therapy",
+                "safely-transfers-with-caregiver",
+                "surgical-wounds-heal-without-infection",
                 "tolerates-room-to-room-ambulation-with-rest-break"
               ]
             },
@@ -190,7 +248,10 @@
               "enum": [
                 "assess-fall-risk-and-reinforce-device-use",
                 "assess-respiratory-status-and-escalate",
+                "coordinate-analgesia-and-nonpharmacologic-relief",
+                "monitor-incisions-and-teach-infection-precautions",
                 "reconcile-medications-and-teach-high-risk-precautions",
+                "train-protected-transfers-and-device-use",
                 "teach-energy-conservation-and-pacing"
               ]
             }

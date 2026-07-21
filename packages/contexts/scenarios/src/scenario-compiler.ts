@@ -22,46 +22,15 @@ const verticalSliceDocuments: readonly InitialDocumentType[] = [
 const requiredVariants: readonly ScenarioVariant[] = ['base'];
 
 const verticalSliceRules: readonly TargetRuleId[] = ['MED-001', 'ORD-001', 'POC-001'];
-const phaseTwoRules: readonly TargetRuleId[] = [
-  'ALL-001',
-  'DIS-001',
-  'IDT-001',
-  'MED-001',
-  'ORD-001',
-  'POC-001',
-  'SIG-001',
-  'TMP-001',
-];
-const phaseTwoCommonDocuments: readonly InitialDocumentType[] = [
-  ...verticalSliceDocuments,
-  'allergy-profile',
-  'discharge-summary',
-  'idt-care-plan',
-  'medical-social-work-note',
-  'prn-visit-note',
-  'recertification',
-  'referral-intake',
-  'start-of-care-assessment',
-  'visit-signature-log',
-];
-const phaseTwoDocumentsByProgram: Readonly<
-  Record<ScenarioSpecification['episode']['program'], readonly InitialDocumentType[]>
-> = {
-  'home-health': [
-    ...phaseTwoCommonDocuments,
-    'aide-visit-note',
-    'oasis-e2-assessment',
-    'therapy-visit-note',
-  ],
-  hospice: [
-    ...phaseTwoCommonDocuments,
-    'aide-visit-note',
-    'bereavement-plan',
-    'chaplain-note',
-    'death-visit-summary',
-    'hope-assessment',
-    'idg-note',
-  ],
+const ruleDocumentRequirements: Readonly<Record<TargetRuleId, readonly InitialDocumentType[]>> = {
+  'ALL-001': ['allergy-profile'],
+  'DIS-001': ['discharge-summary'],
+  'IDT-001': ['idt-care-plan'],
+  'MED-001': ['medication-profile'],
+  'ORD-001': ['active-orders'],
+  'POC-001': ['plan-of-care'],
+  'SIG-001': ['visit-signature-log'],
+  'TMP-001': ['recertification'],
 };
 const mutationByRule: Readonly<
   Record<TargetRuleId, ScenarioSpecification['mistakes'][number]['mutation']>
@@ -97,23 +66,36 @@ const occurrenceEventsByDocument: Readonly<
   'active-orders': ['order-update'],
   'aide-visit-note': ['routine-visit'],
   'allergy-profile': ['profile-update'],
+  'ambulatory-consult-note': ['ambulatory-follow-up'],
+  'ambulatory-progress-note': ['ambulatory-follow-up'],
   'bereavement-plan': ['bereavement-follow-up'],
   'chaplain-note': ['routine-visit'],
   'death-visit-summary': ['closure'],
   'discharge-summary': ['closure'],
+  'diagnostic-imaging-report': ['diagnostic-study'],
+  'emergency-department-note': ['emergency-evaluation'],
   'hope-assessment': ['initial', 'assessment-update'],
   'idg-note': ['interdisciplinary-review'],
   'idt-care-plan': ['interdisciplinary-review'],
+  'inpatient-admission-history-physical': ['inpatient-admission'],
+  'inpatient-progress-note': ['inpatient-round'],
+  'laboratory-report': ['diagnostic-study'],
   'medical-social-work-note': ['routine-visit'],
+  'mental-health-progress-note': ['routine-visit'],
   'medication-profile': ['profile-update'],
   'oasis-e2-assessment': ['initial', 'resumption-of-care', 'assessment-update'],
   'plan-of-care': ['care-plan-review'],
+  'physical-therapy-evaluation': ['therapy-evaluation'],
+  'physical-therapy-progress-note': ['routine-visit'],
   'prn-visit-note': ['prn-visit'],
+  'procedure-note': ['procedure-event'],
+  'psychiatry-initial-evaluation': ['psychiatric-evaluation'],
   recertification: ['recertification'],
   'referral-intake': ['initial'],
   'rn-visit-note': ['routine-visit'],
   'start-of-care-assessment': ['initial'],
   'therapy-visit-note': ['routine-visit'],
+  'operative-note': ['operative-event'],
   'visit-signature-log': ['profile-update'],
 };
 
@@ -137,19 +119,6 @@ function assertSet<T extends string>(
   }
 }
 
-function assertContains<T extends string>(
-  actual: readonly T[],
-  required: readonly T[],
-  label: string,
-): void {
-  const missing = required.filter((item) => !actual.includes(item));
-  if (missing.length || new Set(actual).size !== actual.length) {
-    throw new Error(
-      `${label} is missing required Phase 2 members: ${missing.join(', ') || 'none'}.`,
-    );
-  }
-}
-
 function authorFor(documentType: InitialDocumentType): StaffRole {
   switch (documentType) {
     case 'aide-visit-note':
@@ -159,7 +128,20 @@ function authorFor(documentType: InitialDocumentType): StaffRole {
     case 'medical-social-work-note':
       return 'medical-social-worker';
     case 'therapy-visit-note':
+    case 'physical-therapy-evaluation':
+    case 'physical-therapy-progress-note':
       return 'physical-therapist';
+    case 'ambulatory-consult-note':
+    case 'ambulatory-progress-note':
+    case 'diagnostic-imaging-report':
+    case 'emergency-department-note':
+    case 'inpatient-admission-history-physical':
+    case 'inpatient-progress-note':
+    case 'laboratory-report':
+    case 'mental-health-progress-note':
+    case 'operative-note':
+    case 'procedure-note':
+    case 'psychiatry-initial-evaluation':
     case 'active-orders':
     case 'recertification':
       return 'physician';
@@ -175,7 +157,27 @@ function dueOffset(documentType: InitialDocumentType, durationDays: number): num
     case 'start-of-care-assessment':
     case 'oasis-e2-assessment':
     case 'hope-assessment':
+    case 'emergency-department-note':
+    case 'diagnostic-imaging-report':
+    case 'laboratory-report':
       return 0;
+    case 'inpatient-admission-history-physical':
+    case 'procedure-note':
+      return 1;
+    case 'operative-note':
+      return 2;
+    case 'inpatient-progress-note':
+      return 3;
+    case 'psychiatry-initial-evaluation':
+      return 18;
+    case 'ambulatory-consult-note':
+    case 'physical-therapy-evaluation':
+      return 21;
+    case 'physical-therapy-progress-note':
+    case 'mental-health-progress-note':
+      return 28;
+    case 'ambulatory-progress-note':
+      return 35;
     case 'therapy-visit-note':
       return 4;
     case 'medical-social-work-note':
@@ -317,16 +319,13 @@ export class ScenarioCompiler {
         'mistakes.targetRule',
       );
     } else {
-      assertContains(
-        scenario.documents.include,
-        phaseTwoDocumentsByProgram[scenario.episode.program],
-        'documents.include',
-      );
-      assertSet(
-        scenario.mistakes.map((mistake) => mistake.targetRule),
-        phaseTwoRules,
-        'mistakes.targetRule',
-      );
+      if (new Set(scenario.documents.include).size !== scenario.documents.include.length) {
+        throw new Error('documents.include must not contain duplicates.');
+      }
+      const targetRules = scenario.mistakes.map((mistake) => mistake.targetRule);
+      if (new Set(targetRules).size !== targetRules.length) {
+        throw new Error('mistakes.targetRule must not contain duplicates.');
+      }
       const hospiceArchetype = scenario.patient.archetype.startsWith('hospice-');
       if (hospiceArchetype !== (scenario.episode.program === 'hospice')) {
         throw new Error('Clinical archetype and episode program are incompatible.');
@@ -335,6 +334,14 @@ export class ScenarioCompiler {
 
     assertOccurrenceSchedule(scenario);
     for (const mistake of scenario.mistakes) {
+      const missingDocuments = ruleDocumentRequirements[mistake.targetRule].filter(
+        (documentType) => !scenario.documents.include.includes(documentType),
+      );
+      if (missingDocuments.length) {
+        throw new Error(
+          `${mistake.targetRule} is unavailable because documents.include omits ${missingDocuments.join(', ')}.`,
+        );
+      }
       if (mistake.mutation !== mutationByRule[mistake.targetRule]) {
         throw new Error(
           `${mistake.targetRule} requires mutation ${mutationByRule[mistake.targetRule]}, not ${mistake.mutation}.`,

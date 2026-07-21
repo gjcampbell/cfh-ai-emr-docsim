@@ -96,6 +96,48 @@ export interface BundleArtifactEntry {
   readonly contentHash: string;
 }
 
+export interface DocumentBrowserIndex {
+  readonly schemaVersion: '1.0';
+  readonly runId: string;
+  readonly documents: readonly DocumentBrowserEntry[];
+}
+
+export interface DocumentBrowserEntry {
+  readonly documentId: string;
+  readonly documentType: string;
+  readonly occurrenceId?: string;
+  readonly occurrenceSequence?: number;
+  readonly eventType?: DocumentOccurrenceEvent;
+  readonly title: string;
+  readonly canonicalOccurrenceAt: string;
+  readonly formats: readonly DocumentBrowserFormat[];
+}
+
+export type DocumentBrowserArtifactType =
+  | 'pdf'
+  | 'document-ast'
+  | 'vendor-document-presentation'
+  | 'fhir-r4-document-bundle'
+  | 'ccda-document-export'
+  | 'ccda-xml'
+  | 'image-only-pdf'
+  | 'page-image-png'
+  | 'overlay-image-png'
+  | 'degraded-image-jpeg';
+
+export interface DocumentBrowserFormat {
+  readonly artifactId: string;
+  readonly artifactType: DocumentBrowserArtifactType;
+  readonly relativePath: string;
+  readonly contentType:
+    | 'application/pdf'
+    | 'application/json; charset=utf-8'
+    | 'application/xml; charset=utf-8'
+    | 'image/png'
+    | 'image/jpeg';
+  readonly pageNumber?: number;
+}
+
 export interface BundleValidationSummary {
   readonly schemaValid: boolean;
   readonly referentialValid: boolean;
@@ -110,4 +152,8 @@ export interface BundleValidationSummary {
   readonly imageFailureDomainValid?: boolean;
 }
 
-import type { ScenarioVariant, TargetedVariantRequest } from './scenario.js';
+import type {
+  DocumentOccurrenceEvent,
+  ScenarioVariant,
+  TargetedVariantRequest,
+} from './scenario.js';

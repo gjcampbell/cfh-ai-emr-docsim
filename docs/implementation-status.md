@@ -20,6 +20,8 @@ checks pass offline.
   and artifact identity; the heart-failure fixture expands 16 included types into 37 document
   instances.
 - 21 document types in the combined catalog.
+- A fifth, profile-bound working-age polytrauma implementation makes the 13 complete industry
+  definitions scenario-selectable as ledger-backed documents, for 34 scenario document types total.
 - Eight controlled QA-rule families.
 - Cross-discipline actor-knowledge asymmetry and a temporal recertification obligation.
 - One clean immutable base per generation request and one custom immutable targeted-failure variant
@@ -70,8 +72,8 @@ qualified clinical reviewer and visual reviewer approve them.
 - The profile-lock hash participates in run-ID derivation.
 
 The two vendor-inspired profiles intentionally remain `candidate-public-evidence` with
-`pending-independent-legal-review`. Generation rejects candidate profiles. They do not claim
-vendor compatibility, pixel accuracy, endorsement, or use of proprietary assets.
+`pending-independent-legal-review`. They may be used only for clearly qualified synthetic previews.
+They do not claim vendor compatibility, pixel accuracy, endorsement, or use of proprietary assets.
 
 ## Phase 4 — complete
 
@@ -85,12 +87,12 @@ vendor compatibility, pixel accuracy, endorsement, or use of proprietary assets.
   fixtures in total.
 - Definition validation, six-priority catalog validation, generic PDF rendering, raster visual QA,
   and a deterministic cross-axis industry coverage matrix pass.
-- All 13 representative PDFs use the existing semantic AST and Playwright provider. The post-acute
-  patient-world contract was not expanded, and the renderer has no per-family branches.
+- All 13 representative PDFs use the existing semantic AST and Playwright provider. The polytrauma
+  continuum now supplies typed ledger sections for these definitions, and the renderer still has no
+  per-family provider branches.
 
-These definitions are controlled synthetic fixtures, not clinically approved forms. Their standalone
-fixture workflow still treats C-CDA and FHIR mappings as metadata until a compatible patient-world
-ledger is supplied.
+These definitions are controlled synthetic fixtures, not clinically approved forms. Their FHIR and
+C-CDA mappings remain limited to the repository's controlled emitted subset.
 
 ## Phase 5 — automated standards slice implemented; external authorization/validator gates blocked
 
@@ -151,14 +153,21 @@ certification claim.
 - Generation Studio provides a document-centric library grouped by patient archetype. It collapses
   duplicate publications of the same bundle set while retaining distinct historical generation
   snapshots and showing their pipeline and bundle identifiers. Each explained variant drills into
-  its own document files and shows expected issues from the hash-verified expected-QA ledger beside
-  completed PDF previews. The filesystem-backed loopback profile uses an authenticated host
+  its own documents in canonical occurrence-date order, displays each date, and shows expected issues
+  from the hash-verified expected-QA ledger. Its authenticated right pane switches among PDF, JSON,
+  FHIR R4, available C-CDA, and image projections. The filesystem-backed loopback profile uses an authenticated host
   companion to reveal the twice-validated variant PDF directory in the host file browser without
   returning a raw storage locator. Workspace generation history remains a separate view alongside controlled
   schema/compiler-gated language-model scenario suggestions, available-rule-only targeted-variant
-  suggestions, and immutable patient-profile proposals with catalog-backed multi-selects. Drafts
-  are explicitly not generation-eligible and require later reviewed catalog publication plus ledger
-  materialization. Its loopback UI opens with an opaque, process-local, fixed-scope `HttpOnly`
+  suggestions, and immutable patient-profile proposals with catalog-backed multi-selects. Create
+  scenario can select a saved proposal and ask the configured language model for a complete
+  schema/compiler-valid profile-linked scenario. A profile is usable only through its own named typed
+  implementation; the Studio never substitutes a nearby patient or adds a program-wide document
+  packet. The polytrauma profile supports all 29 selected obligations. Scenario IDs and seeds are
+  automatic, and synchronized JSON-Schema Form and Monaco JSON tabs edit the same value. The
+  independent presentation selector exposes the generic profile and clearly labeled evidence-backed
+  vendor-inspired previews. Other drafts remain proposals until a typed implementation exists. Its
+  loopback UI opens with an opaque, process-local, fixed-scope `HttpOnly`
   browser session and contains no bearer or tenant/workspace controls.
 - Local CLI generation, service-worker publication, API bundle reads, and the Studio library now use
   one mounted `output/runs` filesystem repository. A validated read-through index exposes atomic CLI

@@ -18,6 +18,7 @@ import type {
 import { clinicalQuantity, syntheticId } from '@synthetic-emr/domain-kernel';
 
 import { controlledAssessmentProfileFacts } from './controlled-assessment-profiles.js';
+import { controlledPolytraumaDocumentFacts } from './controlled-polytrauma-documents.js';
 
 function dateAt(startDate: string, dayOffset: number, time: string): string {
   const date = new Date(`${startDate}T00:00:00Z`);
@@ -33,6 +34,7 @@ function recordState(
   const factKindsBySurface: Partial<Record<RecordSurface, readonly string[]>> = {
     'active-orders': ['order'],
     'care-plan': ['care-plan-problem'],
+    'clinical-document': ['clinical-document-section'],
     'comprehensive-assessment': ['assessment-finding'],
     'medication-profile': ['medication'],
     'narrative-note': ['assessment-finding', 'intervention', 'medication', 'symptom'],
@@ -88,6 +90,10 @@ const conditionByArchetype: Readonly<
   'post-stroke-home-health-rehabilitation': {
     conceptId: 'I63.9-example',
     display: 'Post-stroke rehabilitation, synthetic example',
+  },
+  'working-age-mvc-polytrauma-recovery': {
+    conceptId: 'T07.XXXA-example',
+    display: 'Multisystem motor-vehicle trauma recovery, synthetic example',
   },
 };
 
@@ -635,8 +641,106 @@ function richHeartFailureFacts(
   return [...medications, ...orders, ...carePlans, ...assessments];
 }
 
+function richPolytraumaFacts(
+  episodeId: string,
+  dischargeAt: string,
+  socAt: string,
+): readonly RecordFact[] {
+  const medicationSpecs = [
+    [
+      'acetaminophen',
+      'Acetaminophen (synthetic example)',
+      650,
+      'every-six-hours-as-needed',
+      'multimodal-pain-control',
+    ],
+    [
+      'gabapentin',
+      'Gabapentin (synthetic example)',
+      300,
+      'every-eight-hours',
+      'neuropathic-pain-control',
+    ],
+    [
+      'oxycodone',
+      'Oxycodone (synthetic example)',
+      5,
+      'every-six-hours-as-needed',
+      'multimodal-pain-control',
+    ],
+    ['senna', 'Senna (synthetic example)', 8.6, 'twice-daily', 'opioid-bowel-regimen'],
+  ] as const;
+  const medications = medicationSpecs.map(([key, name, dose, frequency, reason]) => {
+    const medicationId = syntheticId('medication', { episodeId, name: key });
+    return controlledFact(
+      medicationId,
+      {
+        kind: 'medication',
+        medicationId,
+        name,
+        dose: clinicalQuantity(dose, 'mg'),
+        route: 'oral',
+        frequency,
+        prn: frequency.endsWith('as-needed'),
+        reason,
+      },
+      dischargeAt,
+      'imported-record',
+      'controlled-polytrauma-discharge-medication-list',
+    );
+  });
+
+  const orderSpecs = [
+    ['skilled-nursing-visits', 'polytrauma-recovery'],
+    ['physical-therapy-evaluation', 'home-safety-and-deconditioning'],
+    ['surgical-wound-care', 'postoperative-wound-management'],
+    ['weight-bearing-precautions', 'polytrauma-recovery'],
+  ] as const;
+  const orders = orderSpecs.map(([treatment, indication]) => {
+    const orderId = syntheticId('order', { episodeId, treatment });
+    return controlledFact(
+      orderId,
+      { kind: 'order', orderId, treatment, flowRate: null, indication, effectiveStart: socAt },
+      socAt,
+      'order',
+      'controlled-polytrauma-home-health-orders',
+    );
+  });
+
+  const carePlanSpecs = [
+    [
+      'impaired-mobility',
+      'safely-transfers-with-caregiver',
+      'train-protected-transfers-and-device-use',
+    ],
+    [
+      'postoperative-wounds',
+      'surgical-wounds-heal-without-infection',
+      'monitor-incisions-and-teach-infection-precautions',
+    ],
+    [
+      'acute-traumatic-pain',
+      'pain-remains-controlled-for-therapy',
+      'coordinate-analgesia-and-nonpharmacologic-relief',
+    ],
+  ] as const;
+  const carePlans = carePlanSpecs.map(([problem, goal, intervention]) => {
+    const problemId = syntheticId('care-plan-problem', { episodeId, problem });
+    return controlledFact(
+      problemId,
+      { kind: 'care-plan-problem', problemId, problem, goal, intervention },
+      socAt,
+      'profile',
+      'controlled-polytrauma-home-health-plan',
+    );
+  });
+
+  return [...medications, ...orders, ...carePlans];
+}
+
 export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedger {
   const { scenario } = plan;
+  const isPolytrauma = scenario.patient.archetype === 'working-age-mvc-polytrauma-recovery';
   const visitAt = dateAt(scenario.episode.startDate, 9, '10:00:00');
   const dischargeAt = dateAt(scenario.episode.startDate, -1, '15:00:00');
   const socAt = dateAt(scenario.episode.startDate, 0, '09:00:00');
@@ -738,7 +842,10 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
   const rnId = staff.find((actor) => actor.role === 'registered-nurse')?.actorId;
   if (!rnId) throw new Error('Controlled RN actor is missing.');
 
-  const medicationId = syntheticId('medication', { episodeId, name: 'furosemide-prn' });
+  const medicationId = syntheticId('medication', {
+    episodeId,
+    name: isPolytrauma ? 'apixaban-vte-prophylaxis' : 'furosemide-prn',
+  });
   const orderId = syntheticId('order', { episodeId, treatment: 'oxygen' });
   const symptomId = syntheticId('symptom', { encounterId: rnEncounterId, symptom: 'dyspnea' });
   const carePlanProblemId = syntheticId('care-plan-problem', { episodeId, symptomId });
@@ -753,12 +860,12 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
       value: {
         kind: 'medication',
         medicationId,
-        name: 'Furosemide (synthetic example)',
-        dose: clinicalQuantity(20, 'mg'),
+        name: isPolytrauma ? 'Apixaban (synthetic example)' : 'Furosemide (synthetic example)',
+        dose: clinicalQuantity(isPolytrauma ? 2.5 : 20, 'mg'),
         route: 'oral',
-        frequency: 'once-daily-as-needed',
-        prn: true,
-        reason: 'edema-or-dyspnea',
+        frequency: isPolytrauma ? 'twice-daily' : 'once-daily-as-needed',
+        prn: !isPolytrauma,
+        reason: isPolytrauma ? 'venous-thromboembolism-prophylaxis' : 'edema-or-dyspnea',
       },
       truthStatus: 'true',
       knowledgeStatus: 'communicated',
@@ -860,6 +967,10 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
     scenario.patient.archetype === 'older-adult-heart-failure-post-hospital'
   ) {
     facts.push(...richHeartFailureFacts(episodeId, dischargeAt, socAt));
+  }
+  if (isPolytrauma) {
+    facts.push(...richPolytraumaFacts(episodeId, dischargeAt, socAt));
+    facts.push(...controlledPolytraumaDocumentFacts(episodeId, scenario.episode.startDate));
   }
   facts.push(...controlledAssessmentProfileFacts(scenario.patient.archetype, episodeId, socAt));
 

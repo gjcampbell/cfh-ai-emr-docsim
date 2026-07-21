@@ -59,9 +59,22 @@ const browseableArtifactTypes = new Map([
   ['page-image-png', 'image/png'],
   ['overlay-image-png', 'image/png'],
   ['degraded-image-jpeg', 'image/jpeg'],
+  ['canonical-json', 'application/json; charset=utf-8'],
+  ['document-ast', 'application/json; charset=utf-8'],
+  ['vendor-document-presentation', 'application/json; charset=utf-8'],
+  ['fhir-r4-document-bundle', 'application/json; charset=utf-8'],
+  ['ccda-document-export', 'application/json; charset=utf-8'],
+  ['ccda-xml', 'application/xml; charset=utf-8'],
   ['expected-qa-ledger', 'application/json; charset=utf-8'],
 ]);
-const envelopedBrowseableArtifactTypes = new Set(['expected-qa-ledger']);
+const envelopedBrowseableArtifactTypes = new Set([
+  'canonical-json',
+  'document-ast',
+  'vendor-document-presentation',
+  'fhir-r4-document-bundle',
+  'ccda-document-export',
+  'expected-qa-ledger',
+]);
 
 function rawSha256(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');

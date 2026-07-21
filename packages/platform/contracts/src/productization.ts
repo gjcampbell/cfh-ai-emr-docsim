@@ -165,6 +165,12 @@ export interface ScenarioAuthoringRequest {
   readonly scenario: ScenarioSpecification;
 }
 
+export interface ProfileScenarioAuthoringRequest {
+  readonly schemaVersion: '1.0';
+  readonly instruction: string;
+  readonly scenario: ScenarioSpecification;
+}
+
 export interface TargetedVariantAuthoringRequest {
   readonly schemaVersion: '1.0';
   readonly instruction: string;

@@ -1,4 +1,5 @@
 import type { VendorProfileId } from './research.js';
+import type { ClinicalArchetypeCandidate } from './productization.js';
 
 export type LegacyScenarioVariant =
   | 'positive'
@@ -33,12 +34,21 @@ export type ClinicalArchetype =
   | 'hospice-end-stage-dementia'
   | 'hospice-metastatic-lung-cancer'
   | 'older-adult-heart-failure-post-hospital'
-  | 'post-stroke-home-health-rehabilitation';
+  | 'post-stroke-home-health-rehabilitation'
+  | 'working-age-mvc-polytrauma-recovery';
 
 export type EpisodeProgram = 'home-health' | 'hospice';
 
 export type DocumentOccurrenceEvent =
+  | 'ambulatory-follow-up'
   | 'initial'
+  | 'diagnostic-study'
+  | 'emergency-evaluation'
+  | 'inpatient-admission'
+  | 'inpatient-round'
+  | 'operative-event'
+  | 'procedure-event'
+  | 'psychiatric-evaluation'
   | 'resumption-of-care'
   | 'routine-visit'
   | 'prn-visit'
@@ -49,7 +59,8 @@ export type DocumentOccurrenceEvent =
   | 'care-plan-review'
   | 'recertification'
   | 'closure'
-  | 'bereavement-follow-up';
+  | 'bereavement-follow-up'
+  | 'therapy-evaluation';
 
 export type StaffRole =
   | 'aide'
@@ -85,6 +96,18 @@ export interface ScenarioSpecification {
   };
   readonly mistakes: readonly MistakeScenarioInput[];
   readonly variants: readonly ScenarioVariant[];
+  readonly sourceProfile?: {
+    readonly draftId: string;
+    readonly revision: number;
+    readonly candidateContentHash: string;
+    readonly archetypeId: string;
+    readonly displayName: string;
+    readonly summary: string;
+    readonly documentObligations: readonly string[];
+    readonly deferredDocumentObligations: readonly string[];
+    readonly baselineOnlyDocumentObligations: readonly string[];
+    readonly contentTargets: ClinicalArchetypeCandidate['contentTargets'];
+  };
   readonly outputs: {
     readonly formats: readonly (
       | 'c-cda'
@@ -130,23 +153,36 @@ export type InitialDocumentType =
   | 'active-orders'
   | 'aide-visit-note'
   | 'allergy-profile'
+  | 'ambulatory-consult-note'
+  | 'ambulatory-progress-note'
   | 'bereavement-plan'
   | 'chaplain-note'
   | 'death-visit-summary'
   | 'discharge-summary'
+  | 'diagnostic-imaging-report'
+  | 'emergency-department-note'
   | 'hope-assessment'
   | 'idg-note'
   | 'idt-care-plan'
+  | 'inpatient-admission-history-physical'
+  | 'inpatient-progress-note'
+  | 'laboratory-report'
   | 'medical-social-work-note'
+  | 'mental-health-progress-note'
   | 'medication-profile'
   | 'oasis-e2-assessment'
   | 'plan-of-care'
+  | 'physical-therapy-evaluation'
+  | 'physical-therapy-progress-note'
   | 'prn-visit-note'
+  | 'procedure-note'
+  | 'psychiatry-initial-evaluation'
   | 'recertification'
   | 'referral-intake'
   | 'rn-visit-note'
   | 'start-of-care-assessment'
   | 'therapy-visit-note'
+  | 'operative-note'
   | 'visit-signature-log';
 
 export interface DocumentOccurrenceInput {

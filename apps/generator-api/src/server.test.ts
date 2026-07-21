@@ -10,6 +10,8 @@ import type {
   ArtifactEnvelope,
   CampaignPlan,
   ClinicalArchetypeDraftRecord,
+  DocumentAst,
+  DocumentBrowserIndex,
   GenerationRunRecord,
   HumanReviewRecord,
   RunBundleManifest,
@@ -21,6 +23,8 @@ import {
   GenerationWorkCoordinator,
 } from '@synthetic-emr/productization';
 import {
+  type LanguageModelRequest,
+  type LanguageModelResponse,
   RunBundleFolderOpener,
   RunBundleReader,
   type RunBundleReadRequest,
@@ -49,13 +53,27 @@ class RecordedBundleReader extends RunBundleReader {
     readonly contentType: string;
     readonly bytes: Uint8Array;
   } | null = null;
+  readonly artifacts = new Map<
+    string,
+    {
+      readonly artifactId: string;
+      readonly relativePath: string;
+      readonly contentHash: string;
+      readonly contentType: string;
+      readonly bytes: Uint8Array;
+    }
+  >();
 
   override async readManifest(): Promise<ArtifactEnvelope<RunBundleManifest>> {
     if (!this.manifest) throw new Error('No bundle fixture was configured for this API test.');
     return this.manifest;
   }
 
-  override async readArtifact(): Promise<NonNullable<RecordedBundleReader['artifact']>> {
+  override async readArtifact(
+    request: RunBundleReadRequest & { readonly artifactId: string },
+  ): Promise<NonNullable<RecordedBundleReader['artifact']>> {
+    const recorded = this.artifacts.get(request.artifactId);
+    if (recorded) return recorded;
     if (!this.artifact) throw new Error('No artifact fixture was configured for this API test.');
     return this.artifact;
   }
@@ -73,6 +91,45 @@ class RecordedBundleFolderOpener extends RunBundleFolderOpener {
   }
 }
 
+class AuthoringTestLanguageModelProvider extends RecordedLanguageModelProvider {
+  omitProfileScenarioMistakes = false;
+  changeProfileScenarioVendor = false;
+
+  override async generateStructured<T>(
+    request: LanguageModelRequest,
+  ): Promise<LanguageModelResponse<T>> {
+    const response = await super.generateStructured<T>(request);
+    const input = request.structuredInput as { readonly clinicalArchetypeDraft?: unknown };
+    const value = response.value as { readonly scenarioJson?: string };
+    if (
+      (this.omitProfileScenarioMistakes || this.changeProfileScenarioVendor) &&
+      input.clinicalArchetypeDraft &&
+      typeof value.scenarioJson === 'string'
+    ) {
+      const scenarioJson = JSON.parse(value.scenarioJson) as ScenarioSpecification;
+      const changedScenario = {
+        ...scenarioJson,
+        ...(this.omitProfileScenarioMistakes ? { mistakes: [] } : {}),
+        ...(this.changeProfileScenarioVendor
+          ? {
+              documents: {
+                ...scenarioJson.documents,
+                vendorProfile: 'wellsky-inspired-public-v1' as const,
+              },
+            }
+          : {}),
+      };
+      return {
+        ...response,
+        value: {
+          scenarioJson: JSON.stringify(changedScenario),
+        } as T,
+      };
+    }
+    return response;
+  }
+}
+
 describe('generator service API', () => {
   let providers: MemoryServiceProviders;
   let server: ReturnType<typeof createGeneratorApiServer>;
@@ -81,6 +138,7 @@ describe('generator service API', () => {
   let bundleReader: RecordedBundleReader;
   let scenario: ScenarioSpecification;
   let schemas: SchemaRegistry;
+  let authoringModel: AuthoringTestLanguageModelProvider;
 
   beforeEach(async () => {
     schemas = await SchemaRegistry.load(repositoryRoot);
@@ -91,9 +149,15 @@ describe('generator service API', () => {
     const compiler = new ScenarioCompiler(schemas);
     bundleReader = new RecordedBundleReader();
     bundleFolderOpener = new RecordedBundleFolderOpener();
+    authoringModel = new AuthoringTestLanguageModelProvider();
     const authoringAssistant = new AuthoringAssistantService(
-      new RecordedLanguageModelProvider(),
+      authoringModel,
       { id: 'scenario-authoring', version: '1.0.0', content: 'Controlled scenario prompt.' },
+      {
+        id: 'profile-scenario-authoring',
+        version: '1.0.0',
+        content: 'Controlled profile scenario prompt.',
+      },
       {
         id: 'targeted-variant-authoring',
         version: '1.0.0',
@@ -299,6 +363,10 @@ describe('generator service API', () => {
 
   it('enforces authentication, idempotency, workspace isolation, and leased recovery', async () => {
     await expect(fetch(`${baseUrl}/health`).then((response) => response.status)).resolves.toBe(200);
+    const monacoLoader = await fetch(`${baseUrl}/assets/monaco/vs/loader.js`);
+    expect(monacoLoader.status).toBe(200);
+    expect(monacoLoader.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
+    expect(await monacoLoader.text()).toContain('define.amd');
     await expect(fetch(`${baseUrl}/v1/coverage`).then((response) => response.status)).resolves.toBe(
       401,
     );
@@ -363,11 +431,26 @@ describe('generator service API', () => {
       ],
     });
     expect(completed.status).toBe('completed');
+    const previewArtifactTypes = [
+      'pdf',
+      'document-ast',
+      'vendor-document-presentation',
+      'fhir-r4-document-bundle',
+      'ccda-document-export',
+      'ccda-xml',
+    ] as const;
+    const previewArtifactPaths = [
+      'documents/pdf/rn-visit-note--rn-visit-01.pdf',
+      'documents/ast/rn-visit-note--rn-visit-01.json',
+      'documents/presentation/rn-visit-note--rn-visit-01.json',
+      'exports/fhir-r4/rn-visit-note--rn-visit-01.json',
+      'exports/ccda/rn-visit-note--rn-visit-01.json',
+      'exports/ccda/rn-visit-note--rn-visit-01.xml',
+    ] as const;
     const previewArtifacts = Array.from({ length: 10 }, (_, index) => ({
       artifactId: `syn-artifact-api-preview-${index + 1}`,
-      artifactType: index === 0 ? 'pdf' : 'canonical-json',
-      relativePath:
-        index === 0 ? 'documents/pdf/rn-visit-note.pdf' : `canonical/artifact-${index + 1}.json`,
+      artifactType: previewArtifactTypes[index] ?? 'canonical-json',
+      relativePath: previewArtifactPaths[index] ?? `canonical/artifact-${index + 1}.json`,
       contentHash: String((index % 9) + 1).repeat(64),
     }));
     const manifestData = {
@@ -431,6 +514,81 @@ describe('generator service API', () => {
       contentType: 'application/pdf',
       bytes: Buffer.from('%PDF-1.7\nSYNTHETIC - NOT FOR CLINICAL USE\n%%EOF'),
     };
+    const documentData = {
+      schemaVersion: '1.0',
+      documentId: 'syn-document-api-preview',
+      documentType: 'rn-visit-note',
+      occurrenceId: 'rn-visit-01',
+      occurrenceSequence: 1,
+      eventType: 'routine-visit',
+      title: 'RN Visit Note',
+      status: 'final',
+      patientId: 'syn-patient-api-preview',
+      episodeId: 'syn-episode-api-preview',
+      encounterId: 'syn-encounter-api-preview',
+      authorId: 'syn-actor-api-preview',
+      authoredAt: '2026-07-10T10:00:00-05:00',
+      signedAt: '2026-07-10T10:05:00-05:00',
+      synthetic: true,
+      watermark: 'SYNTHETIC - NOT FOR CLINICAL USE',
+      sourceFactIds: [],
+      sections: [
+        {
+          sectionId: 'visit-summary',
+          heading: 'Visit summary',
+          blocks: [
+            {
+              type: 'narrative',
+              text: 'Controlled synthetic visit summary.',
+              evidenceAnchorId: 'anchor-api-preview',
+              sourceFactIds: [],
+            },
+          ],
+        },
+      ],
+      addenda: [],
+    } satisfies DocumentAst;
+    const documentEnvelope = {
+      schemaVersion: '1.0',
+      artifactId: previewArtifacts[1]!.artifactId,
+      artifactType: 'document-ast',
+      createdAt: manifestData.generatedAt,
+      contentHash: previewArtifacts[1]!.contentHash,
+      producer: 'synthetic-emr-factory',
+      producerVersion: '0.8.1',
+      sourceArtifactIds: [],
+      configurationHash: 'c'.repeat(64),
+      scenarioId: scenario.scenarioId,
+      generationSeed: scenario.seed,
+      catalogReleaseIds: ['catalog-post-acute-1.0.0'],
+      dataClassification: 'synthetic',
+      data: documentData,
+    } satisfies ArtifactEnvelope<DocumentAst>;
+    bundleReader.artifacts.set(previewArtifacts[1]!.artifactId, {
+      ...previewArtifacts[1]!,
+      contentType: 'application/json; charset=utf-8',
+      bytes: Buffer.from(JSON.stringify(documentEnvelope)),
+    });
+    const canonicalArtifact = previewArtifacts.find(
+      (artifact) => artifact.artifactType === 'canonical-json',
+    )!;
+    const canonicalEnvelope = {
+      ...documentEnvelope,
+      artifactId: canonicalArtifact.artifactId,
+      artifactType: 'canonical-json',
+      contentHash: canonicalArtifact.contentHash,
+      data: {
+        caseLedger: {},
+        documents: [documentData],
+        expectedQa: {},
+        variantRecord: {},
+      },
+    };
+    bundleReader.artifacts.set(canonicalArtifact.artifactId, {
+      ...canonicalArtifact,
+      contentType: 'application/json; charset=utf-8',
+      bytes: Buffer.from(JSON.stringify(canonicalEnvelope)),
+    });
     const browseResponse = await fetch(`${baseUrl}/v1/generation-runs`, {
       headers: headers(),
     });
@@ -456,6 +614,34 @@ describe('generator service API', () => {
     expect((await manifest.json()) as ArtifactEnvelope<RunBundleManifest>).toEqual(
       bundleReader.manifest,
     );
+    const documentIndexResponse = await fetch(
+      `${baseUrl}/v1/generation-runs/${completed.generationRunRecordId}/bundles/syn-run-service-test/documents`,
+      { headers: headers() },
+    );
+    expect(documentIndexResponse.status).toBe(200);
+    expect((await documentIndexResponse.json()) as DocumentBrowserIndex).toEqual({
+      schemaVersion: '1.0',
+      runId: 'syn-run-service-test',
+      documents: [
+        {
+          documentId: documentData.documentId,
+          documentType: documentData.documentType,
+          occurrenceId: documentData.occurrenceId,
+          occurrenceSequence: documentData.occurrenceSequence,
+          eventType: documentData.eventType,
+          title: documentData.title,
+          canonicalOccurrenceAt: documentData.authoredAt,
+          formats: [
+            expect.objectContaining({ artifactType: 'pdf' }),
+            expect.objectContaining({ artifactType: 'document-ast' }),
+            expect.objectContaining({ artifactType: 'vendor-document-presentation' }),
+            expect.objectContaining({ artifactType: 'fhir-r4-document-bundle' }),
+            expect.objectContaining({ artifactType: 'ccda-xml' }),
+            expect.objectContaining({ artifactType: 'ccda-document-export' }),
+          ],
+        },
+      ],
+    });
     const preview = await fetch(
       `${baseUrl}/v1/generation-runs/${completed.generationRunRecordId}/bundles/syn-run-service-test/artifacts/${previewArtifacts[0]!.artifactId}`,
       { headers: headers() },
@@ -780,18 +966,24 @@ describe('generator service API', () => {
 
   it('creates immutable, workspace-scoped, generation-ineligible archetype drafts', async () => {
     const candidate = {
-      archetypeId: 'synthetic-cardiopulmonary-recovery',
-      displayName: 'Synthetic cardiopulmonary recovery',
-      summary: 'A controlled synthetic archetype proposal for Generation Studio API tests.',
+      archetypeId: 'synthetic-mvc-polytrauma-recovery',
+      displayName: 'Synthetic MVC polytrauma recovery',
+      summary:
+        'A controlled synthetic motor-vehicle polytrauma recovery proposal for Generation Studio API tests.',
       programs: ['home-health'] as const,
       careSettings: ['home'] as const,
-      ageRange: [65, 90] as const,
+      ageRange: [32, 48] as const,
       complexity: 'high' as const,
       documentObligations: [
-        'start-of-care-assessment',
         'rn-visit-note',
         'medication-profile',
+        'active-orders',
+        'start-of-care-assessment',
         'plan-of-care',
+        'physical-therapy-evaluation',
+        'emergency-department-note',
+        'operative-note',
+        'inpatient-admission-history-physical',
       ],
       contentTargets: {
         assessmentDomains: ['cardiopulmonary', 'functional', 'medication-management'],
@@ -821,6 +1013,50 @@ describe('generator service API', () => {
     schemas.assert(SchemaIds.clinicalArchetypeDraftRecord, created);
     expect(created.generationEligibility).toBe('not-published');
     expect(created.revision).toBe(1);
+
+    authoringModel.omitProfileScenarioMistakes = true;
+    authoringModel.changeProfileScenarioVendor = true;
+    const suggestionResponse = await fetch(
+      `${baseUrl}/v1/clinical-archetype-drafts/${created.draftId}/scenario-suggestion`,
+      {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({
+          schemaVersion: '1.0',
+          instruction: '',
+          scenario,
+        }),
+      },
+    );
+    expect(suggestionResponse.status).toBe(200);
+    const suggestion = (await suggestionResponse.json()) as ScenarioSpecification;
+    schemas.assert(SchemaIds.scenario, suggestion);
+    expect(suggestion.patient.ageRange).toEqual([32, 48]);
+    expect(suggestion.patient.archetype).toBe('working-age-mvc-polytrauma-recovery');
+    expect(suggestion.patient.complexity).toBe(candidate.complexity);
+    expect(suggestion.mistakes).toEqual(scenario.mistakes);
+    expect(suggestion.documents.vendorProfile).toBe(scenario.documents.vendorProfile);
+    expect(suggestion.sourceProfile).toMatchObject({
+      draftId: created.draftId,
+      revision: created.revision,
+      candidateContentHash: created.candidateContentHash,
+      archetypeId: candidate.archetypeId,
+      deferredDocumentObligations: [],
+      baselineOnlyDocumentObligations: [],
+    });
+    expect(
+      providers.archetypeDrafts.get({ tenantId, workspaceId }, created.draftId),
+    ).resolves.toEqual(created);
+
+    const isolatedSuggestion = await fetch(
+      `${baseUrl}/v1/clinical-archetype-drafts/${created.draftId}/scenario-suggestion`,
+      {
+        method: 'POST',
+        headers: headers('syn-workspace-other'),
+        body: JSON.stringify({ schemaVersion: '1.0', instruction: '', scenario }),
+      },
+    );
+    expect(isolatedSuggestion.status).toBe(404);
 
     const repeated = await fetch(`${baseUrl}/v1/clinical-archetype-drafts`, {
       method: 'POST',

@@ -16,6 +16,7 @@
     "packages/provider-sdk",
     "packages/providers",
     "jose",
+    "monaco-editor static assets",
     "node:crypto",
     "node:http",
     "yaml"
@@ -27,9 +28,11 @@
   "testCommands": ["pnpm --filter @synthetic-emr/generator-api test"],
   "knownDecisionsAndLimitations": [
     "The targeted-variant endpoint accepts a custom name, explanation, and rule selection only for a completed single-base generation run.",
-    "Authoring endpoints pass strict synthetic requests through the configured LanguageModelProvider, revalidate results, and never enqueue work; local Compose can proxy opt-in Codex CLI authoring through the authenticated loopback host companion.",
+    "Authoring endpoints pass strict synthetic requests through the configured LanguageModelProvider, revalidate results, and never enqueue work; saved patient-profile proposals can constrain a compatible maintained scenario baseline with explicit deferred-document metadata, and local Compose can proxy opt-in Codex CLI authoring through the authenticated loopback host companion.",
     "Default offline tests use process-local memory state; hosted persistence requires the PostgreSQL provider.",
     "Local filesystem mode composes PostgreSQL workflow state with a read-through index of validated CLI and service bundles from the shared output repository.",
+    "The document-browser projection reads the verified canonical export, validates every DocumentAst, and exposes only manifest-declared preview formats without storage locators.",
+    "Minified Monaco editor assets are served as nonclinical same-origin static dependencies so JSON previews remain local and do not require a CDN.",
     "An explicit trusted Service-profile setting enables the loopback Generation Studio's opaque process-local HttpOnly session fixed to the configured default scope; direct API clients continue to use bearer authentication.",
     "Only that loopback Studio session can invoke the optional filesystem-backed document-folder reveal action; containerized local service mode delegates the already-validated relative directory to a bearer-authenticated loopback host bridge, while hosted and MinIO deployments do not expose that action.",
     "The template studio validates controlled drafts but does not publish catalog releases.",

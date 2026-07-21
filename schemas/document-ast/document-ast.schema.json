@@ -29,7 +29,15 @@
     "occurrenceSequence": { "type": "integer", "minimum": 1 },
     "eventType": {
       "enum": [
+        "ambulatory-follow-up",
         "initial",
+        "diagnostic-study",
+        "emergency-evaluation",
+        "inpatient-admission",
+        "inpatient-round",
+        "operative-event",
+        "procedure-event",
+        "psychiatric-evaluation",
         "resumption-of-care",
         "routine-visit",
         "prn-visit",
@@ -40,7 +48,8 @@
         "care-plan-review",
         "recertification",
         "closure",
-        "bereavement-follow-up"
+        "bereavement-follow-up",
+        "therapy-evaluation"
       ]
     },
     "title": { "type": "string", "minLength": 1 },

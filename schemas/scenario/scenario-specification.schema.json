@@ -34,14 +34,15 @@
             "hospice-end-stage-dementia",
             "hospice-metastatic-lung-cancer",
             "older-adult-heart-failure-post-hospital",
-            "post-stroke-home-health-rehabilitation"
+            "post-stroke-home-health-rehabilitation",
+            "working-age-mvc-polytrauma-recovery"
           ]
         },
         "ageRange": {
           "type": "array",
           "minItems": 2,
           "maxItems": 2,
-          "items": { "type": "integer", "minimum": 65, "maximum": 100 }
+          "items": { "type": "integer", "minimum": 0, "maximum": 120 }
         },
         "sexAtBirth": { "enum": ["female", "male", "unknown"] },
         "complexity": { "enum": ["high", "moderate"] }
@@ -99,30 +100,43 @@
         "include": {
           "type": "array",
           "minItems": 4,
-          "maxItems": 21,
+          "maxItems": 34,
           "uniqueItems": true,
           "items": {
             "enum": [
               "active-orders",
               "aide-visit-note",
               "allergy-profile",
+              "ambulatory-consult-note",
+              "ambulatory-progress-note",
               "bereavement-plan",
               "chaplain-note",
               "death-visit-summary",
               "discharge-summary",
+              "diagnostic-imaging-report",
+              "emergency-department-note",
               "hope-assessment",
               "idg-note",
               "idt-care-plan",
+              "inpatient-admission-history-physical",
+              "inpatient-progress-note",
+              "laboratory-report",
               "medical-social-work-note",
+              "mental-health-progress-note",
               "medication-profile",
               "oasis-e2-assessment",
               "plan-of-care",
+              "physical-therapy-evaluation",
+              "physical-therapy-progress-note",
               "prn-visit-note",
+              "procedure-note",
+              "psychiatry-initial-evaluation",
               "recertification",
               "referral-intake",
               "rn-visit-note",
               "start-of-care-assessment",
               "therapy-visit-note",
+              "operative-note",
               "visit-signature-log"
             ]
           }
@@ -144,29 +158,50 @@
                   "active-orders",
                   "aide-visit-note",
                   "allergy-profile",
+                  "ambulatory-consult-note",
+                  "ambulatory-progress-note",
                   "bereavement-plan",
                   "chaplain-note",
                   "death-visit-summary",
                   "discharge-summary",
+                  "diagnostic-imaging-report",
+                  "emergency-department-note",
                   "hope-assessment",
                   "idg-note",
                   "idt-care-plan",
+                  "inpatient-admission-history-physical",
+                  "inpatient-progress-note",
+                  "laboratory-report",
                   "medical-social-work-note",
+                  "mental-health-progress-note",
                   "medication-profile",
                   "oasis-e2-assessment",
                   "plan-of-care",
+                  "physical-therapy-evaluation",
+                  "physical-therapy-progress-note",
                   "prn-visit-note",
+                  "procedure-note",
+                  "psychiatry-initial-evaluation",
                   "recertification",
                   "referral-intake",
                   "rn-visit-note",
                   "start-of-care-assessment",
                   "therapy-visit-note",
+                  "operative-note",
                   "visit-signature-log"
                 ]
               },
               "eventType": {
                 "enum": [
+                  "ambulatory-follow-up",
                   "initial",
+                  "diagnostic-study",
+                  "emergency-evaluation",
+                  "inpatient-admission",
+                  "inpatient-round",
+                  "operative-event",
+                  "procedure-event",
+                  "psychiatric-evaluation",
                   "resumption-of-care",
                   "routine-visit",
                   "prn-visit",
@@ -177,7 +212,8 @@
                   "care-plan-review",
                   "recertification",
                   "closure",
-                  "bereavement-follow-up"
+                  "bereavement-follow-up",
+                  "therapy-evaluation"
                 ]
               },
               "dueAt": { "type": "string", "format": "date-time" }
@@ -188,7 +224,7 @@
     },
     "mistakes": {
       "type": "array",
-      "minItems": 3,
+      "minItems": 0,
       "maxItems": 8,
       "items": {
         "type": "object",
@@ -240,6 +276,76 @@
           "items": { "$ref": "#/definitions/legacyVariant" }
         }
       ]
+    },
+    "sourceProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "draftId",
+        "revision",
+        "candidateContentHash",
+        "archetypeId",
+        "displayName",
+        "summary",
+        "documentObligations",
+        "deferredDocumentObligations",
+        "baselineOnlyDocumentObligations",
+        "contentTargets"
+      ],
+      "properties": {
+        "draftId": { "type": "string", "pattern": "^syn-clinical-archetype-draft-[a-f0-9]{12}$" },
+        "revision": { "type": "integer", "minimum": 1 },
+        "candidateContentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "archetypeId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "minLength": 3,
+          "maxLength": 96
+        },
+        "displayName": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "summary": { "type": "string", "minLength": 20, "maxLength": 1000 },
+        "documentObligations": {
+          "type": "array",
+          "minItems": 4,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+        },
+        "deferredDocumentObligations": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+        },
+        "baselineOnlyDocumentObligations": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+        },
+        "contentTargets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "assessmentDomains",
+            "minimumAssessmentFindings",
+            "minimumMedications",
+            "minimumOrders",
+            "minimumCarePlanProblems",
+            "narrativeDensity"
+          ],
+          "properties": {
+            "assessmentDomains": {
+              "type": "array",
+              "minItems": 3,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 2, "maxLength": 80 }
+            },
+            "minimumAssessmentFindings": { "type": "integer", "minimum": 3, "maximum": 100 },
+            "minimumMedications": { "type": "integer", "minimum": 0, "maximum": 30 },
+            "minimumOrders": { "type": "integer", "minimum": 0, "maximum": 30 },
+            "minimumCarePlanProblems": { "type": "integer", "minimum": 1, "maximum": 30 },
+            "narrativeDensity": { "enum": ["dense", "standard"] }
+          }
+        }
+      }
     },
     "outputs": {
       "type": "object",

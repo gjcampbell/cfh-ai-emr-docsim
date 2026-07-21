@@ -22,8 +22,18 @@ describe('vendor profile generation gate', () => {
     expect(() => assertProfileGenerationEligible(generic, 'home-health')).not.toThrow();
   });
 
-  it('blocks candidate public-evidence profiles pending independent review', async () => {
+  it('allows a clearly qualified public-evidence vendor-inspired preview', async () => {
     const wellsky = await profile('wellsky-inspired-public-v1');
-    expect(() => assertProfileGenerationEligible(wellsky, 'home-health')).toThrow(/candidate/);
+    expect(() => assertProfileGenerationEligible(wellsky, 'home-health')).not.toThrow();
+  });
+
+  it('still blocks unreviewed compatibility claims', async () => {
+    const wellsky = await profile('wellsky-inspired-public-v1');
+    expect(() =>
+      assertProfileGenerationEligible(
+        { ...wellsky, fidelityLevel: 'vendor-compatible' },
+        'home-health',
+      ),
+    ).toThrow(/not eligible/);
   });
 });

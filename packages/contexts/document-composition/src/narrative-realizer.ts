@@ -50,9 +50,23 @@ function assertNarrativeContract(contract: NarrativeContract, text: string): voi
   if (wordCount > contract.maxWords)
     throw new Error(`Narrative exceeds ${contract.maxWords} words.`);
   const lower = text.toLowerCase();
-  for (const required of ['dyspnea', 'furosemide', 'oxygen']) {
+  const firstMedication = contract.requiredFacts.find((fact) => fact.value.kind === 'medication');
+  const firstSymptom = contract.requiredFacts.find((fact) => fact.value.kind === 'symptom');
+  const firstIntervention = contract.requiredFacts.find(
+    (fact) => fact.value.kind === 'intervention',
+  );
+  const requiredConcepts = [
+    firstMedication?.value.kind === 'medication'
+      ? firstMedication.value.name.split(' ')[0]!.toLowerCase()
+      : null,
+    firstSymptom?.value.kind === 'symptom' ? firstSymptom.value.name.replaceAll('-', ' ') : null,
+    firstIntervention?.value.kind === 'intervention'
+      ? firstIntervention.value.treatment.split('-')[0]!
+      : null,
+  ].filter((value): value is string => value !== null);
+  for (const required of requiredConcepts) {
     if (!lower.includes(required))
-      throw new Error(`Narrative omitted required concept: ${required}.`);
+      throw new Error(`Narrative omitted required concept: ${required}. Narrative: ${text}`);
   }
   const allowed = new Set(allowedCriticalValues(contract));
   const criticalValues =

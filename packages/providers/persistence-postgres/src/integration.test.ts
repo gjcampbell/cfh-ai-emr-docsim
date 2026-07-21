@@ -133,7 +133,17 @@ integration('PostgreSQL service state integration', () => {
           campaign.campaignId,
         ),
       ).toBeNull();
-      await providers.archetypeDrafts.save(draft);
+      await expect(providers.archetypeDrafts.save(draft)).resolves.toBeUndefined();
+      await expect(providers.archetypeDrafts.save(draft)).resolves.toBeUndefined();
+      await expect(
+        providers.archetypeDrafts.save({
+          ...draft,
+          candidate: {
+            ...draft.candidate,
+            displayName: 'Changed content under an existing immutable draft identifier',
+          },
+        }),
+      ).rejects.toThrow('A clinical archetype draft revision is immutable.');
       expect(await providers.archetypeDrafts.list(scope)).toContainEqual(draft);
       expect(
         await providers.archetypeDrafts.list({

@@ -66,8 +66,8 @@ and applies only constrained presentation data after semantic composition. Raw r
 vendor assets, and research prompts never enter generation.
 
 The generic profile is published for synthetic generation. Two official-public-source-backed
-vendor-inspired candidates (WellSky and AlayaCare) are versioned and conformance-tested but remain
-blocked from generation pending independent legal review. Clinical semantic hashes exclude
+vendor-inspired candidates (WellSky and AlayaCare) are versioned and conformance-tested and may be
+used only as qualified synthetic previews while independent legal review remains pending. Clinical semantic hashes exclude
 presentation; a separate presentation hash includes the exact profile lock and applied presentation
 artifacts. The profile-lock hash also participates in run-ID derivation.
 
@@ -80,9 +80,10 @@ metadata and workflow/section/field rules. A pure fixture materializer and valid
 fixture classes per type, while the application host renders positive fixtures through the existing
 Playwright provider.
 
-The post-acute `ScenarioSpecification`, case ledger, and record-state contracts remain unchanged.
-`DocumentAst.documentType` is now a catalog-resolved stable string, so adding a definition does not
-require a renderer contract or patient-world change. FHIR and C-CDA mappings are explicitly
+The motor-vehicle polytrauma implementation expands the scenario, case-ledger, and record-state
+contracts with ledger-backed catalog sections for all 13 defined industry types. Other archetypes do
+not gain those documents implicitly. `DocumentAst.documentType` remains a catalog-resolved stable
+string, and the shared renderer still has no family-specific provider branches. FHIR and C-CDA mappings are explicitly
 `mapped-not-yet-emitted` for standalone Phase 4 fixtures until a compatible ledger is supplied.
 
 Phase 5 adds a pure Structured Export context between document composition and run-bundle

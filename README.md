@@ -8,7 +8,7 @@ The implemented foundation generates one valid, immutable base packet for both a
 four-document QA case and longitudinal home-health/hospice episode sets. A user may explicitly
 request an immutable custom variant linked to that base and select only the targeted QA failures it
 should contain; variants are never created as a generic automatic matrix. Phase 2 includes two
-controlled archetypes per program, 21 document types, and eight typed QA-rule families spanning
+controlled archetypes per program, 21 post-acute document types, and eight typed QA-rule families spanning
 medications, orders, plans of care, allergies, authentication, interdisciplinary alignment,
 recertification timing, and discharge continuity.
 
@@ -28,14 +28,15 @@ they do not reproduce complete official instruments or claim submission/conforma
 
 Phase 3 adds an isolated evidence pipeline, a published generic profile, and two
 official-public-source-backed vendor-inspired candidates. Every profile property is evidence-linked
-or explicitly unknown. Candidate profiles are not eligible for generation until independent legal
-review; they make no compatibility, replica, or endorsement claim.
+or explicitly unknown. Candidate profiles can be used only as clearly labeled synthetic previews;
+they make no compatibility, replica, or endorsement claim and remain unpublished pending independent
+legal review.
 
 Phase 4 adds a 17-family industry taxonomy and 13 complete document definitions across ambulatory,
 acute/ED, surgery, diagnostics, rehabilitation, and behavioral health. Fifty-two controlled fixture
-cases validate through the shared semantic AST; every required and optional positive-fixture field
-has document-specific controlled content and renders through the same generic PDF provider without
-expanding the post-acute patient world.
+cases validate through the shared semantic AST. A typed motor-vehicle polytrauma continuum now
+projects those 13 definitions from ledger facts alongside the 21 post-acute types, making 34
+scenario-selectable document types while preserving exact source-fact traceability.
 
 Phase 5 adds FHIR R4 document Bundles, selected C-CDA R2.1 XML, exact structured provenance,
 round-trip validation, and PDF/structured agreement gates to every normal generation run. A strict
@@ -58,17 +59,27 @@ can continue to select MinIO.
 
 The local/service-profile Generation Studio at `http://127.0.0.1:4310/generation-studio` adds a
 document library with patient-profile/scenario grouping and variant-first file-tree navigation.
-Variant items explain their controlled purpose, drill into their own document files, and show expected
-issues from the hash-verified QA ledger beside authenticated PDF previews. Filesystem-backed loopback
+Variant items explain their controlled purpose, drill into chronologically sorted documents with
+their canonical occurrence dates, and show expected issues from the hash-verified QA ledger. The
+authenticated right pane can switch among each document's PDF, canonical and presentation JSON,
+FHIR R4, available C-CDA, and image projections. Document JSON formats use a read-only Monaco
+viewer, while the scenario editor provides synchronized JSON-Schema Form and editable Monaco JSON
+tabs; both are served locally with the
+Studio. Filesystem-backed loopback
 deployments can also reveal a variant's PDF directory in the operating-system file browser without
 exposing a raw storage locator to browser JavaScript. Generation-run history remains a separate view,
 alongside assistant-guided scenario and targeted-variant drafting and immutable patient-profile
-proposals. Scenario suggestions still pass the strict schema and controlled compiler, variant
+proposals. Create scenario can select a saved proposal and ask the configured assistant for a
+complete profile-linked draft. A saved profile is used only when a matching typed clinical
+implementation exists; the Studio never substitutes an unrelated patient or adds a program-wide
+document packet. The polytrauma implementation supports all 29 obligations in its maintained
+profile, including the 13 industry families and the existing chaplain note. Scenario IDs and seeds
+are assigned automatically. A separate document-presentation selector offers the generic profile
+and clearly labeled public-evidence vendor-inspired previews. Scenario suggestions still pass the strict schema and controlled compiler, variant
 suggestions can select only failures declared by the completed base scenario, and neither assistant
 action creates a run. The loopback Studio opens with an automatic, fixed-scope browser session, so local API
-credentials and tenant/workspace fields are not exposed in its UI. Patient-profile proposals remain explicitly
-ineligible for generation until a reviewed catalog publication and ledger-materialization workflow
-exists.
+credentials and tenant/workspace fields are not exposed in its UI. Profiles without a named typed
+implementation remain proposals and fail explicitly rather than borrowing another archetype's facts.
 
 Every artifact is synthetic and marked `SYNTHETIC - NOT FOR CLINICAL USE`. Nothing generated by
 this project is intended for diagnosis, treatment, or real clinical use.
@@ -104,7 +115,8 @@ pnpm ui:stop    # stop services and the host companion; generated Docker volumes
 ```
 
 The Studio uses its own fixed-scope local browser session, so you do not need to copy API tokens or
-tenant/workspace IDs into the UI.
+tenant/workspace IDs into the UI. If an API restart rotates that session, Studio renews it once and
+retries the unauthenticated request without reloading or discarding an in-progress form.
 
 The default UI uses the deterministic recorded provider: it preserves a valid scenario starting
 point and can match variant language to known failure rules without network access. To let the LLM

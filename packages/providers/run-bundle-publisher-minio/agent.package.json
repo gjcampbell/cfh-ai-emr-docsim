@@ -18,7 +18,7 @@
   "testCommands": ["pnpm --filter @synthetic-emr/run-bundle-publisher-minio test"],
   "knownDecisionsAndLimitations": [
     "Object names are scoped by tenant, workspace, and run identifier; application authorization remains responsible for access to generated locators.",
-    "Browsable binary artifacts use raw-byte hashes; wrapped JSON artifacts validate their envelope identity and canonical data hash.",
+    "Browsable binary/XML artifacts use raw-byte hashes; wrapped canonical, document, presentation, FHIR, C-CDA, and expected-QA JSON artifacts validate their envelope identity and canonical data hash.",
     "COMPLETED.json is uploaded only after every bundle object succeeds, so incomplete prefixes are not treated as published runs."
   ]
 }

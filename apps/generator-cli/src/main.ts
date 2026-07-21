@@ -258,9 +258,15 @@ export async function composeGenerationApplication(
     configuration.ai.codexCli.timeoutMs,
   );
   const vendorProfiles = new VendorProfileService(schemas);
+  const industryDefinitions = JSON.parse(
+    await readFile(
+      path.join(repositoryRoot, 'catalogs', 'document-definitions', 'industry-expansion-v1.json'),
+      'utf8',
+    ),
+  ) as IndustryDocumentDefinitionSet;
   return new GenerationApplication(
     new ScenarioCompiler(schemas),
-    new DocumentComposer(narratives),
+    new DocumentComposer(narratives, industryDefinitions.definitions),
     new RunBundleExporter(
       container.resolve(artifactStoreToken),
       container.resolve(pdfRenderToken),
