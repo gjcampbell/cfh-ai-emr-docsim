@@ -66,6 +66,16 @@ const monacoContentTypes = new Map([
   ['.css', 'text/css; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'],
 ]);
+const studioClientDirectory = path.resolve(
+  path.dirname(fileURLToPath(import.meta.resolve('@synthetic-emr/generator-web'))),
+  '..',
+  'dist',
+);
+const studioClientAssetPrefix = '/assets/studio/';
+const studioClientContentTypes = new Map([
+  ['.css', 'text/css; charset=utf-8'],
+  ['.js', 'text/javascript; charset=utf-8'],
+]);
 
 const outputFormats: readonly ServiceOutputFormat[] = [
   'c-cda',
@@ -276,6 +286,38 @@ function html(response: ServerResponse, value: string): void {
   response.end(value);
 }
 
+async function studioClientAsset(response: ServerResponse, pathname: string): Promise<void> {
+  const requested = decodeURIComponent(pathname.slice(studioClientAssetPrefix.length));
+  const segments = requested.split('/');
+  if (
+    !requested ||
+    requested.startsWith('/') ||
+    segments.some((segment) => !segment || segment === '.' || segment === '..')
+  ) {
+    throw new HttpError(404, 'Generation Studio asset not found.');
+  }
+  const target = path.resolve(studioClientDirectory, ...segments);
+  if (!target.startsWith(`${studioClientDirectory}${path.sep}`)) {
+    throw new HttpError(404, 'Generation Studio asset not found.');
+  }
+  const contentType = studioClientContentTypes.get(path.extname(target).toLowerCase());
+  if (!contentType) throw new HttpError(404, 'Generation Studio asset not found.');
+  let value: Uint8Array;
+  try {
+    value = await readFile(target);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      throw new HttpError(404, 'Generation Studio asset not found.');
+    }
+    throw error;
+  }
+  applySecurityHeaders(response);
+  response.statusCode = 200;
+  response.setHeader('Content-Type', contentType);
+  response.setHeader('Content-Length', String(value.byteLength));
+  response.end(value);
+}
+
 function noContent(response: ServerResponse): void {
   applySecurityHeaders(response);
   response.statusCode = 204;
@@ -474,6 +516,10 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
       }
       if (request.method === 'GET' && url.pathname.startsWith(monacoAssetPrefix)) {
         await monacoAsset(response, url.pathname);
+        return;
+      }
+      if (request.method === 'GET' && url.pathname.startsWith(studioClientAssetPrefix)) {
+        await studioClientAsset(response, url.pathname);
         return;
       }
       if (request.method === 'GET' && url.pathname === '/generation-studio') {

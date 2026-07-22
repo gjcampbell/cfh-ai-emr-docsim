@@ -49,7 +49,7 @@ services:
     build:
       context: .
       dockerfile: deployments/service.Dockerfile
-    command: ['service:api']
+    command: ['service:api:runtime']
     environment:
       SYNTHETICEMR__ENVIRONMENT: Service
       SYNTHETICEMR__AI__PROVIDER: ${SYNTHETICEMR__AI__PROVIDER:-recorded}

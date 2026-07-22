@@ -58,7 +58,10 @@ credentials. It mounts `output/runs` as the shared filesystem bundle repository;
 can continue to select MinIO.
 
 The local/service-profile Generation Studio at `http://127.0.0.1:4310/generation-studio` adds a
-document library with patient-profile/scenario grouping and variant-first file-tree navigation.
+React client built with Vite and a document library with patient-profile/scenario grouping and
+variant-first file-tree navigation. Bundle rows start collapsed with a normal-weight
+`scenario · document-type count · generation date` label; expanding a row reveals its pipeline,
+bundle, variant, and document details.
 Variant items explain their controlled purpose, drill into chronologically sorted documents with
 their canonical occurrence dates, and show expected issues from the hash-verified QA ledger. The
 authenticated right pane can switch among each document's PDF, canonical and presentation JSON,
@@ -75,7 +78,10 @@ implementation exists; the Studio never substitutes an unrelated patient or adds
 document packet. The polytrauma implementation supports all 29 obligations in its maintained
 profile, including the 13 industry families and the existing chaplain note. Scenario IDs and seeds
 are assigned automatically. A separate document-presentation selector offers the generic profile
-and clearly labeled public-evidence vendor-inspired previews. Scenario suggestions still pass the strict schema and controlled compiler, variant
+and clearly labeled public-evidence vendor-inspired previews. Because current public evidence does
+not establish vendor print colors or most layout details, those candidates use visibly distinct,
+constrained synthetic comparison themes with an on-document disclaimer; the themes are not claims
+about vendor appearance. Scenario suggestions still pass the strict schema and controlled compiler, variant
 suggestions can select only failures declared by the completed base scenario, and neither assistant
 action creates a run. The loopback Studio opens with an automatic, fixed-scope browser session, so local API
 credentials and tenant/workspace fields are not exposed in its UI. Profiles without a named typed

@@ -19,7 +19,7 @@
   "providersImplemented": ["PdfRenderProvider"],
   "testCommands": ["pnpm --filter @synthetic-emr/render-playwright test"],
   "knownDecisionsAndLimitations": [
-    "Initial profile is generic-post-acute-v1 with no vendor assets.",
+    "The generic profile and two controlled synthetic comparison themes use no vendor assets; candidate themes disclose that they are not evidence of vendor appearance.",
     "Narrative sections may flow across pages, while headings, table rows, and non-narrative sections retain print break controls."
   ]
 }

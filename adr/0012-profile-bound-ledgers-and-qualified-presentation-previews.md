@@ -41,6 +41,11 @@ while its independent legal review remains pending. This does not grant publicat
 or pixel-accuracy status. `vendor-compatible` and `pixel-accurate` profiles still require approved
 legal review and publication.
 
+When public evidence does not establish printed colors or layout, a candidate uses one of a closed
+set of application-owned synthetic comparison themes. The theme is hashed with the profile and shown
+with an on-document disclosure that it is not evidence of vendor appearance. Evidence-backed vendor
+properties and synthetic theme styling remain distinguishable in the applied presentation artifact.
+
 ## Consequences
 
 - Profile document selections are authoritative; compiler release bundles no longer add unrelated
@@ -51,4 +56,6 @@ legal review and publication.
   occurrences reuse the latest eligible controlled section fact until a newer fact exists.
 - The UI can inspect candidate presentation output before publication without weakening the
   evidence, watermark, unknown-property fallback, or compatibility-claim controls.
+- Generic, banded, and sidebar comparison themes make profile selection visible without inventing a
+  proprietary color, logo, or layout claim.
 - Other free-form patient profiles remain proposals until a typed implementation is added.

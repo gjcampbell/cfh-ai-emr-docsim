@@ -370,25 +370,26 @@ const evidenceArtifacts = new Map(
     .filter(({ wrapped }) => wrapped.artifactType === 'profile-evidence-set')
     .map(({ wrapped }) => [wrapped.data.evidenceSetId, wrapped]),
 );
-const lockArtifacts = new Map(
-  researchArtifacts
-    .filter(({ wrapped }) => wrapped.artifactType === 'vendor-profile-lock')
-    .map(({ wrapped }) => [wrapped.data.profileId, wrapped]),
-);
+const lockArtifacts = new Map();
+for (const { wrapped } of researchArtifacts.filter(
+  ({ wrapped }) => wrapped.artifactType === 'vendor-profile-lock',
+)) {
+  const existing = lockArtifacts.get(wrapped.data.profileId) ?? [];
+  existing.push(wrapped);
+  lockArtifacts.set(wrapped.data.profileId, existing);
+}
 
 for (const { file, value: profile } of catalogEntries.filter(
   ({ value }) => value.catalogType === 'vendor-profile',
 )) {
   const evidence = evidenceArtifacts.get(profile.evidenceSetId);
   if (!evidence) throw new Error(`Vendor profile lacks its evidence set: ${file}`);
-  const lock = lockArtifacts.get(profile.id);
-  if (!lock) throw new Error(`Vendor profile lacks a lockfile: ${file}`);
-  if (
-    lock.data.profileContentHash !== contentHash(profile) ||
-    lock.data.evidenceSetContentHash !== evidence.contentHash
-  ) {
-    throw new Error(`Vendor profile lock is stale: ${file}`);
-  }
+  const lock = (lockArtifacts.get(profile.id) ?? []).find(
+    (candidate) =>
+      candidate.data.profileContentHash === contentHash(profile) &&
+      candidate.data.evidenceSetContentHash === evidence.contentHash,
+  );
+  if (!lock) throw new Error(`Vendor profile lacks a current lockfile: ${file}`);
   const claims = new Map(evidence.data.claims.map((claim) => [claim.claimId, claim]));
   const paths = profile.properties.map((property) => property.propertyPath);
   if (new Set(paths).size !== paths.length)

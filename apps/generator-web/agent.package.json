@@ -5,7 +5,7 @@
   "publicEntryPoints": ["src/index.ts"],
   "eventsPublished": [],
   "eventsConsumed": [],
-  "allowedDependencies": [],
+  "allowedDependencies": ["react", "react-dom", "Vite build tooling"],
   "forbiddenDependencies": [
     "clinical materialization logic",
     "provider implementations",
@@ -17,9 +17,11 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/generator-web test"],
   "knownDecisionsAndLimitations": [
+    "The Generation Studio is a React client built by Vite and served as same-origin static assets by the generator API; the API retains ownership of authentication and all persisted behavior.",
     "The local Generation Studio receives an automatic fixed-scope HttpOnly session; bearer and tenant/workspace values are absent from browser JavaScript.",
     "When an API restart rotates that local session, the Studio renews it once and safely retries the unauthenticated request without reloading or discarding in-progress form state.",
-    "The default document library groups completed indexed CLI and service bundles by patient archetype, collapses duplicate publications while retaining distinct historical bundle snapshots, explains each variant, drills from variants into canonical-occurrence-sorted documents, displays each occurrence date, previews verified JSON formats in a read-only local Monaco editor alongside PDF/FHIR/C-CDA/image formats, and shows expected issues in a collapsed-by-default disclosure.",
+    "The default document library groups completed indexed CLI and service bundles by patient archetype, collapses duplicate publications while retaining distinct historical bundle snapshots, renders every bundle collapsed by default with a normal-weight scenario, document-type count, and generation-date label, and reveals pipeline, bundle, variant, and document details only after expansion.",
+    "Expanded bundles explain each variant, drill from variants into canonical-occurrence-sorted documents, display each occurrence date, preview verified JSON formats in a read-only local Monaco editor alongside PDF/FHIR/C-CDA/image formats, and show expected issues in a collapsed-by-default disclosure.",
     "A valid base can request one immutable custom targeted-failure variant by name, explanation, and selected rule IDs; the base and completed variant are not modified in place.",
     "Scenario and targeted-variant assistants populate reviewable form state only; Create scenario uses a saved patient profile only through its named typed clinical implementation and never substitutes an unrelated baseline or adds unselected documents.",
     "Scenario identity and seed are assigned automatically, synchronized JSON-Schema Form and same-origin Monaco JSON tabs edit one value, and the independent presentation selector labels public-evidence vendor-inspired candidates as synthetic previews.",

@@ -24,12 +24,17 @@ const repositoryRoot = path.resolve(import.meta.dirname, '../../..');
 
 describe('controlled polytrauma continuum', () => {
   it('composes every industry document from traceable typed ledger sections', async () => {
-    const scenario = parseYaml(
+    const fixtureScenario = parseYaml(
       await readFile(
         path.join(repositoryRoot, 'fixtures/cases/hh-mvc-polytrauma-continuum.yaml'),
         'utf8',
       ),
     ) as ScenarioSpecification;
+    const scenario: ScenarioSpecification = {
+      ...fixtureScenario,
+      // A valid immutable base must not depend on declaring any future targeted failures.
+      mistakes: [],
+    };
     const definitions = JSON.parse(
       await readFile(
         path.join(repositoryRoot, 'catalogs/document-definitions/industry-expansion-v1.json'),
@@ -43,6 +48,18 @@ describe('controlled polytrauma continuum', () => {
     const schemas = await SchemaRegistry.load(repositoryRoot);
     const plan = new ScenarioCompiler(schemas).compile(scenario);
     const ledger = materializeControlledCase(plan);
+    for (const surface of [
+      'allergy-profile',
+      'discharge-summary',
+      'recertification',
+      'visit-signature-log',
+    ] as const) {
+      expect(
+        ledger.expectedRecordState.surfaces.find((candidate) => candidate.surface === surface)
+          ?.facts.length,
+        surface,
+      ).toBeGreaterThan(0);
+    }
     const record = materializeVariant(
       ledger,
       'base',

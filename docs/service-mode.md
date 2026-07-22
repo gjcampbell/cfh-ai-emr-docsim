@@ -68,6 +68,10 @@ generic variant matrix. Older six-way bundle sets remain browseable as legacy hi
 The scenario card shows the producing pipeline version and every variant shows its immutable bundle
 run identifier, so older snapshots remain distinguishable. Expanding a variant lists its documents
 by canonical occurrence date and displays that date on every row;
+each scenario bundle starts collapsed with a normal-weight
+`scenario · document-type count · generation date` summary, and its remaining metadata is shown
+after expansion. The Studio UI is a React client built with Vite and served from same-origin API
+assets.
 its detail pane shows a collapsed-by-default expected-issues disclosure read from the bundle's
 expected-QA ledger. Generation-run history remains available on a separate tab. Studio opens only
 manifest-declared artifacts from complete indexed bundles. The right pane can preview rendered and
@@ -85,7 +89,9 @@ requires the strict scenario schema, profile constraints, and compiler to accept
 adjust scheduling but cannot replace ledger facts. The profile-selected document set is authoritative;
 no program-wide packet is added. Scenario identity and seed are assigned automatically. The
 document-presentation selector is independent of the patient definition and lists the generic
-profile plus clearly labeled evidence-backed vendor-inspired synthetic previews. Creating
+profile plus clearly labeled evidence-backed vendor-inspired synthetic previews. Candidate PDFs use
+distinct controlled comparison themes and state on the document that the theme is not evidence of
+vendor appearance; actual evidence-backed properties remain separate from those synthetic themes. Creating
 or editing those profiles remains repository-managed under `catalogs/vendor-profiles` and
 `vendor-evidence/evidence-sets`; compatibility claims still require publication and legal review. The targeted-variant assistant can suggest only the rule failures already
 declared by the completed base scenario. Both actions populate reviewable UI state and never enqueue

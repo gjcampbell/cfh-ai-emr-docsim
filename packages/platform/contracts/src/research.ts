@@ -3,6 +3,8 @@ export type FidelityLevel =
 
 export type ProfileEvidenceConfidence = 'deterministic' | 'high' | 'medium' | 'low';
 
+export type SyntheticPreviewTheme = 'generic-clinical' | 'synthetic-banded' | 'synthetic-sidebar';
+
 export type VendorProfileId =
   'generic-post-acute-v1' | 'alayacare-inspired-public-v1' | 'wellsky-inspired-public-v1';
 
@@ -108,6 +110,7 @@ export interface VendorProfile {
   readonly observedDate: string;
   readonly careSettings: readonly ('home-health' | 'hospice')[];
   readonly fidelityLevel: FidelityLevel;
+  readonly syntheticPreviewTheme: SyntheticPreviewTheme;
   readonly evidenceConfidence: ProfileEvidenceConfidence;
   readonly legalReviewStatus:
     'not-required-generic' | 'pending-independent-legal-review' | 'approved';
@@ -179,6 +182,8 @@ export interface VendorDocumentPresentation {
   readonly documentId?: string;
   readonly profileId: VendorProfileId;
   readonly fidelityLevel: FidelityLevel;
+  readonly syntheticPreviewTheme: SyntheticPreviewTheme;
+  readonly syntheticPreviewDisclosure: string;
   readonly fidelityLabel: string;
   readonly eyebrow: string;
   readonly patientBannerFieldOrder: readonly (

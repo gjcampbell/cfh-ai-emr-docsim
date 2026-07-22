@@ -222,9 +222,21 @@ describe('generator service API', () => {
     expect(cookieHeader).toContain('SameSite=Strict');
     expect(cookieHeader).toContain('Path=/v1');
     expect(studioHtml).toContain('Connected automatically');
-    expect(studioHtml).toContain("folderButton.dataset.testid='open-variant-folder'");
+    expect(studioHtml).toContain('"canOpenBundleFolders":true');
+    expect(studioHtml).toContain('/assets/studio/app.js');
+    expect(studioHtml).toContain('/assets/studio/style.css');
     expect(studioHtml).not.toContain('Local bearer token');
     expect(studioHtml).not.toContain('sessionStorage');
+    const [studioApp, studioStyles] = await Promise.all([
+      fetch(`${baseUrl}/assets/studio/app.js`),
+      fetch(`${baseUrl}/assets/studio/style.css`),
+    ]);
+    expect(studioApp.status).toBe(200);
+    expect(studioApp.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
+    expect((await studioApp.text()).length).toBeGreaterThan(100_000);
+    expect(studioStyles.status).toBe(200);
+    expect(studioStyles.headers.get('content-type')).toBe('text/css; charset=utf-8');
+    expect(await studioStyles.text()).toContain('.bundle-summary');
     if (!cookieHeader) throw new Error('Expected the local Studio session cookie.');
     const cookie = cookieHeader.split(';', 1)[0]!;
     const studioHeaders = {

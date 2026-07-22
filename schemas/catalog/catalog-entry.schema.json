@@ -216,6 +216,7 @@
         "observedDate",
         "careSettings",
         "fidelityLevel",
+        "syntheticPreviewTheme",
         "evidenceConfidence",
         "legalReviewStatus",
         "publicationStatus",
@@ -248,6 +249,9 @@
         },
         "fidelityLevel": {
           "enum": ["generic-industry", "vendor-inspired", "vendor-compatible", "pixel-accurate"]
+        },
+        "syntheticPreviewTheme": {
+          "enum": ["generic-clinical", "synthetic-banded", "synthetic-sidebar"]
         },
         "evidenceConfidence": { "enum": ["deterministic", "high", "medium", "low"] },
         "legalReviewStatus": {

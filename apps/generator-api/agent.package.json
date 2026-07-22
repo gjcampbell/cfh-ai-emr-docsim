@@ -15,6 +15,7 @@
     "packages/platform",
     "packages/provider-sdk",
     "packages/providers",
+    "apps/generator-web Vite-built static assets",
     "jose",
     "monaco-editor static assets",
     "node:crypto",
@@ -27,6 +28,7 @@
   "providersImplemented": ["LanguageModelProvider (authenticated local host bridge proxy)"],
   "testCommands": ["pnpm --filter @synthetic-emr/generator-api test"],
   "knownDecisionsAndLimitations": [
+    "The API serves the Vite-built React Generation Studio JavaScript and CSS as same-origin static assets while preserving the existing authenticated API boundary.",
     "The targeted-variant endpoint accepts a custom name, explanation, and rule selection only for a completed single-base generation run.",
     "Authoring endpoints pass strict synthetic requests through the configured LanguageModelProvider, revalidate results, and never enqueue work; saved patient-profile proposals can constrain a compatible maintained scenario baseline with explicit deferred-document metadata, and local Compose can proxy opt-in Codex CLI authoring through the authenticated loopback host companion.",
     "Default offline tests use process-local memory state; hosted persistence requires the PostgreSQL provider.",

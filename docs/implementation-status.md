@@ -65,15 +65,17 @@ qualified clinical reviewer and visual reviewer approve them.
 - Property-level evidence mapping with a mandatory structured `unknown` alternative.
 - One published generic profile and two official-public-source-backed vendor-inspired candidates:
   WellSky Home Health and AlayaCare Cloud.
-- Metamorphic profile tests preserve the clinical AST; unknown presentation data uses generic
-  fallbacks.
+- Metamorphic profile tests preserve the clinical AST; unknown vendor properties use generic
+  fallbacks. Candidate PDFs additionally use distinct controlled synthetic comparison themes with
+  an explicit not-vendor-appearance disclosure.
 - Profile locks, evidence indexes, applied presentations, conformance reports, and separate
   presentation hashes are included in new generation bundles.
 - The profile-lock hash participates in run-ID derivation.
 
 The two vendor-inspired profiles intentionally remain `candidate-public-evidence` with
 `pending-independent-legal-review`. They may be used only for clearly qualified synthetic previews.
-They do not claim vendor compatibility, pixel accuracy, endorsement, or use of proprietary assets.
+They do not claim vendor compatibility, pixel accuracy, endorsement, use of proprietary assets, or
+that their controlled comparison themes reproduce vendor appearance.
 
 ## Phase 4 — complete
 
@@ -150,7 +152,10 @@ certification claim.
 - The authenticated API exposes asynchronous run status, completed-bundle locators, whole-run
   resume, campaign work/run listings, catalogs, coverage/dashboard projections, reviews, retention
   evaluation history, and validation-only Template Studio workflows.
-- Generation Studio provides a document-centric library grouped by patient archetype. It collapses
+- Generation Studio is a React client built with Vite and served from same-origin API assets. It
+  provides a document-centric library grouped by patient archetype. Bundle rows are collapsed by
+  default and use a normal-weight scenario, document-type count, and generation-date label; pipeline,
+  bundle, variant, and document details appear after expansion. It collapses
   duplicate publications of the same bundle set while retaining distinct historical generation
   snapshots and showing their pipeline and bundle identifiers. Each explained variant drills into
   its own documents in canonical occurrence-date order, displays each date, and shows expected issues
@@ -166,7 +171,9 @@ certification claim.
   packet. The polytrauma profile supports all 29 selected obligations. Scenario IDs and seeds are
   automatic, and synchronized JSON-Schema Form and Monaco JSON tabs edit the same value. The
   independent presentation selector exposes the generic profile and clearly labeled evidence-backed
-  vendor-inspired previews. Other drafts remain proposals until a typed implementation exists. Its
+  vendor-inspired previews. Candidate previews have visibly distinct controlled themes, while the UI
+  and documents identify those themes as synthetic comparison styling rather than vendor appearance.
+  Other drafts remain proposals until a typed implementation exists. Its
   loopback UI opens with an opaque, process-local, fixed-scope `HttpOnly`
   browser session and contains no bearer or tenant/workspace controls.
 - Local CLI generation, service-worker publication, API bundle reads, and the Studio library now use

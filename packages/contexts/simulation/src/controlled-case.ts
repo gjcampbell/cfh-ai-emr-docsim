@@ -20,6 +20,8 @@ import { clinicalQuantity, syntheticId } from '@synthetic-emr/domain-kernel';
 import { controlledAssessmentProfileFacts } from './controlled-assessment-profiles.js';
 import { controlledPolytraumaDocumentFacts } from './controlled-polytrauma-documents.js';
 
+type QualityRuleId = Exclude<TargetRuleId, 'MED-001' | 'ORD-001' | 'POC-001'>;
+
 function dateAt(startDate: string, dayOffset: number, time: string): string {
   const date = new Date(`${startDate}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + dayOffset);
@@ -39,9 +41,7 @@ function recordState(
     'medication-profile': ['medication'],
     'narrative-note': ['assessment-finding', 'intervention', 'medication', 'symptom'],
   };
-  const qualitySurfaceByRule: Readonly<
-    Record<Exclude<TargetRuleId, 'MED-001' | 'ORD-001' | 'POC-001'>, RecordSurface>
-  > = {
+  const qualitySurfaceByRule: Readonly<Record<QualityRuleId, RecordSurface>> = {
     'ALL-001': 'allergy-profile',
     'DIS-001': 'discharge-summary',
     'IDT-001': 'idt-care-plan',
@@ -99,7 +99,7 @@ const conditionByArchetype: Readonly<
 
 const qualityObligations: Readonly<
   Record<
-    Exclude<TargetRuleId, 'MED-001' | 'ORD-001' | 'POC-001'>,
+    QualityRuleId,
     {
       readonly category:
         | 'allergy-reconciliation'
@@ -137,6 +137,43 @@ const qualityObligations: Readonly<
     category: 'timely-recertification',
     triggerStatement: 'The start-of-care plan established a recertification deadline.',
     expectedRecordStatement: 'The recertification is recorded within the required episode window.',
+  },
+};
+
+const qualityRuleDocuments: Readonly<
+  Record<
+    QualityRuleId,
+    {
+      readonly comparisonDocumentType:
+        | 'allergy-profile'
+        | 'discharge-summary'
+        | 'idt-care-plan'
+        | 'recertification'
+        | 'visit-signature-log';
+      readonly triggerDocumentType:
+        'medical-social-work-note' | 'plan-of-care' | 'rn-visit-note' | 'start-of-care-assessment';
+    }
+  >
+> = {
+  'ALL-001': {
+    comparisonDocumentType: 'allergy-profile',
+    triggerDocumentType: 'rn-visit-note',
+  },
+  'DIS-001': {
+    comparisonDocumentType: 'discharge-summary',
+    triggerDocumentType: 'plan-of-care',
+  },
+  'IDT-001': {
+    comparisonDocumentType: 'idt-care-plan',
+    triggerDocumentType: 'medical-social-work-note',
+  },
+  'SIG-001': {
+    comparisonDocumentType: 'visit-signature-log',
+    triggerDocumentType: 'rn-visit-note',
+  },
+  'TMP-001': {
+    comparisonDocumentType: 'recertification',
+    triggerDocumentType: 'start-of-care-assessment',
   },
 };
 
@@ -974,31 +1011,32 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
   }
   facts.push(...controlledAssessmentProfileFacts(scenario.patient.archetype, episodeId, socAt));
 
-  for (const input of scenario.mistakes) {
-    if (!['ALL-001', 'DIS-001', 'IDT-001', 'SIG-001', 'TMP-001'].includes(input.targetRule)) {
-      continue;
-    }
-    const ruleId = input.targetRule as Exclude<TargetRuleId, 'MED-001' | 'ORD-001' | 'POC-001'>;
+  const selectedDocumentTypes = new Set(
+    plan.documentObligations.map((obligation) => obligation.documentType),
+  );
+  for (const ruleId of Object.keys(qualityRuleDocuments) as QualityRuleId[]) {
+    const ruleDocuments = qualityRuleDocuments[ruleId];
+    if (!selectedDocumentTypes.has(ruleDocuments.comparisonDocumentType)) continue;
+    const input = scenario.mistakes.find((mistake) => mistake.targetRule === ruleId);
     const obligation = qualityObligations[ruleId];
-    const triggerDocumentByRule = {
-      'ALL-001': 'rn-visit-note',
-      'DIS-001': 'plan-of-care',
-      'IDT-001': 'medical-social-work-note',
-      'SIG-001': 'rn-visit-note',
-      'TMP-001': 'start-of-care-assessment',
-    } as const;
     const triggerObligations = plan.documentObligations
       .filter(
-        (documentObligation) => documentObligation.documentType === triggerDocumentByRule[ruleId],
+        (documentObligation) =>
+          documentObligation.documentType === ruleDocuments.triggerDocumentType,
       )
       .sort((left, right) => Date.parse(left.dueAt) - Date.parse(right.dueAt));
+    const comparisonAt = plan.documentObligations.find(
+      (documentObligation) =>
+        documentObligation.documentType === ruleDocuments.comparisonDocumentType,
+    )?.dueAt;
+    const referenceAt = input?.introducedAt ?? comparisonAt ?? visitAt;
     const triggerAt =
       triggerObligations
         .filter(
-          (documentObligation) =>
-            Date.parse(documentObligation.dueAt) <= Date.parse(input.introducedAt),
+          (documentObligation) => Date.parse(documentObligation.dueAt) <= Date.parse(referenceAt),
         )
         .at(-1)?.dueAt ??
+      comparisonAt ??
       triggerObligations[0]?.dueAt ??
       visitAt;
     const factId = syntheticId('quality-obligation', { episodeId, ruleId });

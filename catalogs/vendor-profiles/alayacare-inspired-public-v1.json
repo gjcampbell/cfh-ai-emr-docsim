@@ -7,6 +7,7 @@
   "observedDate": "2026-07-16",
   "careSettings": ["home-health", "hospice"],
   "fidelityLevel": "vendor-inspired",
+  "syntheticPreviewTheme": "synthetic-banded",
   "evidenceConfidence": "high",
   "legalReviewStatus": "pending-independent-legal-review",
   "publicationStatus": "candidate-public-evidence",

@@ -30,6 +30,10 @@
     "fidelityLevel": {
       "enum": ["generic-industry", "vendor-inspired", "vendor-compatible", "pixel-accurate"]
     },
+    "syntheticPreviewTheme": {
+      "enum": ["generic-clinical", "synthetic-banded", "synthetic-sidebar"]
+    },
+    "syntheticPreviewDisclosure": { "type": "string", "minLength": 1 },
     "fidelityLabel": { "type": "string", "minLength": 1 },
     "eyebrow": { "type": "string", "minLength": 1 },
     "patientBannerFieldOrder": {

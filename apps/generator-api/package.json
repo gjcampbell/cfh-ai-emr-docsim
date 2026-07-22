@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run --passWithNoTests",
+    "test": "pnpm --filter @synthetic-emr/generator-web build:client && vitest run --passWithNoTests",
     "start": "tsx src/main.ts"
   },
   "dependencies": {

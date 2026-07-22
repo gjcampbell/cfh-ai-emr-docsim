@@ -48,6 +48,8 @@ function presentationFor(
     presentation ?? {
       profileId: 'generic-post-acute-v1',
       fidelityLevel: 'generic-industry',
+      syntheticPreviewTheme: 'generic-clinical',
+      syntheticPreviewDisclosure: 'Generic controlled presentation.',
       fidelityLabel: 'Generic industry profile',
       eyebrow: 'Generic Clinical Record',
       patientBannerFieldOrder: [
@@ -81,6 +83,12 @@ function htmlFor(
   requestedPresentation?: VendorDocumentPresentation,
 ): string {
   const presentation = presentationFor(document, requestedPresentation);
+  const previewTheme = presentation.syntheticPreviewTheme ?? 'generic-clinical';
+  const themeClass = `theme-${previewTheme}`;
+  const previewDisclosure =
+    previewTheme === 'generic-clinical'
+      ? ''
+      : `<div class="preview-disclosure">${escapeHtml(presentation.syntheticPreviewDisclosure ?? 'Synthetic preview theme for visual differentiation; not evidence of vendor appearance.')}</div>`;
   const accent = /^#[0-9a-fA-F]{6}$/.test(presentation.accentColor)
     ? presentation.accentColor
     : '#1e5b74';
@@ -132,9 +140,21 @@ tr { break-inside: avoid; }
 .addendum { margin-top: 18px; padding: 10px 12px; border: 1px solid #8aa5b0; background: #f7fafb; break-inside: avoid; }
 .addendum h3 { margin: 0 0 6px; color: #173f52; font-size: 10pt; }
 .meta { color: #566a75; font-size: 8.5pt; margin-top: 5px; }
-</style></head><body>
+.preview-disclosure { margin: -1px -1px 10px; padding: 6px 9px; border: 1px dashed #8aa5b0; background: white; color: #445b68; font-size: 7.5pt; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+.theme-synthetic-banded header { border: 1px solid #b8cdd5; border-top: 11px solid var(--accent); border-bottom-width: 1px; padding: 11px 13px 13px; background: #f8fbfc; }
+.theme-synthetic-banded .banner { grid-template-columns: repeat(3, 1fr); background: white; border-radius: 8px; }
+.theme-synthetic-banded .banner .document-id { grid-column: 1 / -1; white-space: nowrap; overflow-wrap: normal; }
+.theme-synthetic-banded h2 { color: #152238; border-bottom: 3px solid var(--accent); }
+.theme-synthetic-banded .field { border-radius: 7px; }
+.theme-synthetic-sidebar header { border: 0; border-left: 10px solid var(--accent); padding: 3px 0 3px 15px; }
+.theme-synthetic-sidebar .preview-disclosure { margin: 0 0 10px; }
+.theme-synthetic-sidebar .banner { background: white; border-width: 1px 0; }
+.theme-synthetic-sidebar main { border-left: 14px solid #e2edf0; padding-left: 14px; }
+.theme-synthetic-sidebar h2 { border: 0; background: #eaf2f4; padding: 7px 9px; }
+.theme-synthetic-sidebar th { background: #294a58; }
+</style></head><body class="${themeClass}">
 <div class="watermark">${escapeHtml(document.watermark)}</div>
-<header><div class="eyebrow">${escapeHtml(presentation.eyebrow)}</div><h1>${escapeHtml(document.title)}</h1><div class="fidelity">${escapeHtml(presentation.fidelityLabel)} · ${escapeHtml(document.watermark)}</div>
+<header>${previewDisclosure}<div class="eyebrow">${escapeHtml(presentation.eyebrow)}</div><h1>${escapeHtml(document.title)}</h1><div class="fidelity">${escapeHtml(presentation.fidelityLabel)} · ${escapeHtml(document.watermark)}</div>
 <div class="banner">${presentation.patientBannerFieldOrder.map((key) => `<span${key === 'documentId' ? ' class="document-id"' : ''}><b class="label">${escapeHtml(presentation.patientBannerLabels[key] ?? key)}</b>${escapeHtml(bannerValues[key] ?? '')}</span>`).join('')}</div></header>
 <main>${sections.map((section) => `<section><h2>${escapeHtml(section.heading)}</h2>${section.blocks.map(renderBlock).join('')}</section>`).join('')}
 ${document.addenda.map((addendum) => `<aside class="addendum" id="${escapeHtml(addendum.evidenceAnchorId)}"><h3>Addendum - ${escapeHtml(addendum.authoredAt)}</h3><div>${escapeHtml(addendum.text)}</div></aside>`).join('')}</main>

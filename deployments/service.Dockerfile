@@ -23,6 +23,7 @@ COPY agent ./agent
 COPY adr ./adr
 COPY AGENTS.md ./AGENTS.md
 RUN pnpm install --frozen-lockfile \
+    && NODE_ENV=production pnpm --filter @synthetic-emr/generator-web build:client \
     && mkdir -p /app/tmp/service-worker /app/output \
     && chown -R node:node /app/tmp /app/output /ms-playwright
 RUN mkdir -p /corepack \

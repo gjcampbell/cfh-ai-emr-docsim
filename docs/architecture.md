@@ -67,7 +67,9 @@ vendor assets, and research prompts never enter generation.
 
 The generic profile is published for synthetic generation. Two official-public-source-backed
 vendor-inspired candidates (WellSky and AlayaCare) are versioned and conformance-tested and may be
-used only as qualified synthetic previews while independent legal review remains pending. Clinical semantic hashes exclude
+used only as qualified synthetic previews while independent legal review remains pending. Their
+constrained comparison themes make selected profiles visually distinguishable but are explicitly
+application-owned synthetic styling, not evidence or claims of vendor appearance. Clinical semantic hashes exclude
 presentation; a separate presentation hash includes the exact profile lock and applied presentation
 artifacts. The profile-lock hash also participates in run-ID derivation.
 
@@ -139,8 +141,10 @@ directory; when the filesystem rejects directory rename, it copies into the scop
 writes `COMPLETED.json` last. MinIO likewise uploads immutable files under a scoped prefix and writes
 `COMPLETED.json` last. Consumers receive locators only from a completed logical generation record.
 
-Generation Studio remains a presentation application over the service API. The browser never opens
-raw `file://` or `s3://` locators. Local Service mode and the CLI share `output/runs` as one
+Generation Studio remains a presentation application over the service API. Its React client is
+built by Vite and served by the API as same-origin static JavaScript and CSS; clinical and persisted
+behavior stays behind the service boundary. The browser never opens raw `file://` or `s3://`
+locators. Local Service mode and the CLI share `output/runs` as one
 filesystem repository. A read-through filesystem index projects atomically completed CLI bundles as
 local-scope campaign/run records without copying them, while service publications retain scoped
 completion markers in the same root. The provider-backed reader verifies scope, manifest identity

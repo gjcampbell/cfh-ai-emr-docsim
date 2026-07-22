@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "release": "0.15.0-profile-bound-polytrauma-generation",
+  "release": "0.16.0-qualified-distinct-presentation-previews",
   "status": "phase-7-automated-slice-complete-external-certification-and-human-gates-pending",
   "implemented": [
     "strict-versioned-contracts-and-artifact-envelopes",
@@ -69,8 +69,10 @@
     "automatic-fixed-scope-loopback-generation-studio-session-with-hidden-credentials",
     "automatic-one-time-local-studio-session-renewal-after-api-restart",
     "one-command-ui-first-local-generation-studio-launch-and-operations-scripts",
+    "react-and-vite-generation-studio-client",
     "envelope-aware-hash-verification-for-browseable-expected-qa-json",
     "document-centric-generation-studio-library-with-explained-variant-file-drill-in-and-expected-issues",
+    "collapsed-by-default-document-bundle-rows-with-normal-weight-scenario-type-count-and-generation-date-labels",
     "canonical-occurrence-sorted-document-browser-with-multiformat-previews",
     "read-only-local-monaco-json-document-previews",
     "editable-local-monaco-scenario-json-authoring",
@@ -94,6 +96,7 @@
     "exact-profile-selected-document-obligations-without-program-wide-document-injection",
     "automatic-scenario-identity-and-qualified-vendor-presentation-preview-selection",
     "evidence-backed-vendor-inspired-synthetic-preview-generation",
+    "distinct-controlled-synthetic-comparison-themes-with-not-vendor-appearance-disclosures",
     "available-rule-constrained-language-model-targeted-variant-suggestions",
     "authenticated-loopback-codex-cli-authoring-bridge-for-local-compose",
     "catalog-backed-patient-profile-document-and-clinical-area-multi-selects",
@@ -111,7 +114,7 @@
   ],
   "knownLimitations": [
     "Phase 2 clinical plausibility and visual golden approval require qualified human review.",
-    "Vendor-inspired profiles remain unpublished candidates; they are limited to clearly labeled synthetic previews pending independent legal review and cannot claim vendor compatibility or pixel accuracy.",
+    "Vendor-inspired profiles remain unpublished candidates; they are limited to clearly labeled synthetic previews pending independent legal review and cannot claim vendor compatibility or pixel accuracy. Their distinct comparison themes are application-owned synthetic styling, not evidence of vendor appearance.",
     "Longitudinal documents are controlled projections and are not vendor-compatible or pixel-accurate claims.",
     "Phase 4 document definitions and rendered fixtures are controlled synthetic examples, not clinically approved forms.",
     "The repository FHIR/C-CDA validators cover the controlled emitted subset and do not claim external HL7 certification.",

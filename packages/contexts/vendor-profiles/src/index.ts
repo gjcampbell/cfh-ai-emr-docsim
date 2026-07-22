@@ -48,6 +48,15 @@ const genericPresentation = {
   accentColor: '#1e5b74',
 } as const;
 
+const syntheticPreviewDisclosure =
+  'Synthetic preview theme for visual differentiation; not evidence of vendor appearance.';
+
+function previewDisclosure(profile: VendorProfile): string {
+  return profile.syntheticPreviewTheme === 'generic-clinical'
+    ? 'Generic controlled presentation.'
+    : syntheticPreviewDisclosure;
+}
+
 function mapping(profile: VendorProfile, propertyPath: string) {
   return profile.properties.find((property) => property.propertyPath === propertyPath);
 }
@@ -146,6 +155,14 @@ export class VendorProfileService {
     ) {
       throw new Error(
         `${profile.fidelityLevel} profiles require approved legal review and publication.`,
+      );
+    }
+    if (
+      (profile.fidelityLevel === 'generic-industry') !==
+      (profile.syntheticPreviewTheme === 'generic-clinical')
+    ) {
+      throw new Error(
+        'Generic profiles must use the generic clinical theme; evidence-inspired profiles must use an explicitly synthetic comparison theme.',
       );
     }
     const accent = evidencedValue(profile, '/presentation/accentColor');
@@ -260,6 +277,8 @@ export class VendorProfileService {
       documentId: document.documentId,
       profileId: profile.id,
       fidelityLevel: profile.fidelityLevel,
+      syntheticPreviewTheme: profile.syntheticPreviewTheme,
+      syntheticPreviewDisclosure: previewDisclosure(profile),
       fidelityLabel:
         profile.fidelityLevel === 'generic-industry'
           ? 'Generic industry profile'
@@ -303,9 +322,13 @@ export class VendorProfileService {
     if (
       presentation.documentType !== document.documentType ||
       (presentation.documentId !== undefined && presentation.documentId !== document.documentId) ||
-      !presentation.syntheticWatermarkRequired
+      !presentation.syntheticWatermarkRequired ||
+      presentation.syntheticPreviewTheme !== profile.syntheticPreviewTheme ||
+      presentation.syntheticPreviewDisclosure !== previewDisclosure(profile)
     ) {
-      errors.push('Applied presentation changed document identity or watermark policy.');
+      errors.push(
+        'Applied presentation changed document identity, watermark policy, or controlled synthetic preview theme.',
+      );
     }
     const unknownsUseFallback = profile.properties
       .filter((property) => property.status === 'unknown')
@@ -324,7 +347,11 @@ export class VendorProfileService {
       evidenceCoverageValid: errors.length === 0,
       propertyEvidenceValid: errors.length === 0,
       legalFidelityValid,
-      layoutTokensConstrained: /^#[0-9a-fA-F]{6}$/.test(presentation.accentColor),
+      layoutTokensConstrained:
+        /^#[0-9a-fA-F]{6}$/.test(presentation.accentColor) &&
+        ['generic-clinical', 'synthetic-banded', 'synthetic-sidebar'].includes(
+          presentation.syntheticPreviewTheme,
+        ),
       clinicalSemanticsPreserved: true,
       unknownPropertiesUseGenericFallback: unknownsUseFallback,
       errors,

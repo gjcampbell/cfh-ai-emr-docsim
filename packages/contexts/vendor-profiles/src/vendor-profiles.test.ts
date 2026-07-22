@@ -12,6 +12,7 @@ import type {
   VendorProfile,
   VendorProfileLock,
 } from '@synthetic-emr/contracts';
+import { sha256 } from '@synthetic-emr/domain-kernel';
 import { SchemaRegistry } from '@synthetic-emr/schema-registry';
 
 import { VendorProfileService } from './index.js';
@@ -33,11 +34,20 @@ async function fixture(profileName: string, sourcePaths: readonly string[]) {
     ),
   );
   const lockDirectory = path.join(root, 'vendor-evidence', 'profile-locks', profileName);
-  const [lockFile] = await readdir(lockDirectory);
-  if (!lockFile) throw new Error(`Missing lock for ${profileName}.`);
-  const lock = await json<ResearchArtifactEnvelope<VendorProfileLock>>(
-    `vendor-evidence/profile-locks/${profileName}/${lockFile}`,
+  const lockFiles = await readdir(lockDirectory);
+  const locks = await Promise.all(
+    lockFiles.map((lockFile) =>
+      json<ResearchArtifactEnvelope<VendorProfileLock>>(
+        `vendor-evidence/profile-locks/${profileName}/${lockFile}`,
+      ),
+    ),
   );
+  const lock = locks.find(
+    (candidate) =>
+      candidate.data.profileContentHash === sha256(profile) &&
+      candidate.data.evidenceSetContentHash === evidence.contentHash,
+  );
+  if (!lock) throw new Error(`Missing current lock for ${profileName}.`);
   return { profile, evidence: evidence.data, sources, lock: lock.data };
 }
 
@@ -120,6 +130,8 @@ describe('evidence-gated vendor profiles', () => {
       'Plan for Next Visit',
     ]);
     expect(presentation.accentColor).toBe('#1e5b74');
+    expect(presentation.syntheticPreviewTheme).toBe('synthetic-sidebar');
+    expect(presentation.syntheticPreviewDisclosure).toContain('not evidence of vendor appearance');
     expect(presentation.unresolvedPropertyPaths).toContain('/presentation/accentColor');
     expect(JSON.stringify(document)).toBe(before);
     expect(
