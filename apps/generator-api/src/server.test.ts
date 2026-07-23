@@ -96,6 +96,7 @@ class RecordedBundleFolderOpener extends RunBundleFolderOpener {
 class AuthoringTestLanguageModelProvider extends RecordedLanguageModelProvider {
   omitProfileScenarioMistakes = false;
   changeProfileScenarioVendor = false;
+  omitRequiredHomeHealthDocument = false;
   verbosePatientProfile = false;
 
   override async generateStructured<T>(
@@ -104,6 +105,21 @@ class AuthoringTestLanguageModelProvider extends RecordedLanguageModelProvider {
     const response = await super.generateStructured<T>(request);
     const input = request.structuredInput as { readonly patientProfile?: unknown };
     const value = response.value as { readonly scenarioJson?: string };
+    if (request.taskType === 'patient-profile-authoring' && this.omitRequiredHomeHealthDocument) {
+      const suggestion = response.value as PatientProfileAuthoringSuggestion;
+      return {
+        ...response,
+        value: {
+          ...suggestion,
+          clinicalDefinition: {
+            ...suggestion.clinicalDefinition,
+            documentTypes: suggestion.clinicalDefinition.documentTypes.filter(
+              (documentType) => documentType !== 'oasis-e2-assessment',
+            ),
+          },
+        } as T,
+      };
+    }
     if (request.taskType === 'patient-profile-authoring' && this.verbosePatientProfile) {
       const suggestion = response.value as PatientProfileAuthoringSuggestion;
       const definition = suggestion.clinicalDefinition;
@@ -1147,6 +1163,24 @@ describe('generator service API', () => {
       profile.clinicalDefinition?.orders.every((order) => order.instructions.length <= 240),
     ).toBe(true);
     expect(profile.clinicalDefinition?.assessmentFindings[0]?.key).toBe('systolic-blood-pressure');
+  });
+
+  it('restores required program documents omitted by the authoring model', async () => {
+    authoringModel.omitRequiredHomeHealthDocument = true;
+    const response = await fetch(`${baseUrl}/v1/patient-profiles`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({
+        schemaVersion: '1.0',
+        name: 'Marta’s complete diabetic wound profile',
+        description: 'A synthetic adult recovering at home from a diabetic foot wound.',
+      }),
+    });
+
+    expect(response.status).toBe(201);
+    const profile = (await response.json()) as PatientProfileRecord;
+    expect(profile.clinicalDefinition?.program).toBe('home-health');
+    expect(profile.clinicalDefinition?.documentTypes).toContain('oasis-e2-assessment');
   });
 
   it('makes a legacy profile proposal usable without review or resubmission', async () => {

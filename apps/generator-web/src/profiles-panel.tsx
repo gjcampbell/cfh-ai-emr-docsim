@@ -59,7 +59,7 @@ export function ProfilesPanel({
               <p>
                 Give the patient a memorable name and, if you like, a short everyday description.
                 {assistantProvider === 'codex-cli'
-                  ? ' Codex builds an original, realistic clinical setup at maximum reasoning effort.'
+                  ? ' The configured LLM builds an original, realistic clinical setup at maximum reasoning effort.'
                   : ' The offline fixture builds a deterministic clinical setup for testing.'}{' '}
                 The saved profile is ready to use immediately.
               </p>
@@ -95,7 +95,7 @@ export function ProfilesPanel({
                 {busy
                   ? 'Building clinical profile…'
                   : assistantProvider === 'codex-cli'
-                    ? 'Create patient profile with Codex'
+                    ? 'Create patient profile with LLM'
                     : 'Create patient profile'}
               </button>
             </div>

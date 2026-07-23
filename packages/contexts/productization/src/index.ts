@@ -281,7 +281,7 @@ function limited(value: string, maximum: number): string {
   return value.trim().slice(0, maximum).trimEnd();
 }
 
-function uniqueStrings(values: readonly string[]): string[] {
+function uniqueStrings<T extends string>(values: readonly T[]): T[] {
   return [...new Set(values)];
 }
 
@@ -326,7 +326,10 @@ function normalizePatientProfileSuggestion(
         ...definition.primaryCondition,
         display: limited(definition.primaryCondition.display, 120),
       },
-      documentTypes: [...new Set(definition.documentTypes)].slice(0, 21),
+      documentTypes: uniqueStrings([
+        ...requiredDocuments[definition.program],
+        ...definition.documentTypes,
+      ]).slice(0, 21),
       medications: definition.medications.slice(0, 12).map((medication) => ({
         ...medication,
         name: limited(medication.name, 80),
@@ -518,7 +521,7 @@ export interface AuthoringAssistantPromptAsset {
     | 'profile-scenario-authoring'
     | 'scenario-authoring'
     | 'targeted-variant-authoring';
-  readonly version: '1.0.0';
+  readonly version: '1.0.0' | '1.0.1';
   readonly content: string;
 }
 
@@ -568,7 +571,11 @@ export class AuthoringAssistantService {
           profile.clinicalDefinition?.carePlanProblems.map((problem) => problem.problem) ?? [],
       })),
     ];
-    const structuredInput = { request, existingArchetypes };
+    const structuredInput = {
+      request,
+      existingArchetypes,
+      requiredDocumentsByProgram: requiredDocuments,
+    };
     const outputSchema = this.schemas.schema(SchemaIds.patientProfileAuthoringSuggestion);
     const outputProperties = outputSchema['properties'] as Record<string, unknown>;
     outputProperties['clinicalDefinition'] = this.schemas.schema(

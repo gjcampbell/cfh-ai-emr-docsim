@@ -95,6 +95,7 @@
     "profile-linked-language-model-scenario-drafts-bound-to-embedded-canonical-clinical-definitions",
     "layperson-codex-archetype-authoring-with-hidden-content-derived-identifiers",
     "strict-generated-archetype-medication-order-care-plan-and-assessment-contract",
+    "deterministic-program-required-document-completion-for-llm-authored-profiles",
     "duplicate-condition-and-near-duplicate-profile-rejection",
     "gpt-5-6-sol-max-effort-default-local-studio-authoring",
     "exact-profile-selected-document-obligations-without-program-wide-document-injection",

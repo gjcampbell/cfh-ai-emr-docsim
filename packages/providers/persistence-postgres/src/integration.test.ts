@@ -19,13 +19,11 @@ integration('PostgreSQL service state integration', () => {
     const repositoryRoot = path.resolve(import.meta.dirname, '../../../..');
     const configured = (
       await readFile(
-        path.join(repositoryRoot, 'deployments/local/secrets/postgres_connection'),
+        path.join(repositoryRoot, 'deployments/local/secrets/postgres_connection_host'),
         'utf8',
       )
     ).trim();
-    const providers = createPostgresServiceProviders(
-      configured.replace('@postgres:', '@127.0.0.1:'),
-    );
+    const providers = createPostgresServiceProviders(configured);
     const suffix = `${Date.now()}-${process.pid}`;
     const scope = {
       tenantId: `syn-tenant-pg-${process.pid}`,

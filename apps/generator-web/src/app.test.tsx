@@ -179,6 +179,23 @@ describe('Generation Studio React client', () => {
     expect(html).not.toContain('not-published');
   });
 
+  it('describes the configured authoring provider as an LLM', () => {
+    const html = renderToStaticMarkup(
+      <ProfilesPanel
+        apiClient={unusedApiClient}
+        assistantProvider="codex-cli"
+        loading={false}
+        onRefresh={async () => undefined}
+        onUseProfile={() => undefined}
+        profiles={[]}
+      />,
+    );
+
+    expect(html).toContain('Create patient profile with LLM');
+    expect(html).toContain('The configured LLM builds an original');
+    expect(html).not.toContain('Create patient profile with Codex');
+  });
+
   it('retains the explicit connection mode when an automatic session is unavailable', () => {
     const html = generationStudioHtml();
     expect(html).toContain('"automaticLocalSession":false');
@@ -187,7 +204,7 @@ describe('Generation Studio React client', () => {
   });
 
   it('uses Vite for the React production client and keeps the UI root entry point', async () => {
-    const [webPackage, rootPackage, viteConfig, client] = await Promise.all([
+    const [webPackage, rootPackage, viteConfig, client, tiltFile] = await Promise.all([
       readFile(path.join(import.meta.dirname, '..', 'package.json'), 'utf8').then(
         (value) => JSON.parse(value) as { readonly scripts: Readonly<Record<string, string>> },
       ),
@@ -196,6 +213,7 @@ describe('Generation Studio React client', () => {
       ),
       readFile(path.join(import.meta.dirname, '..', 'vite.config.ts'), 'utf8'),
       readFile(path.join(import.meta.dirname, 'client.tsx'), 'utf8'),
+      readFile(path.join(repositoryRoot, 'Tiltfile'), 'utf8'),
     ]);
     expect(webPackage.scripts.build).toContain('vite build');
     expect(webPackage.scripts.dev).toContain('vite');
@@ -208,5 +226,8 @@ describe('Generation Studio React client', () => {
     expect(rootPackage.scripts['ui:logs']).toBe('tilt logs -f generator-api generator-worker');
     expect(rootPackage.scripts['ui:status']).toBe('tilt get uiresources');
     expect(rootPackage.scripts['ui:stop']).toBe('tilt down');
+    expect(tiltFile).toContain(
+      "link('http://127.0.0.1:4310/generation-studio', 'Open Generation Studio')",
+    );
   });
 });

@@ -32,7 +32,7 @@
   "knownDecisionsAndLimitations": [
     "The API serves the Vite-built React Generation Studio JavaScript and CSS as same-origin static assets while preserving the existing authenticated API boundary.",
     "The targeted-variant endpoint accepts a custom name, explanation, and rule selection only for a completed single-base generation run.",
-    "Patient-profile authoring accepts a name and optional plain-language description, asks Codex for a complete schema-constrained clinical definition, validates clinical ranges and program compatibility, rejects duplicate definitions, assigns content-derived internal identity, and makes the profile immediately available without review or publication state.",
+    "Patient-profile authoring accepts a name and optional plain-language description, asks the configured LanguageModelProvider for a complete schema-constrained clinical definition, deterministically completes mandatory program documents, validates clinical ranges and program compatibility, rejects duplicate definitions, assigns content-derived internal identity, and makes the profile immediately available without review or publication state.",
     "Scenario and targeted-variant authoring endpoints revalidate model results and never enqueue work; local Tilt runs the API beside the host Codex CLI while the worker remains recorded and offline.",
     "Default offline tests use process-local memory state; hosted persistence requires the PostgreSQL provider.",
     "Local filesystem mode composes PostgreSQL workflow state with a read-through index of validated CLI and service bundles from the shared output repository.",

@@ -1029,7 +1029,6 @@ export class DocumentComposer {
           forbiddenFactIds: [],
           styleProfile: 'rn-comprehensive-v2',
           temporalCutoff: record.actualRecordState.effectiveAt,
-          maxWords: 450,
           mustNotInvent: true,
         };
         const text = await this.narratives.realize(contract);

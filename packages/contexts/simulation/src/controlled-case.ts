@@ -97,13 +97,12 @@ const conditionByArchetype: Readonly<Record<string, CareEpisode['primaryConditio
 };
 
 function factKey(value: string): string {
-  return (
-    value
-      .toLocaleLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 72) || 'clinical-item'
-  );
+  const normalized = value
+    .toLocaleLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 72)
+    .replace(/^-|-$/g, '');
+  return normalized || 'clinical-item';
 }
 
 function generatedDefinitionFacts(

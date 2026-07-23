@@ -1396,12 +1396,14 @@ Each narrative section receives a structured contract such as:
   "forbiddenFacts": ["MED-SECRET-001"],
   "styleProfile": "rn-comprehensive-v2",
   "temporalCutoff": "2026-06-10T10:00:00-05:00",
-  "maxWords": 450,
   "mustNotInvent": true
 }
 ```
 
-After generation, extract facts from the narrative and compare them to the contract. Reject unsupported additions and altered critical values.
+The approved clinical statements determine narrative length; there is no independent word ceiling
+that can reject otherwise-required content. The provider output schema retains a generous character
+safety bound. After generation, extract facts from the narrative and compare them to the contract.
+Reject unsupported additions and altered critical values.
 
 ---
 

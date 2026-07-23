@@ -118,12 +118,13 @@ appear automatically after a Studio refresh—there is no import, copy, or Postg
 Hosted mode remains free to select MinIO and does not expose unscoped local CLI directories.
 
 Patient profiles are a user-facing patient concept, not a publication or governance object. A user
-provides a name and optional everyday description; Codex proposes a complete original clinical
-definition with a primary condition, realistic generic medications, orders, care plan, dense
-assessment, and program-compatible documents. The API validates clinical ranges and consistency,
-rejects duplicate conditions and materially similar saved profiles, and assigns a content-derived
-internal ID. A saved profile is usable immediately and has no review or published/not-published lifecycle. Existing
-legacy proposal rows are normalized when read so they can be used without resubmission.
+provides a name and optional everyday description; the configured LLM proposes a complete original
+clinical definition with a primary condition, realistic generic medications, orders, care plan,
+dense assessment, and program-compatible documents. The API deterministically completes mandatory
+baseline documents for the selected program, validates clinical ranges and consistency, rejects
+duplicate conditions and materially similar saved profiles, and assigns a content-derived internal
+ID. A saved profile is usable immediately and has no review or published/not-published lifecycle.
+Existing legacy proposal rows are normalized when read so they can be used without resubmission.
 
 Service mode composes authoring through the same `LanguageModelProvider` boundary used by document
 narrative realization. The local Tilt API invokes the installed host Codex CLI for strict synthetic

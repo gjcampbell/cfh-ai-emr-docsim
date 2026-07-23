@@ -23,6 +23,7 @@
   "knownDecisionsAndLimitations": [
     "Post-acute archetypes use typed controlled assessment profiles and the post-acute-profile-v1 minimum density gate; the heart-failure slice retains stricter per-document home-health-richness-v1 thresholds.",
     "The polytrauma implementation composes the thirteen industry definitions from clinical-document section facts and validates their catalog cardinalities instead of applying post-acute density thresholds.",
-    "Assessment snapshots reflect temporally eligible ledger facts; they do not imply repeated observations or calculated longitudinal trends."
+    "Assessment snapshots reflect temporally eligible ledger facts; they do not imply repeated observations or calculated longitudinal trends.",
+    "Comprehensive RN narratives accept every deterministically approved clinical statement within the provider character safety bound instead of imposing an independent word ceiling."
   ]
 }

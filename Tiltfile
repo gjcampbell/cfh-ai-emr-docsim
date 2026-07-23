@@ -44,7 +44,7 @@ local_resource('generator-api',
     ignore=['**/*.test.ts', '**/*.test.tsx', 'apps/generator-web/dist'],
     resource_deps=['service-init', 'infrastructure-ready'],
     allow_parallel=True,
-    links=[link('http://127.0.0.1:4310/generation-studio', 'Generation Studio')],
+    links=[link('http://127.0.0.1:4310/generation-studio', 'Open Generation Studio')],
     labels=['application'],
     serve_env={'SYNTHETICEMR__ENVIRONMENT': 'Tilt'},
     readiness_probe=probe(

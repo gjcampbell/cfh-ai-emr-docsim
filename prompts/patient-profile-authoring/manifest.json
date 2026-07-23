@@ -1,6 +1,6 @@
 {
   "promptTemplateId": "patient-profile-authoring",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "asset": "v1.md",
   "taskType": "patient-profile-authoring",
   "networkPolicy": "offline",

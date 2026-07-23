@@ -15,7 +15,6 @@ export interface NarrativeContract {
   readonly forbiddenFactIds: readonly string[];
   readonly styleProfile: 'rn-comprehensive-v2';
   readonly temporalCutoff: string;
-  readonly maxWords: 450;
   readonly mustNotInvent: true;
 }
 
@@ -27,7 +26,7 @@ const outputSchema: Record<string, unknown> = {
   type: 'object',
   additionalProperties: false,
   required: ['text'],
-  properties: { text: { type: 'string', minLength: 40, maxLength: 5_000 } },
+  properties: { text: { type: 'string', minLength: 40, maxLength: 20_000 } },
 };
 
 function allowedCriticalValues(contract: NarrativeContract): string[] {
@@ -46,9 +45,6 @@ function allowedCriticalValues(contract: NarrativeContract): string[] {
 }
 
 function assertNarrativeContract(contract: NarrativeContract, text: string): void {
-  const wordCount = text.trim().split(/\s+/).length;
-  if (wordCount > contract.maxWords)
-    throw new Error(`Narrative exceeds ${contract.maxWords} words.`);
   const lower = text.toLowerCase();
   const firstMedication = contract.requiredFacts.find((fact) => fact.value.kind === 'medication');
   const firstSymptom = contract.requiredFacts.find((fact) => fact.value.kind === 'symptom');
