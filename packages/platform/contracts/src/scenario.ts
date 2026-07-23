@@ -1,5 +1,9 @@
 import type { VendorProfileId } from './research.js';
-import type { ClinicalArchetypeCandidate } from './productization.js';
+import type {
+  ClinicalArchetypeCandidate,
+  ClinicalArchetypeDefinition,
+  PatientClinicalModel,
+} from './productization.js';
 
 export type LegacyScenarioVariant =
   | 'positive'
@@ -30,12 +34,7 @@ export interface TargetedVariantRequest {
   readonly immutable: true;
 }
 
-export type ClinicalArchetype =
-  | 'hospice-end-stage-dementia'
-  | 'hospice-metastatic-lung-cancer'
-  | 'older-adult-heart-failure-post-hospital'
-  | 'post-stroke-home-health-rehabilitation'
-  | 'working-age-mvc-polytrauma-recovery';
+export type ClinicalArchetype = PatientClinicalModel;
 
 export type EpisodeProgram = 'home-health' | 'hospice';
 
@@ -81,6 +80,7 @@ export interface ScenarioSpecification {
     readonly ageRange: readonly [number, number];
     readonly sexAtBirth: 'female' | 'male' | 'unknown';
     readonly complexity: 'high' | 'moderate';
+    readonly clinicalDefinition?: ClinicalArchetypeDefinition;
   };
   readonly episode: {
     readonly program: EpisodeProgram;
@@ -96,18 +96,26 @@ export interface ScenarioSpecification {
   };
   readonly mistakes: readonly MistakeScenarioInput[];
   readonly variants: readonly ScenarioVariant[];
-  readonly sourceProfile?: {
-    readonly draftId: string;
-    readonly revision: number;
-    readonly candidateContentHash: string;
-    readonly archetypeId: string;
-    readonly displayName: string;
-    readonly summary: string;
-    readonly documentObligations: readonly string[];
-    readonly deferredDocumentObligations: readonly string[];
-    readonly baselineOnlyDocumentObligations: readonly string[];
-    readonly contentTargets: ClinicalArchetypeCandidate['contentTargets'];
-  };
+  readonly sourceProfile?:
+    | {
+        readonly draftId: string;
+        readonly revision: number;
+        readonly candidateContentHash: string;
+        readonly archetypeId: string;
+        readonly displayName: string;
+        readonly summary: string;
+        readonly documentObligations: readonly string[];
+        readonly deferredDocumentObligations: readonly string[];
+        readonly baselineOnlyDocumentObligations: readonly string[];
+        readonly contentTargets: ClinicalArchetypeCandidate['contentTargets'];
+      }
+    | {
+        readonly profileId: string;
+        readonly revision: number;
+        readonly profileContentHash: string;
+        readonly name: string;
+        readonly description: string;
+      };
   readonly outputs: {
     readonly formats: readonly (
       | 'c-cda'

@@ -9,7 +9,7 @@ import type {
   StaffRole,
   TargetRuleId,
 } from '@synthetic-emr/contracts';
-import { deriveSubseed, syntheticId } from '@synthetic-emr/domain-kernel';
+import { deriveSubseed, sha256, syntheticId } from '@synthetic-emr/domain-kernel';
 import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
 
 const verticalSliceDocuments: readonly InitialDocumentType[] = [
@@ -326,7 +326,49 @@ export class ScenarioCompiler {
       if (new Set(targetRules).size !== targetRules.length) {
         throw new Error('mistakes.targetRule must not contain duplicates.');
       }
-      const hospiceArchetype = scenario.patient.archetype.startsWith('hospice-');
+      const generatedArchetype = scenario.patient.archetype.startsWith('syn-archetype-');
+      if (generatedArchetype && !scenario.patient.clinicalDefinition) {
+        throw new Error(
+          'A generated patient archetype requires its canonical clinical definition.',
+        );
+      }
+      if (
+        generatedArchetype &&
+        scenario.patient.clinicalDefinition &&
+        scenario.patient.archetype !==
+          `syn-archetype-${sha256(scenario.patient.clinicalDefinition).slice(0, 12)}`
+      ) {
+        throw new Error(
+          'The generated patient archetype identifier does not match its clinical definition.',
+        );
+      }
+      if (!generatedArchetype && scenario.patient.clinicalDefinition) {
+        throw new Error('A maintained patient archetype cannot override its clinical definition.');
+      }
+      const definition = scenario.patient.clinicalDefinition;
+      if (definition) {
+        const documentsMatch =
+          definition.documentTypes.length === scenario.documents.include.length &&
+          definition.documentTypes.every((documentType) =>
+            scenario.documents.include.includes(documentType),
+          );
+        if (
+          definition.program !== scenario.episode.program ||
+          definition.sexAtBirth !== scenario.patient.sexAtBirth ||
+          definition.ageRange[0] !== scenario.patient.ageRange[0] ||
+          definition.ageRange[1] !== scenario.patient.ageRange[1] ||
+          definition.complexity !== scenario.patient.complexity ||
+          definition.episodeDurationDays !== scenario.episode.durationDays ||
+          !documentsMatch
+        ) {
+          throw new Error(
+            'The generated patient scenario must preserve its canonical program, demographics, duration, and document set.',
+          );
+        }
+      }
+      const hospiceArchetype = definition
+        ? definition.program === 'hospice'
+        : scenario.patient.archetype.startsWith('hospice-');
       if (hospiceArchetype !== (scenario.episode.program === 'hospice')) {
         throw new Error('Clinical archetype and episode program are incompatible.');
       }

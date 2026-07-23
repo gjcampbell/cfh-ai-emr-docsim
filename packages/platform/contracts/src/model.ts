@@ -172,48 +172,32 @@ export interface MedicationFactValue {
   readonly kind: 'medication';
   readonly medicationId: string;
   readonly name: string;
-  readonly dose: ClinicalQuantity<'mg'>;
-  readonly route: 'oral';
+  readonly dose: ClinicalQuantity<'g' | 'mcg' | 'mg' | 'mL' | 'unit'>;
+  readonly route: 'inhaled' | 'oral' | 'subcutaneous' | 'topical' | 'transdermal';
   readonly frequency:
+    | 'as-needed'
+    | 'at-bedtime'
+    | 'continuous'
     | 'every-six-hours-as-needed'
     | 'every-eight-hours'
     | 'once-daily'
     | 'once-daily-as-needed'
     | 'once-daily-evening'
-    | 'twice-daily';
+    | 'three-times-daily'
+    | 'twice-daily'
+    | 'weekly';
   readonly prn: boolean;
-  readonly reason:
-    | 'edema-or-dyspnea'
-    | 'heart-failure-or-hypertension'
-    | 'heart-rate-control'
-    | 'hyperlipidemia'
-    | 'multimodal-pain-control'
-    | 'neuropathic-pain-control'
-    | 'opioid-bowel-regimen'
-    | 'venous-thromboembolism-prophylaxis'
-    | 'vascular-protection';
+  readonly reason: string;
 }
 
 export interface OrderFactValue {
   readonly kind: 'order';
   readonly orderId: string;
-  readonly treatment:
-    | 'daily-weight-monitoring'
-    | 'low-sodium-diet'
-    | 'oxygen-via-nasal-cannula'
-    | 'physical-therapy-evaluation'
-    | 'skilled-nursing-visits'
-    | 'surgical-wound-care'
-    | 'weight-bearing-precautions';
+  readonly treatment: string;
+  readonly display?: string;
+  readonly instructions?: string;
   readonly flowRate: ClinicalQuantity<'L/min'> | null;
-  readonly indication:
-    | 'activity-intolerance'
-    | 'heart-failure-management'
-    | 'home-safety-and-deconditioning'
-    | 'fluid-volume-management'
-    | 'polytrauma-recovery'
-    | 'postoperative-wound-management'
-    | 'worsening-dyspnea';
+  readonly indication: string;
   readonly effectiveStart: string;
 }
 
@@ -228,30 +212,12 @@ export interface SymptomFactValue {
 export interface CarePlanProblemFactValue {
   readonly kind: 'care-plan-problem';
   readonly problemId: string;
-  readonly problem:
-    | 'activity-intolerance'
-    | 'acute-traumatic-pain'
-    | 'fall-risk'
-    | 'impaired-mobility'
-    | 'medication-management-complexity'
-    | 'postoperative-wounds'
-    | 'worsening-dyspnea';
-  readonly goal:
-    | 'no-falls-through-episode'
-    | 'patient-or-caregiver-explains-medication-regimen'
-    | 'patient-reports-improved-breathing'
-    | 'pain-remains-controlled-for-therapy'
-    | 'safely-transfers-with-caregiver'
-    | 'surgical-wounds-heal-without-infection'
-    | 'tolerates-room-to-room-ambulation-with-rest-break';
-  readonly intervention:
-    | 'assess-fall-risk-and-reinforce-device-use'
-    | 'assess-respiratory-status-and-escalate'
-    | 'coordinate-analgesia-and-nonpharmacologic-relief'
-    | 'monitor-incisions-and-teach-infection-precautions'
-    | 'reconcile-medications-and-teach-high-risk-precautions'
-    | 'train-protected-transfers-and-device-use'
-    | 'teach-energy-conservation-and-pacing';
+  readonly problem: string;
+  readonly problemDisplay?: string;
+  readonly goal: string;
+  readonly goalDisplay?: string;
+  readonly intervention: string;
+  readonly interventionDisplay?: string;
 }
 
 export interface InterventionFactValue {

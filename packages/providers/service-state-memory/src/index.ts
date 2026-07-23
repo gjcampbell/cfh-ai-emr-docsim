@@ -1,6 +1,6 @@
 import type {
   CampaignPlan,
-  ClinicalArchetypeDraftRecord,
+  StoredPatientProfileRecord,
   GenerationRunRecord,
   HumanReviewRecord,
   RetentionEvaluation,
@@ -20,7 +20,7 @@ import {
 } from '@synthetic-emr/provider-contracts';
 
 interface MemoryState {
-  readonly archetypeDrafts: Map<string, ClinicalArchetypeDraftRecord>;
+  readonly archetypeDrafts: Map<string, StoredPatientProfileRecord>;
   readonly campaigns: Map<string, CampaignPlan>;
   readonly workItems: Map<string, ServiceWorkItem>;
   readonly reviews: Map<string, HumanReviewRecord>;
@@ -134,8 +134,9 @@ export class MemoryClinicalArchetypeDraftRepository extends ClinicalArchetypeDra
     super();
   }
 
-  override async save(record: ClinicalArchetypeDraftRecord): Promise<void> {
-    const key = `${scopeKey(record)}/${record.draftId}`;
+  override async save(record: StoredPatientProfileRecord): Promise<void> {
+    const recordId = 'profileId' in record ? record.profileId : record.draftId;
+    const key = `${scopeKey(record)}/${recordId}`;
     const existing = this.state.archetypeDrafts.get(key);
     if (existing && JSON.stringify(existing) !== JSON.stringify(record)) {
       throw new Error('A clinical archetype draft revision is immutable.');
@@ -145,22 +146,21 @@ export class MemoryClinicalArchetypeDraftRepository extends ClinicalArchetypeDra
 
   override async get(
     scope: TenantWorkspaceScope,
-    draftId: string,
-  ): Promise<ClinicalArchetypeDraftRecord | null> {
-    return this.state.archetypeDrafts.get(`${scopeKey(scope)}/${draftId}`) ?? null;
+    profileId: string,
+  ): Promise<StoredPatientProfileRecord | null> {
+    return this.state.archetypeDrafts.get(`${scopeKey(scope)}/${profileId}`) ?? null;
   }
 
-  override async list(
-    scope: TenantWorkspaceScope,
-  ): Promise<readonly ClinicalArchetypeDraftRecord[]> {
+  override async list(scope: TenantWorkspaceScope): Promise<readonly StoredPatientProfileRecord[]> {
     return [...this.state.archetypeDrafts.values()]
       .filter(
         (draft) => draft.tenantId === scope.tenantId && draft.workspaceId === scope.workspaceId,
       )
       .sort(
         (left, right) =>
-          left.candidate.archetypeId.localeCompare(right.candidate.archetypeId) ||
-          right.revision - left.revision,
+          ('name' in left ? left.name : left.candidate.displayName).localeCompare(
+            'name' in right ? right.name : right.candidate.displayName,
+          ) || right.revision - left.revision,
       );
   }
 }

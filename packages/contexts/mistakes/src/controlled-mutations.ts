@@ -477,12 +477,15 @@ export function composeExpectedQa(
   const defaultDisposition = dispositionFor(variant);
   const requestedRules = new Set(targetRuleIds);
   const isTargeted = variant.startsWith('targeted-');
-  const selectedControls = controls.filter((control) =>
-    ledger.clinicalReality.some(
-      (fact) =>
-        (fact.value.kind === control.factKind && control.factKind !== 'quality-obligation') ||
-        (fact.value.kind === 'quality-obligation' && fact.value.ruleId === control.qualityRuleId),
-    ),
+  const selectedControls = controls.filter(
+    (control) =>
+      ledger.clinicalReality.some(
+        (fact) =>
+          (fact.value.kind === control.factKind && control.factKind !== 'quality-obligation') ||
+          (fact.value.kind === 'quality-obligation' && fact.value.ruleId === control.qualityRuleId),
+      ) &&
+      (!control.triggerFactKind ||
+        ledger.clinicalReality.some((fact) => fact.value.kind === control.triggerFactKind)),
   );
   const findings: ExpectedQaFinding[] = selectedControls.map((control) => {
     const disposition = isTargeted

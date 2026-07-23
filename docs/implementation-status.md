@@ -153,28 +153,32 @@ certification claim.
   resume, campaign work/run listings, catalogs, coverage/dashboard projections, reviews, retention
   evaluation history, and validation-only Template Studio workflows.
 - Generation Studio is a React client built with Vite and served from same-origin API assets. It
-  provides a document-centric library grouped by patient archetype. Bundle rows are collapsed by
-  default and use a normal-weight scenario, document-type count, and generation-date label; pipeline,
-  bundle, variant, and document details appear after expansion. It collapses
+  provides a document-centric library grouped by patient archetype. Bundle rows are ordered by
+  creation time descending and collapsed by default. Their normal-weight summaries keep the
+  right-aligned document-type count and creation date/time visible by truncating long scenario names;
+  pipeline, bundle, variant, and document details appear after expansion. It collapses
   duplicate publications of the same bundle set while retaining distinct historical generation
   snapshots and showing their pipeline and bundle identifiers. Each explained variant drills into
   its own documents in canonical occurrence-date order, displays each date, and shows expected issues
   from the hash-verified expected-QA ledger. Its authenticated right pane switches among PDF, JSON,
-  FHIR R4, available C-CDA, and image projections. The filesystem-backed loopback profile uses an authenticated host
-  companion to reveal the twice-validated variant PDF directory in the host file browser without
-  returning a raw storage locator. Workspace generation history remains a separate view alongside controlled
+  FHIR R4, available C-CDA, and image projections. The filesystem-backed loopback profile asks the
+  host API to reveal the twice-validated variant PDF directory without returning a raw storage
+  locator. Workspace generation history remains a separate view alongside controlled
   schema/compiler-gated language-model scenario suggestions, available-rule-only targeted-variant
-  suggestions, and immutable patient-profile proposals with catalog-backed multi-selects. Create
-  scenario can select a saved proposal and ask the configured language model for a complete
-  schema/compiler-valid profile-linked scenario. A profile is usable only through its own named typed
-  implementation; the Studio never substitutes a nearby patient or adds a program-wide document
-  packet. The polytrauma profile supports all 29 selected obligations. Scenario IDs and seeds are
+  suggestions, and immediately usable patient profiles. Profile creation asks only for a memorable
+  name and optional everyday description; Codex fills in a complete new typed clinical definition,
+  including realistic generic medications, orders, care-plan problems, dense assessment findings,
+  and a program-compatible document set. Strict validation checks consistency, content-derived
+  identity, and duplication before persistence. There is no
+  patient-profile review/publication lifecycle or user-authored ID. Create scenario selects the
+  matching program scaffold automatically, embeds the canonical definition, and can ask the configured language model for a
+  schema/compiler-valid profile-linked scenario; the Studio never substitutes a nearby patient.
+  Scenario IDs and seeds are
   automatic, and synchronized JSON-Schema Form and Monaco JSON tabs edit the same value. The
   independent presentation selector exposes the generic profile and clearly labeled evidence-backed
   vendor-inspired previews. Candidate previews have visibly distinct controlled themes, while the UI
   and documents identify those themes as synthetic comparison styling rather than vendor appearance.
-  Other drafts remain proposals until a typed implementation exists. Its
-  loopback UI opens with an opaque, process-local, fixed-scope `HttpOnly`
+  Its loopback UI opens with an opaque, process-local, fixed-scope `HttpOnly`
   browser session and contains no bearer or tenant/workspace controls.
 - Local CLI generation, service-worker publication, API bundle reads, and the Studio library now use
   one mounted `output/runs` filesystem repository. A validated read-through index exposes atomic CLI
@@ -191,9 +195,9 @@ certification claim.
   session is automatic only under the explicit Service-profile deployment flag and cannot override
   the configured default scope. The hosted profile disables that flag and verifies signed OIDC JWTs
   through JWKS, issuer, audience, and tenant/workspace claims.
-- OTLP/HTTP traces carry operational metadata only. The local Compose profile includes PostgreSQL,
-  OpenTelemetry Collector, Jaeger, API, and worker containers with generated file-mounted secrets
-  and a shared host-mounted bundle repository.
+- OTLP/HTTP traces carry operational metadata only. The local Tilt profile runs the API and worker
+  on the host and uses Compose only for PostgreSQL, OpenTelemetry Collector, and Jaeger. Host
+  processes share the repository's ignored local secrets and `output/runs` bundle repository.
 - Human review requires independent role decisions against an immutable content hash. Retention
   evaluations persist legal-hold and review-aware decisions but remain dry-run only.
 - Automated recovery tests and a 100-scenario planning smoke budget pass. PostgreSQL

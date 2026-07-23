@@ -4,6 +4,7 @@ import type {
   ActorKnowledgeSnapshot,
   CareEpisode,
   CaseLedger,
+  ClinicalArchetypeDefinition,
   CompiledScenarioPlan,
   Encounter,
   FactValue,
@@ -72,9 +73,7 @@ function recordState(
   return { stateId, effectiveAt, surfaces };
 }
 
-const conditionByArchetype: Readonly<
-  Record<CompiledScenarioPlan['scenario']['patient']['archetype'], CareEpisode['primaryCondition']>
-> = {
+const conditionByArchetype: Readonly<Record<string, CareEpisode['primaryCondition']>> = {
   'hospice-end-stage-dementia': {
     conceptId: 'G30.9-example',
     display: 'End-stage dementia, synthetic example',
@@ -96,6 +95,113 @@ const conditionByArchetype: Readonly<
     display: 'Multisystem motor-vehicle trauma recovery, synthetic example',
   },
 };
+
+function factKey(value: string): string {
+  return (
+    value
+      .toLocaleLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 72) || 'clinical-item'
+  );
+}
+
+function generatedDefinitionFacts(
+  definition: ClinicalArchetypeDefinition,
+  episodeId: string,
+  dischargeAt: string,
+  socAt: string,
+): readonly RecordFact[] {
+  const medications = definition.medications.map((medication) => {
+    const medicationId = syntheticId('medication', {
+      episodeId,
+      name: medication.name.toLocaleLowerCase(),
+    });
+    return controlledFact(
+      medicationId,
+      {
+        kind: 'medication',
+        medicationId,
+        name: `${medication.name} (synthetic example)`,
+        dose: clinicalQuantity(medication.dose.value, medication.dose.unit),
+        route: medication.route,
+        frequency: medication.frequency,
+        prn: medication.prn,
+        reason: medication.indication,
+      },
+      dischargeAt,
+      'imported-record',
+      'codex-authored-synthetic-medication-profile',
+    );
+  });
+  const orders = definition.orders.map((order) => {
+    const treatment = factKey(order.name);
+    const orderId = syntheticId('order', { episodeId, treatment });
+    return controlledFact(
+      orderId,
+      {
+        kind: 'order',
+        orderId,
+        treatment,
+        display: order.name,
+        instructions: order.instructions,
+        flowRate: null,
+        indication: order.indication,
+        effectiveStart: socAt,
+      },
+      socAt,
+      'order',
+      'codex-authored-synthetic-start-of-care-orders',
+    );
+  });
+  const carePlans = definition.carePlanProblems.map((carePlan) => {
+    const problem = factKey(carePlan.problem);
+    const problemId = syntheticId('care-plan-problem', { episodeId, problem });
+    return controlledFact(
+      problemId,
+      {
+        kind: 'care-plan-problem',
+        problemId,
+        problem,
+        problemDisplay: carePlan.problem,
+        goal: factKey(carePlan.goal),
+        goalDisplay: carePlan.goal,
+        intervention: factKey(carePlan.intervention),
+        interventionDisplay: carePlan.intervention,
+      },
+      socAt,
+      'profile',
+      'codex-authored-synthetic-care-plan',
+    );
+  });
+  const assessments = definition.assessmentFindings.map((finding) => {
+    const findingId = syntheticId('assessment-finding', { episodeId, key: finding.key });
+    const response: AssessmentResponse =
+      finding.response.kind === 'coded'
+        ? codedResponse(`${finding.key}-response-example`, finding.response.display)
+        : {
+            kind: 'quantity',
+            quantity: clinicalQuantity(finding.response.value, finding.response.unit),
+          };
+    return controlledFact(
+      findingId,
+      {
+        kind: 'assessment-finding',
+        findingId,
+        domain: finding.domain,
+        itemCode: `${finding.key}-example`,
+        label: finding.label,
+        response,
+        observedAt: socAt,
+        clinicalSignificance: finding.clinicalSignificance,
+      },
+      socAt,
+      'assessment',
+      'codex-authored-synthetic-comprehensive-assessment',
+    );
+  });
+  return [...medications, ...orders, ...carePlans, ...assessments];
+}
 
 const qualityObligations: Readonly<
   Record<
@@ -119,8 +225,8 @@ const qualityObligations: Readonly<
   },
   'DIS-001': {
     category: 'discharge-continuity',
-    triggerStatement: 'The unresolved breathing goal remained active at transition.',
-    expectedRecordStatement: 'The discharge summary carries the unresolved breathing goal forward.',
+    triggerStatement: 'An unresolved care-plan goal remained active at transition.',
+    expectedRecordStatement: 'The discharge summary carries the unresolved care-plan goal forward.',
   },
   'IDT-001': {
     category: 'cross-discipline-alignment',
@@ -812,7 +918,12 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
     careSetting: 'home',
     startAt: socAt,
     endAt: dateAt(scenario.episode.startDate, scenario.episode.durationDays, '17:00:00'),
-    primaryCondition: conditionByArchetype[scenario.patient.archetype],
+    primaryCondition: scenario.patient.clinicalDefinition
+      ? {
+          conceptId: `${scenario.patient.clinicalDefinition.primaryCondition.icd10Code}-example`,
+          display: `${scenario.patient.clinicalDefinition.primaryCondition.display}, synthetic example`,
+        }
+      : conditionByArchetype[scenario.patient.archetype]!,
   };
 
   const encounters: Encounter[] = [
@@ -891,113 +1002,122 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
     treatment: 'oxygen',
   });
 
-  const facts: RecordFact[] = [
-    {
-      factId: medicationId,
-      value: {
-        kind: 'medication',
-        medicationId,
-        name: isPolytrauma ? 'Apixaban (synthetic example)' : 'Furosemide (synthetic example)',
-        dose: clinicalQuantity(isPolytrauma ? 2.5 : 20, 'mg'),
-        route: 'oral',
-        frequency: isPolytrauma ? 'twice-daily' : 'once-daily-as-needed',
-        prn: !isPolytrauma,
-        reason: isPolytrauma ? 'venous-thromboembolism-prophylaxis' : 'edema-or-dyspnea',
-      },
-      truthStatus: 'true',
-      knowledgeStatus: 'communicated',
-      recordStatus: 'documented',
-      authorityType: 'imported-record',
-      confidence: 'deterministic',
-      evidenceReferences: ['hospital-discharge-medication-list'],
-      occurrenceAt: dischargeAt,
-      authoredAt: dischargeAt,
-      effectiveStart: dischargeAt,
-      effectiveEnd: null,
-    },
-    {
-      factId: orderId,
-      value: {
-        kind: 'order',
-        orderId,
-        treatment: 'oxygen-via-nasal-cannula',
-        flowRate: clinicalQuantity(2, 'L/min'),
-        indication: 'worsening-dyspnea',
-        effectiveStart: visitAt,
-      },
-      truthStatus: 'true',
-      knowledgeStatus: 'known',
-      recordStatus: 'documented',
-      authorityType: 'order',
-      confidence: 'deterministic',
-      evidenceReferences: ['ordering-provider-verbal-order'],
-      occurrenceAt: visitAt,
-      authoredAt: visitAt,
-      effectiveStart: visitAt,
-      effectiveEnd: null,
-    },
-    {
-      factId: symptomId,
-      value: {
-        kind: 'symptom',
-        symptomId,
-        name: 'dyspnea',
-        severity: 'worsening',
-        observedAt: visitAt,
-      },
-      truthStatus: 'true',
-      knowledgeStatus: 'known',
-      recordStatus: 'documented',
-      authorityType: 'assessment',
-      confidence: 'deterministic',
-      evidenceReferences: ['rn-visit-assessment'],
-      occurrenceAt: visitAt,
-      authoredAt: visitAt,
-      effectiveStart: visitAt,
-      effectiveEnd: null,
-    },
-    {
-      factId: carePlanProblemId,
-      value: {
-        kind: 'care-plan-problem',
-        problemId: carePlanProblemId,
-        problem: 'worsening-dyspnea',
-        goal: 'patient-reports-improved-breathing',
-        intervention: 'assess-respiratory-status-and-escalate',
-      },
-      truthStatus: 'true',
-      knowledgeStatus: 'known',
-      recordStatus: 'documented',
-      authorityType: 'profile',
-      confidence: 'deterministic',
-      evidenceReferences: ['care-plan-update-obligation'],
-      occurrenceAt: visitAt,
-      authoredAt: visitAt,
-      effectiveStart: visitAt,
-      effectiveEnd: null,
-    },
-    {
-      factId: interventionId,
-      value: {
-        kind: 'intervention',
-        interventionId,
-        treatment: 'oxygen-via-nasal-cannula',
-        flowRate: clinicalQuantity(2, 'L/min'),
-        performedAt: visitAt,
-        response: 'dyspnea-improved',
-      },
-      truthStatus: 'true',
-      knowledgeStatus: 'known',
-      recordStatus: 'documented',
-      authorityType: 'narrative',
-      confidence: 'deterministic',
-      evidenceReferences: ['rn-visit-intervention'],
-      occurrenceAt: visitAt,
-      authoredAt: visitAt,
-      effectiveStart: visitAt,
-      effectiveEnd: null,
-    },
-  ];
+  const facts: RecordFact[] = scenario.patient.clinicalDefinition
+    ? [
+        ...generatedDefinitionFacts(
+          scenario.patient.clinicalDefinition,
+          episodeId,
+          dischargeAt,
+          socAt,
+        ),
+      ]
+    : [
+        {
+          factId: medicationId,
+          value: {
+            kind: 'medication',
+            medicationId,
+            name: isPolytrauma ? 'Apixaban (synthetic example)' : 'Furosemide (synthetic example)',
+            dose: clinicalQuantity(isPolytrauma ? 2.5 : 20, 'mg'),
+            route: 'oral',
+            frequency: isPolytrauma ? 'twice-daily' : 'once-daily-as-needed',
+            prn: !isPolytrauma,
+            reason: isPolytrauma ? 'venous-thromboembolism-prophylaxis' : 'edema-or-dyspnea',
+          },
+          truthStatus: 'true',
+          knowledgeStatus: 'communicated',
+          recordStatus: 'documented',
+          authorityType: 'imported-record',
+          confidence: 'deterministic',
+          evidenceReferences: ['hospital-discharge-medication-list'],
+          occurrenceAt: dischargeAt,
+          authoredAt: dischargeAt,
+          effectiveStart: dischargeAt,
+          effectiveEnd: null,
+        },
+        {
+          factId: orderId,
+          value: {
+            kind: 'order',
+            orderId,
+            treatment: 'oxygen-via-nasal-cannula',
+            flowRate: clinicalQuantity(2, 'L/min'),
+            indication: 'worsening-dyspnea',
+            effectiveStart: visitAt,
+          },
+          truthStatus: 'true',
+          knowledgeStatus: 'known',
+          recordStatus: 'documented',
+          authorityType: 'order',
+          confidence: 'deterministic',
+          evidenceReferences: ['ordering-provider-verbal-order'],
+          occurrenceAt: visitAt,
+          authoredAt: visitAt,
+          effectiveStart: visitAt,
+          effectiveEnd: null,
+        },
+        {
+          factId: symptomId,
+          value: {
+            kind: 'symptom',
+            symptomId,
+            name: 'dyspnea',
+            severity: 'worsening',
+            observedAt: visitAt,
+          },
+          truthStatus: 'true',
+          knowledgeStatus: 'known',
+          recordStatus: 'documented',
+          authorityType: 'assessment',
+          confidence: 'deterministic',
+          evidenceReferences: ['rn-visit-assessment'],
+          occurrenceAt: visitAt,
+          authoredAt: visitAt,
+          effectiveStart: visitAt,
+          effectiveEnd: null,
+        },
+        {
+          factId: carePlanProblemId,
+          value: {
+            kind: 'care-plan-problem',
+            problemId: carePlanProblemId,
+            problem: 'worsening-dyspnea',
+            goal: 'patient-reports-improved-breathing',
+            intervention: 'assess-respiratory-status-and-escalate',
+          },
+          truthStatus: 'true',
+          knowledgeStatus: 'known',
+          recordStatus: 'documented',
+          authorityType: 'profile',
+          confidence: 'deterministic',
+          evidenceReferences: ['care-plan-update-obligation'],
+          occurrenceAt: visitAt,
+          authoredAt: visitAt,
+          effectiveStart: visitAt,
+          effectiveEnd: null,
+        },
+        {
+          factId: interventionId,
+          value: {
+            kind: 'intervention',
+            interventionId,
+            treatment: 'oxygen-via-nasal-cannula',
+            flowRate: clinicalQuantity(2, 'L/min'),
+            performedAt: visitAt,
+            response: 'dyspnea-improved',
+          },
+          truthStatus: 'true',
+          knowledgeStatus: 'known',
+          recordStatus: 'documented',
+          authorityType: 'narrative',
+          confidence: 'deterministic',
+          evidenceReferences: ['rn-visit-intervention'],
+          occurrenceAt: visitAt,
+          authoredAt: visitAt,
+          effectiveStart: visitAt,
+          effectiveEnd: null,
+        },
+      ];
 
   if (
     scenario.episode.program === 'home-health' &&
@@ -1009,7 +1129,9 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
     facts.push(...richPolytraumaFacts(episodeId, dischargeAt, socAt));
     facts.push(...controlledPolytraumaDocumentFacts(episodeId, scenario.episode.startDate));
   }
-  facts.push(...controlledAssessmentProfileFacts(scenario.patient.archetype, episodeId, socAt));
+  if (!scenario.patient.clinicalDefinition) {
+    facts.push(...controlledAssessmentProfileFacts(scenario.patient.archetype, episodeId, socAt));
+  }
 
   const selectedDocumentTypes = new Set(
     plan.documentObligations.map((obligation) => obligation.documentType),

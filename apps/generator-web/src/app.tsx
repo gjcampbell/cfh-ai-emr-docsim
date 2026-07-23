@@ -8,15 +8,13 @@ import type {
   BrowserBundle,
   BundleManifest,
   Campaign,
-  ClinicalArchetypeDraft,
-  DocumentCatalogResponse,
   DocumentIndex,
-  DocumentTypeDefinition,
   ExpectedQaLedger,
   GenerationRun,
   JsonSchema,
   LibraryEntry,
   LoadedBundleRecord,
+  PatientProfile,
   ScenarioSpecification,
   StatusMessage,
   VendorProfile,
@@ -30,7 +28,7 @@ import {
   type ConnectionCredentials,
 } from './studio-api.js';
 
-type PanelName = 'archetypes' | 'documents' | 'generate' | 'runs';
+type PanelName = 'documents' | 'generate' | 'profiles' | 'runs';
 
 interface AppProps {
   readonly bootstrap: GenerationStudioBootstrap;
@@ -63,19 +61,18 @@ export function App({ bootstrap }: AppProps): React.JSX.Element {
   const [campaigns, setCampaigns] = useState<readonly Campaign[]>([]);
   const [library, setLibrary] = useState<readonly LibraryEntry[]>([]);
   const [templates, setTemplates] = useState<readonly ScenarioSpecification[]>([]);
-  const [drafts, setDrafts] = useState<readonly ClinicalArchetypeDraft[]>([]);
+  const [profiles, setProfiles] = useState<readonly PatientProfile[]>([]);
   const [vendorProfiles, setVendorProfiles] = useState<readonly VendorProfile[]>([]);
-  const [documentTypes, setDocumentTypes] = useState<readonly DocumentTypeDefinition[]>([]);
   const [scenarioSchema, setScenarioSchema] = useState<JsonSchema | null>(null);
   const [libraryLoading, setLibraryLoading] = useState(bootstrap.automaticLocalSession);
-  const [draftsLoading, setDraftsLoading] = useState(bootstrap.automaticLocalSession);
+  const [profilesLoading, setProfilesLoading] = useState(bootstrap.automaticLocalSession);
   const [libraryStatus, setLibraryStatus] = useState<StatusMessage>({
     text: bootstrap.automaticLocalSession ? 'Loading document library…' : 'Connect to load',
   });
   const [runsStatus, setRunsStatus] = useState<StatusMessage>({
     text: bootstrap.automaticLocalSession ? 'Loading…' : 'Connect to load',
   });
-  const [requestedDraftId, setRequestedDraftId] = useState('');
+  const [requestedProfileId, setRequestedProfileId] = useState('');
 
   const loadDocumentLibrary = useCallback(
     async (loadedRuns: readonly GenerationRun[], loadedCampaigns: readonly Campaign[]) => {
@@ -180,44 +177,31 @@ export function App({ bootstrap }: AppProps): React.JSX.Element {
     }
   }, [apiClient, loadDocumentLibrary]);
 
-  const loadDrafts = useCallback(async (): Promise<void> => {
-    setDraftsLoading(true);
+  const loadProfiles = useCallback(async (): Promise<void> => {
+    setProfilesLoading(true);
     try {
-      setDrafts(
-        await apiClient.api<readonly ClinicalArchetypeDraft[]>('/v1/clinical-archetype-drafts'),
-      );
+      setProfiles(await apiClient.api<readonly PatientProfile[]>('/v1/patient-profiles'));
     } finally {
-      setDraftsLoading(false);
+      setProfilesLoading(false);
     }
   }, [apiClient]);
 
   const loadApplicationOptions = useCallback(async (): Promise<void> => {
-    setDraftsLoading(true);
+    setProfilesLoading(true);
     try {
-      const [loadedTemplates, loadedDrafts, loadedProfiles, catalogs, schema] = await Promise.all([
-        apiClient.api<readonly ScenarioSpecification[]>('/v1/scenario-templates'),
-        apiClient.api<readonly ClinicalArchetypeDraft[]>('/v1/clinical-archetype-drafts'),
-        apiClient.api<readonly VendorProfile[]>('/v1/vendor-profiles'),
-        apiClient.api<readonly DocumentCatalogResponse[]>('/v1/catalog/document-types'),
-        apiClient.api<JsonSchema>('/v1/schemas/scenario'),
-      ]);
+      const [loadedTemplates, loadedPatientProfiles, loadedVendorProfiles, schema] =
+        await Promise.all([
+          apiClient.api<readonly ScenarioSpecification[]>('/v1/scenario-templates'),
+          apiClient.api<readonly PatientProfile[]>('/v1/patient-profiles'),
+          apiClient.api<readonly VendorProfile[]>('/v1/vendor-profiles'),
+          apiClient.api<JsonSchema>('/v1/schemas/scenario'),
+        ]);
       setTemplates(loadedTemplates);
-      setDrafts(loadedDrafts);
-      setVendorProfiles(loadedProfiles);
+      setProfiles(loadedPatientProfiles);
+      setVendorProfiles(loadedVendorProfiles);
       setScenarioSchema(schema);
-      const definitions = catalogs
-        .flatMap((item) =>
-          Array.isArray(item.definitions)
-            ? item.definitions
-            : item.documentType
-              ? [{ documentType: item.documentType, ...(item.title ? { title: item.title } : {}) }]
-              : [],
-        )
-        .filter((item): item is DocumentTypeDefinition => typeof item.documentType === 'string')
-        .sort((left, right) => left.documentType.localeCompare(right.documentType));
-      setDocumentTypes([...new Map(definitions.map((item) => [item.documentType, item])).values()]);
     } finally {
-      setDraftsLoading(false);
+      setProfilesLoading(false);
     }
   }, [apiClient]);
 
@@ -253,7 +237,7 @@ export function App({ bootstrap }: AppProps): React.JSX.Element {
           <Tab name="generate" active={activePanel} onSelect={setActivePanel}>
             New bundle
           </Tab>
-          <Tab name="archetypes" active={activePanel} onSelect={setActivePanel}>
+          <Tab name="profiles" active={activePanel} onSelect={setActivePanel}>
             Patient profiles
           </Tab>
         </nav>
@@ -337,25 +321,25 @@ export function App({ bootstrap }: AppProps): React.JSX.Element {
         <GeneratePanel
           apiClient={apiClient}
           assistantProvider={bootstrap.authoringAssistantProvider}
-          drafts={drafts}
           onGenerated={moveToRuns}
-          requestedDraftId={requestedDraftId}
+          profiles={profiles}
+          requestedProfileId={requestedProfileId}
           schema={scenarioSchema}
           templates={templates}
           vendorProfiles={vendorProfiles}
         />
       </div>
-      <div className={activePanel === 'archetypes' ? '' : 'hidden'}>
+      <div className={activePanel === 'profiles' ? '' : 'hidden'}>
         <ProfilesPanel
           apiClient={apiClient}
-          documentTypes={documentTypes}
-          drafts={drafts}
-          loading={draftsLoading}
-          onRefresh={loadDrafts}
-          onUseProfile={(draftId) => {
-            setRequestedDraftId(draftId);
+          assistantProvider={bootstrap.authoringAssistantProvider}
+          loading={profilesLoading}
+          onRefresh={loadProfiles}
+          onUseProfile={(profileId) => {
+            setRequestedProfileId(profileId);
             setActivePanel('generate');
           }}
+          profiles={profiles}
         />
       </div>
     </main>

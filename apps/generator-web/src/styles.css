@@ -336,6 +336,9 @@ button {
 }
 
 .case-tree > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
   padding: 13px;
   cursor: pointer;
   list-style: none;
@@ -359,8 +362,35 @@ button {
 }
 
 .bundle-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+  gap: 8px;
+  min-width: 0;
   color: var(--teal2);
   font-weight: 400;
+}
+
+.bundle-scenario,
+.bundle-document-count,
+.bundle-created-at {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.bundle-scenario {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.bundle-document-count,
+.bundle-created-at {
+  justify-self: end;
+  overflow: visible;
+  text-align: right;
+}
+
+.bundle-created-at {
+  font-variant-numeric: tabular-nums;
 }
 
 .case-facts {
@@ -870,11 +900,11 @@ button {
   font-size: 11px;
 }
 
-.draft {
-  border-left: 4px solid var(--amber);
+.profile-record {
+  border-left: 4px solid var(--teal);
 }
 
-.draft h3 {
+.profile-record h3 {
   margin-bottom: 4px;
 }
 

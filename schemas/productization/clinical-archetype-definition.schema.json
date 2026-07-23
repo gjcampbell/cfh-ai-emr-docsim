@@ -1,0 +1,215 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/clinical-archetype-definition-1.0.json",
+  "title": "ClinicalArchetypeDefinition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "program",
+    "primaryCondition",
+    "sexAtBirth",
+    "ageRange",
+    "complexity",
+    "episodeDurationDays",
+    "documentTypes",
+    "medications",
+    "orders",
+    "carePlanProblems",
+    "assessmentFindings"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "program": { "enum": ["home-health", "hospice"] },
+    "primaryCondition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["icd10Code", "display"],
+      "properties": {
+        "icd10Code": {
+          "type": "string",
+          "pattern": "^[A-TV-Z][0-9][0-9A-Z](?:\\.[0-9A-Z]{1,4})?$"
+        },
+        "display": { "type": "string", "minLength": 5, "maxLength": 120 }
+      }
+    },
+    "sexAtBirth": { "enum": ["female", "male", "unknown"] },
+    "ageRange": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "integer", "minimum": 0, "maximum": 120 }
+    },
+    "complexity": { "enum": ["high", "moderate"] },
+    "episodeDurationDays": { "type": "integer", "minimum": 7, "maximum": 120 },
+    "documentTypes": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 21,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "active-orders",
+          "aide-visit-note",
+          "allergy-profile",
+          "bereavement-plan",
+          "chaplain-note",
+          "death-visit-summary",
+          "discharge-summary",
+          "hope-assessment",
+          "idg-note",
+          "idt-care-plan",
+          "medical-social-work-note",
+          "medication-profile",
+          "oasis-e2-assessment",
+          "plan-of-care",
+          "prn-visit-note",
+          "recertification",
+          "referral-intake",
+          "rn-visit-note",
+          "start-of-care-assessment",
+          "therapy-visit-note",
+          "visit-signature-log"
+        ]
+      }
+    },
+    "medications": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "dose", "route", "frequency", "prn", "indication"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9 ./'()\\-]{1,79}$"
+          },
+          "dose": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "unit"],
+            "properties": {
+              "value": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
+              "unit": { "enum": ["g", "mcg", "mg", "mL", "unit"] }
+            }
+          },
+          "route": { "enum": ["inhaled", "oral", "subcutaneous", "topical", "transdermal"] },
+          "frequency": {
+            "enum": [
+              "as-needed",
+              "at-bedtime",
+              "continuous",
+              "every-six-hours-as-needed",
+              "every-eight-hours",
+              "once-daily",
+              "once-daily-as-needed",
+              "once-daily-evening",
+              "three-times-daily",
+              "twice-daily",
+              "weekly"
+            ]
+          },
+          "prn": { "type": "boolean" },
+          "indication": { "type": "string", "minLength": 4, "maxLength": 120 }
+        }
+      }
+    },
+    "orders": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "instructions", "indication"],
+        "properties": {
+          "name": { "type": "string", "minLength": 4, "maxLength": 100 },
+          "instructions": { "type": "string", "minLength": 8, "maxLength": 240 },
+          "indication": { "type": "string", "minLength": 4, "maxLength": 120 }
+        }
+      }
+    },
+    "carePlanProblems": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["problem", "goal", "intervention"],
+        "properties": {
+          "problem": { "type": "string", "minLength": 4, "maxLength": 120 },
+          "goal": { "type": "string", "minLength": 8, "maxLength": 180 },
+          "intervention": { "type": "string", "minLength": 8, "maxLength": 240 }
+        }
+      }
+    },
+    "assessmentFindings": {
+      "type": "array",
+      "minItems": 28,
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "domain", "label", "response", "clinicalSignificance"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "minLength": 3,
+            "maxLength": 80
+          },
+          "domain": {
+            "enum": [
+              "cardiopulmonary",
+              "caregiver-support",
+              "cognition",
+              "elimination",
+              "functional-status",
+              "homebound-status",
+              "integumentary",
+              "medication-management",
+              "nutrition-hydration",
+              "pain",
+              "psychosocial",
+              "safety",
+              "sensory",
+              "service-needs"
+            ]
+          },
+          "label": { "type": "string", "minLength": 3, "maxLength": 120 },
+          "response": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "display"],
+                "properties": {
+                  "kind": { "const": "coded" },
+                  "display": { "type": "string", "minLength": 1, "maxLength": 180 }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "value", "unit"],
+                "properties": {
+                  "kind": { "const": "quantity" },
+                  "value": { "type": "number" },
+                  "unit": {
+                    "enum": ["bpm", "breaths/min", "degF", "lb", "mmHg", "percent", "score"]
+                  }
+                }
+              }
+            ]
+          },
+          "clinicalSignificance": {
+            "enum": ["baseline", "needs-intervention", "needs-monitoring"]
+          }
+        }
+      }
+    }
+  }
+}

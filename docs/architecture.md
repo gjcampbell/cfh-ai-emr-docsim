@@ -151,20 +151,26 @@ completion markers in the same root. The provider-backed reader verifies scope, 
 and canonical hash, declared artifact identifier, safe relative path, previewable media type, and
 byte hash. The variant detail projection reads expected issues from that bundle's verified
 expected-QA ledger rather than inferring clinical state. In a filesystem-backed loopback profile, a
-separate provider verifies the bundle before a bearer-authenticated loopback host companion
-independently validates the repository-relative PDF directory and asks the host operating system to
-reveal it. Neither the path nor the companion credential is serialized to the browser, and the
-action is unavailable to bearer-only and hosted sessions.
+separate provider verifies the bundle before the host API asks the operating system to reveal the
+validated PDF directory. An explicitly containerized API can instead use the authenticated
+loopback host companion. Neither path is serialized to the browser, and the action is unavailable
+to bearer-only and hosted sessions.
 Scenario submission calls the same controlled compiler used by generation rather than reproducing
 compiler rules in browser code.
 
-Clinical-archetype authoring is a separate productization aggregate from vendor presentation
-profiles. Each immutable draft revision carries proposed document obligations, density targets,
-synthetic provenance, and an explicit `not-published` generation status. Draft approval alone does
-not create clinical ledger materialization; publication remains a future reviewed capability.
+Patient-profile authoring is separate from vendor presentation profiles. The user supplies a
+memorable patient name and optional everyday description; a constrained language-model request
+authors a complete clinical definition. The API validates and de-duplicates that definition, assigns
+a content-derived internal model identity, and stores it for immediate scenario use. The scenario
+embeds the immutable definition, and simulation materializes it into typed condition, medication,
+order, care-plan, and assessment facts. Internal stable identity preserves tenant isolation and
+ledger traceability, but the UI does not expose IDs, archetype configuration, publication status, or
+a profile-review lifecycle. Vendor
+profiles remain an independent presentation-only concept and never select patient facts.
 
-Local bearer authentication is restricted to the loopback Compose profile. The hosted profile uses
-OIDC signature, issuer, audience, and signed tenant/workspace claims; request scope headers cannot
+Local bearer authentication is restricted to the loopback Tilt profile. Compose runs only
+third-party PostgreSQL and telemetry infrastructure; the API and worker run as host processes. The
+hosted profile uses OIDC signature, issuer, audience, and signed tenant/workspace claims; request scope headers cannot
 override them. The local Studio receives only an opaque, process-local, host-only `HttpOnly`
 browser-session cookie mapped to the configured default scope; the API bearer is never sent to
 browser JavaScript. Loopback Host/Origin validation and a custom same-origin request marker bound

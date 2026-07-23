@@ -113,6 +113,13 @@ export const SchemaIds = {
   campaignPlan: 'https://synthetic-emr.example/schemas/campaign-plan-1.0.json',
   clinicalArchetypeDraftRecord:
     'https://synthetic-emr.example/schemas/clinical-archetype-draft-record-1.0.json',
+  clinicalArchetypeDefinition:
+    'https://synthetic-emr.example/schemas/clinical-archetype-definition-1.0.json',
+  patientProfileRecord: 'https://synthetic-emr.example/schemas/patient-profile-record-1.0.json',
+  patientProfileAuthoringRequest:
+    'https://synthetic-emr.example/schemas/patient-profile-authoring-request-1.0.json',
+  patientProfileAuthoringSuggestion:
+    'https://synthetic-emr.example/schemas/patient-profile-authoring-suggestion-1.0.json',
   humanReviewRecord: 'https://synthetic-emr.example/schemas/human-review-record-1.0.json',
   generationRunRecord: 'https://synthetic-emr.example/schemas/generation-run-record-1.0.json',
   retentionEvaluation: 'https://synthetic-emr.example/schemas/retention-evaluation-1.0.json',

@@ -23,7 +23,7 @@
     "reviewId": { "type": "string", "pattern": "^syn-review-" },
     "tenantId": { "type": "string", "pattern": "^syn-tenant-[a-z0-9-]+$" },
     "workspaceId": { "type": "string", "pattern": "^syn-workspace-[a-z0-9-]+$" },
-    "targetType": { "enum": ["clinical-archetype", "golden-artifact", "vendor-profile"] },
+    "targetType": { "enum": ["golden-artifact", "vendor-profile"] },
     "targetId": { "type": "string", "minLength": 1 },
     "targetContentHash": { "$ref": "#/definitions/hash" },
     "submittedBy": { "type": "string", "pattern": "^syn-user-[a-z0-9-]+$" },

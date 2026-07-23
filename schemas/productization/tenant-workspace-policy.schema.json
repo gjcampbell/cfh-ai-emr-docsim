@@ -15,8 +15,7 @@
     "allowedOutputFormats",
     "artifactRetentionDays",
     "legalHold",
-    "requireHumanReviewForNewGoldens",
-    "requireHumanReviewForNewProfiles"
+    "requireHumanReviewForNewGoldens"
   ],
   "properties": {
     "schemaVersion": { "const": "1.0" },
@@ -35,8 +34,7 @@
     },
     "artifactRetentionDays": { "type": "integer", "minimum": 1, "maximum": 3650 },
     "legalHold": { "type": "boolean" },
-    "requireHumanReviewForNewGoldens": { "const": true },
-    "requireHumanReviewForNewProfiles": { "const": true }
+    "requireHumanReviewForNewGoldens": { "const": true }
   },
   "definitions": {
     "outputFormat": {

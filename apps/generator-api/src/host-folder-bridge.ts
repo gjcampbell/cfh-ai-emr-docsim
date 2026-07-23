@@ -162,9 +162,11 @@ export async function main(): Promise<void> {
         }
         const languageModelRequest = value as LanguageModelRequest;
         if (
-          !['scenario-authoring', 'targeted-variant-authoring'].includes(
-            languageModelRequest.taskType,
-          )
+          ![
+            'patient-profile-authoring',
+            'scenario-authoring',
+            'targeted-variant-authoring',
+          ].includes(languageModelRequest.taskType)
         ) {
           throw new Error('The local host bridge only permits synthetic authoring tasks.');
         }

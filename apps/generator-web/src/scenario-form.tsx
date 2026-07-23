@@ -3,6 +3,17 @@ import { label } from './model.js';
 
 type JsonPath = readonly (number | string)[];
 
+function isTechnicalField(path: JsonPath): boolean {
+  const key = path.join('.');
+  return (
+    key === 'scenarioId' ||
+    key === 'seed' ||
+    key === 'patient.archetype' ||
+    key === 'patient.clinicalDefinition' ||
+    key === 'sourceProfile'
+  );
+}
+
 function schemaLabel(value: string): string {
   return label(value).replace(/ Id$/, ' ID').replace(/ Pdf$/, ' PDF');
 }
@@ -102,6 +113,7 @@ function ScenarioField({
   schema,
   value,
 }: ScenarioFieldProps): React.JSX.Element {
+  if (isTechnicalField(path)) return <></>;
   const node = effectiveScenarioSchema(schema, value, root);
   const wide = node.type === 'object' || node.type === 'array';
   if (!required && value === undefined) {

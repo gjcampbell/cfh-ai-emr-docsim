@@ -23,7 +23,6 @@ export interface TenantWorkspacePolicy {
   readonly artifactRetentionDays: number;
   readonly legalHold: boolean;
   readonly requireHumanReviewForNewGoldens: true;
-  readonly requireHumanReviewForNewProfiles: true;
 }
 
 export interface CampaignScenarioPlanItem {
@@ -159,6 +158,128 @@ export interface ClinicalArchetypeDraftRecord {
   readonly dataClassification: 'synthetic';
 }
 
+export type MaintainedPatientClinicalModel =
+  | 'hospice-end-stage-dementia'
+  | 'hospice-metastatic-lung-cancer'
+  | 'older-adult-heart-failure-post-hospital'
+  | 'post-stroke-home-health-rehabilitation'
+  | 'working-age-mvc-polytrauma-recovery';
+
+export type GeneratedPatientClinicalModel = `syn-archetype-${string}`;
+export type PatientClinicalModel = MaintainedPatientClinicalModel | GeneratedPatientClinicalModel;
+
+export type MedicationDoseUnit = 'g' | 'mcg' | 'mg' | 'mL' | 'unit';
+export type MedicationRoute = 'inhaled' | 'oral' | 'subcutaneous' | 'topical' | 'transdermal';
+export type MedicationFrequency =
+  | 'as-needed'
+  | 'at-bedtime'
+  | 'continuous'
+  | 'every-six-hours-as-needed'
+  | 'every-eight-hours'
+  | 'once-daily'
+  | 'once-daily-as-needed'
+  | 'once-daily-evening'
+  | 'three-times-daily'
+  | 'twice-daily'
+  | 'weekly';
+
+export interface ClinicalArchetypeDefinition {
+  readonly schemaVersion: '1.0';
+  readonly program: ScenarioSpecification['episode']['program'];
+  readonly primaryCondition: {
+    readonly icd10Code: string;
+    readonly display: string;
+  };
+  readonly sexAtBirth: ScenarioSpecification['patient']['sexAtBirth'];
+  readonly ageRange: readonly [number, number];
+  readonly complexity: ScenarioSpecification['patient']['complexity'];
+  readonly episodeDurationDays: number;
+  readonly documentTypes: ScenarioSpecification['documents']['include'];
+  readonly medications: readonly {
+    readonly name: string;
+    readonly dose: { readonly value: number; readonly unit: MedicationDoseUnit };
+    readonly route: MedicationRoute;
+    readonly frequency: MedicationFrequency;
+    readonly prn: boolean;
+    readonly indication: string;
+  }[];
+  readonly orders: readonly {
+    readonly name: string;
+    readonly instructions: string;
+    readonly indication: string;
+  }[];
+  readonly carePlanProblems: readonly {
+    readonly problem: string;
+    readonly goal: string;
+    readonly intervention: string;
+  }[];
+  readonly assessmentFindings: readonly {
+    readonly key: string;
+    readonly domain:
+      | 'cardiopulmonary'
+      | 'caregiver-support'
+      | 'cognition'
+      | 'elimination'
+      | 'functional-status'
+      | 'homebound-status'
+      | 'integumentary'
+      | 'medication-management'
+      | 'nutrition-hydration'
+      | 'pain'
+      | 'psychosocial'
+      | 'safety'
+      | 'sensory'
+      | 'service-needs';
+    readonly label: string;
+    readonly response:
+      | { readonly kind: 'coded'; readonly display: string }
+      | {
+          readonly kind: 'quantity';
+          readonly value: number;
+          readonly unit: 'bpm' | 'breaths/min' | 'degF' | 'lb' | 'mmHg' | 'percent' | 'score';
+        };
+    readonly clinicalSignificance: 'baseline' | 'needs-intervention' | 'needs-monitoring';
+  }[];
+}
+
+export interface PatientProfileRecord {
+  readonly schemaVersion: '1.0';
+  readonly profileId: string;
+  readonly tenantId: string;
+  readonly workspaceId: string;
+  readonly revision: number;
+  readonly name: string;
+  readonly description: string;
+  readonly clinicalModel: PatientClinicalModel;
+  readonly ageRange: readonly [number, number];
+  readonly complexity: 'high' | 'moderate';
+  readonly clinicalDefinition?: ClinicalArchetypeDefinition;
+  readonly profileContentHash: string;
+  readonly createdBy: string;
+  readonly createdAt: string;
+  readonly synthetic: true;
+  readonly dataClassification: 'synthetic';
+}
+
+export type StoredPatientProfileRecord = ClinicalArchetypeDraftRecord | PatientProfileRecord;
+
+export interface PatientProfileAuthoringRequest {
+  readonly schemaVersion: '1.0';
+  readonly name: string;
+  readonly description: string;
+}
+
+export interface PatientProfileAuthoringSuggestion {
+  readonly schemaVersion: '1.0';
+  readonly description: string;
+  readonly clinicalDefinition: ClinicalArchetypeDefinition;
+  readonly originality: {
+    readonly nearestExistingProfile: string;
+    readonly differentiationSummary: string;
+    readonly materialDifferences: readonly string[];
+  };
+}
+
 export interface ScenarioAuthoringRequest {
   readonly schemaVersion: '1.0';
   readonly instruction: string;
@@ -184,7 +305,7 @@ export interface TargetedVariantAuthoringSuggestion {
 }
 
 export type HumanReviewRole = 'clinical' | 'legal' | 'visual';
-export type HumanReviewTargetType = 'clinical-archetype' | 'golden-artifact' | 'vendor-profile';
+export type HumanReviewTargetType = 'golden-artifact' | 'vendor-profile';
 
 export interface HumanReviewDecision {
   readonly decisionId: string;
@@ -246,6 +367,7 @@ export interface ServiceTelemetryEvent {
   readonly operation:
     | 'archetype-draft-created'
     | 'campaign-planned'
+    | 'patient-profile-created'
     | 'retention-evaluated'
     | 'review-decided'
     | 'review-submitted'

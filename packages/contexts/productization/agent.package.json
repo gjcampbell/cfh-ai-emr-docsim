@@ -1,10 +1,10 @@
 {
-  "purpose": "Own tenant-scoped campaign plans, schema/compiler-gated scenario and targeted-variant authoring assistance, recoverable work orchestration, dry-run retention decisions, human review state, and coverage dashboard projection.",
+  "purpose": "Own tenant-scoped campaign plans, assistant-created ready-to-use patient profiles, schema/compiler-gated scenario and targeted-variant authoring assistance, recoverable work orchestration, dry-run retention decisions, human review state for non-profile assets, and coverage dashboard projection.",
   "boundedContext": "productization",
   "ownedAggregates": [
     "CampaignPlan",
     "GenerationRunRecord",
-    "ClinicalArchetypeDraftRecord",
+    "PatientProfileRecord",
     "HumanReviewRecord",
     "RetentionEvaluation"
   ],
@@ -15,7 +15,7 @@
     "WorkRecovered",
     "HumanReviewDecided",
     "RetentionEvaluated",
-    "ClinicalArchetypeDraftCreated"
+    "PatientProfileCreated"
   ],
   "eventsConsumed": ["ScenarioValidated", "RunBundleExported"],
   "allowedDependencies": [
@@ -38,7 +38,7 @@
   "knownDecisionsAndLimitations": [
     "Targeted variants are explicit immutable requests linked to one completed base and select only rule IDs declared by that scenario.",
     "Language-model authoring results remain transient suggestions; scenario identity, operator-selected document-presentation profile, and base-only status are preserved, available variant rules are enforced, and no suggestion creates a run.",
-    "A saved immutable clinical-archetype draft can constrain a scenario only through its own named typed implementation; unmatched drafts fail explicitly rather than borrowing another patient, and implemented profile document selections are exact.",
+    "A layperson supplies only a memorable patient name and optional plain-language description; the assistant authors a complete clinical definition, strict server validation rejects inconsistent or duplicate facts and assigns content-derived identity, and the profile is immediately available for scenario authoring without publication or review state.",
     "Retention evaluation is dry-run only until a separately authorized deletion workflow exists.",
     "Human review state records approvals but cannot self-certify reviewer qualifications.",
     "The first service slice provides run-level lease recovery, not stage-level continuation inside a partially generated bundle."

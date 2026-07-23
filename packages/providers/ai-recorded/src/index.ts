@@ -1,4 +1,6 @@
 import type {
+  ClinicalArchetypeDefinition,
+  PatientProfileAuthoringSuggestion,
   RecordFact,
   ScenarioAuthoringRequest,
   TargetedVariantAuthoringSuggestion,
@@ -22,6 +24,17 @@ interface TargetedVariantAuthoringInput {
   readonly availableFailures: readonly {
     readonly ruleId: TargetedVariantAuthoringSuggestion['targetRuleIds'][number];
     readonly mutation: string;
+  }[];
+}
+
+interface PatientProfileAuthoringInput {
+  readonly request: {
+    readonly name: string;
+    readonly description: string;
+  };
+  readonly existingArchetypes: readonly {
+    readonly profileName: string;
+    readonly description: string;
   }[];
 }
 
@@ -56,6 +69,381 @@ function isTargetedVariantAuthoringInput(input: unknown): input is TargetedVaria
       return typeof value.ruleId === 'string' && typeof value.mutation === 'string';
     })
   );
+}
+
+function isPatientProfileAuthoringInput(input: unknown): input is PatientProfileAuthoringInput {
+  if (!input || typeof input !== 'object') return false;
+  const candidate = input as { request?: unknown; existingArchetypes?: unknown };
+  if (!candidate.request || typeof candidate.request !== 'object') return false;
+  const request = candidate.request as { name?: unknown; description?: unknown };
+  return (
+    typeof request.name === 'string' &&
+    typeof request.description === 'string' &&
+    Array.isArray(candidate.existingArchetypes)
+  );
+}
+
+const recordedAssessmentFindings: ClinicalArchetypeDefinition['assessmentFindings'] = [
+  [
+    'systolic-blood-pressure',
+    'cardiopulmonary',
+    'Systolic blood pressure',
+    { kind: 'quantity', value: 132, unit: 'mmHg' },
+    'needs-monitoring',
+  ],
+  [
+    'diastolic-blood-pressure',
+    'cardiopulmonary',
+    'Diastolic blood pressure',
+    { kind: 'quantity', value: 78, unit: 'mmHg' },
+    'baseline',
+  ],
+  [
+    'apical-pulse',
+    'cardiopulmonary',
+    'Apical pulse',
+    { kind: 'quantity', value: 74, unit: 'bpm' },
+    'baseline',
+  ],
+  [
+    'respiratory-rate',
+    'cardiopulmonary',
+    'Respiratory rate',
+    { kind: 'quantity', value: 18, unit: 'breaths/min' },
+    'baseline',
+  ],
+  [
+    'oral-temperature',
+    'cardiopulmonary',
+    'Oral temperature',
+    { kind: 'quantity', value: 98.1, unit: 'degF' },
+    'baseline',
+  ],
+  [
+    'body-weight',
+    'nutrition-hydration',
+    'Body weight',
+    { kind: 'quantity', value: 196, unit: 'lb' },
+    'needs-monitoring',
+  ],
+  [
+    'oxygen-saturation',
+    'cardiopulmonary',
+    'Oxygen saturation on room air',
+    { kind: 'quantity', value: 96, unit: 'percent' },
+    'baseline',
+  ],
+  [
+    'orientation',
+    'cognition',
+    'Orientation',
+    { kind: 'coded', display: 'Alert and oriented to person, place, time, and situation' },
+    'baseline',
+  ],
+  [
+    'decision-making',
+    'cognition',
+    'Everyday decision-making',
+    { kind: 'coded', display: 'Independent for routine decisions' },
+    'baseline',
+  ],
+  [
+    'ambulation',
+    'functional-status',
+    'Ambulation',
+    { kind: 'coded', display: 'Uses front-wheeled walker with standby assistance' },
+    'needs-intervention',
+  ],
+  [
+    'transfers',
+    'functional-status',
+    'Transfers',
+    { kind: 'coded', display: 'Requires contact guard assistance' },
+    'needs-intervention',
+  ],
+  [
+    'bathing',
+    'functional-status',
+    'Bathing',
+    { kind: 'coded', display: 'Requires setup and lower-extremity assistance' },
+    'needs-intervention',
+  ],
+  [
+    'activity-endurance',
+    'functional-status',
+    'Activity endurance',
+    { kind: 'coded', display: 'Tolerates five minutes of standing before rest' },
+    'needs-monitoring',
+  ],
+  [
+    'pain-intensity',
+    'pain',
+    'Foot pain intensity',
+    { kind: 'quantity', value: 3, unit: 'score' },
+    'needs-monitoring',
+  ],
+  [
+    'pain-pattern',
+    'pain',
+    'Pain pattern',
+    { kind: 'coded', display: 'Intermittent aching during dressing changes' },
+    'needs-monitoring',
+  ],
+  [
+    'wound-status',
+    'integumentary',
+    'Plantar wound status',
+    { kind: 'coded', display: 'Granulating wound with scant serous drainage and no purulence' },
+    'needs-intervention',
+  ],
+  [
+    'periwound-skin',
+    'integumentary',
+    'Periwound skin',
+    { kind: 'coded', display: 'Intact with mild callus and no spreading erythema' },
+    'needs-monitoring',
+  ],
+  [
+    'pressure-injury-risk',
+    'integumentary',
+    'Pressure injury risk score',
+    { kind: 'quantity', value: 15, unit: 'score' },
+    'needs-monitoring',
+  ],
+  [
+    'appetite',
+    'nutrition-hydration',
+    'Appetite',
+    { kind: 'coded', display: 'Good appetite with consistent meals' },
+    'baseline',
+  ],
+  [
+    'hydration',
+    'nutrition-hydration',
+    'Hydration',
+    { kind: 'coded', display: 'Oral intake adequate without dehydration signs' },
+    'baseline',
+  ],
+  [
+    'bowel-status',
+    'elimination',
+    'Bowel status',
+    { kind: 'coded', display: 'Continent with regular pattern' },
+    'baseline',
+  ],
+  [
+    'urinary-status',
+    'elimination',
+    'Urinary status',
+    { kind: 'coded', display: 'Continent without dysuria' },
+    'baseline',
+  ],
+  [
+    'medication-setup',
+    'medication-management',
+    'Medication setup',
+    { kind: 'coded', display: 'Spouse fills weekly medication organizer' },
+    'needs-monitoring',
+  ],
+  [
+    'insulin-teachback',
+    'medication-management',
+    'Insulin teach-back',
+    { kind: 'coded', display: 'Needs reinforcement for hypoglycemia response' },
+    'needs-intervention',
+  ],
+  [
+    'fall-risk',
+    'safety',
+    'Fall risk score',
+    { kind: 'quantity', value: 7, unit: 'score' },
+    'needs-intervention',
+  ],
+  [
+    'home-hazards',
+    'safety',
+    'Observed home hazards',
+    { kind: 'coded', display: 'Narrow bathroom path limits walker access' },
+    'needs-intervention',
+  ],
+  [
+    'mood',
+    'psychosocial',
+    'Observed mood',
+    { kind: 'coded', display: 'Concerned but engaged in recovery plan' },
+    'baseline',
+  ],
+  [
+    'caregiver-availability',
+    'caregiver-support',
+    'Primary caregiver availability',
+    { kind: 'coded', display: 'Spouse available daily for wound and mobility support' },
+    'baseline',
+  ],
+  [
+    'vision',
+    'sensory',
+    'Vision status',
+    { kind: 'coded', display: 'Corrected vision; reads medication labels' },
+    'baseline',
+  ],
+  [
+    'homebound-effort',
+    'homebound-status',
+    'Effort required to leave home',
+    { kind: 'coded', display: 'Off-loading device and another person make leaving home taxing' },
+    'needs-intervention',
+  ],
+  [
+    'skilled-nursing-need',
+    'service-needs',
+    'Skilled nursing need',
+    { kind: 'coded', display: 'Wound assessment, dressing care, and diabetes teaching' },
+    'needs-intervention',
+  ],
+  [
+    'therapy-need',
+    'service-needs',
+    'Therapy need',
+    { kind: 'coded', display: 'Gait and transfer training with off-loading precautions' },
+    'needs-intervention',
+  ],
+].map(([key, domain, label, response, clinicalSignificance]) => ({
+  key,
+  domain,
+  label,
+  response,
+  clinicalSignificance,
+})) as ClinicalArchetypeDefinition['assessmentFindings'];
+
+function recordedPatientProfile(
+  input: PatientProfileAuthoringInput,
+): PatientProfileAuthoringSuggestion {
+  const supplied = input.request.description.trim();
+  return {
+    schemaVersion: '1.0',
+    description:
+      supplied.length >= 20
+        ? supplied
+        : `A synthetic adult recovering at home after treatment of a diabetes-related foot wound, with skilled nursing and rehabilitation needs.`,
+    clinicalDefinition: {
+      schemaVersion: '1.0',
+      program: 'home-health',
+      primaryCondition: {
+        icd10Code: 'E11.621',
+        display: 'Type 2 diabetes mellitus with foot ulcer',
+      },
+      sexAtBirth: 'female',
+      ageRange: [58, 68],
+      complexity: 'high',
+      episodeDurationDays: 45,
+      documentTypes: [
+        'active-orders',
+        'allergy-profile',
+        'discharge-summary',
+        'medication-profile',
+        'oasis-e2-assessment',
+        'plan-of-care',
+        'referral-intake',
+        'rn-visit-note',
+        'start-of-care-assessment',
+        'therapy-visit-note',
+      ],
+      medications: [
+        {
+          name: 'Metformin',
+          dose: { value: 500, unit: 'mg' },
+          route: 'oral',
+          frequency: 'twice-daily',
+          prn: false,
+          indication: 'Type 2 diabetes mellitus',
+        },
+        {
+          name: 'Insulin glargine',
+          dose: { value: 18, unit: 'unit' },
+          route: 'subcutaneous',
+          frequency: 'at-bedtime',
+          prn: false,
+          indication: 'Basal glucose control',
+        },
+        {
+          name: 'Lisinopril',
+          dose: { value: 10, unit: 'mg' },
+          route: 'oral',
+          frequency: 'once-daily',
+          prn: false,
+          indication: 'Hypertension and renal protection',
+        },
+        {
+          name: 'Atorvastatin',
+          dose: { value: 20, unit: 'mg' },
+          route: 'oral',
+          frequency: 'once-daily-evening',
+          prn: false,
+          indication: 'Cardiovascular risk reduction',
+        },
+      ],
+      orders: [
+        {
+          name: 'Skilled nursing visits',
+          instructions: 'Assess the wound and perform ordered dressing care three times weekly.',
+          indication: 'Diabetic foot wound management',
+        },
+        {
+          name: 'Plantar wound care',
+          instructions:
+            'Cleanse with normal saline and apply calcium alginate with dry cover dressing.',
+          indication: 'Promote moist wound healing and manage drainage',
+        },
+        {
+          name: 'Off-loading footwear',
+          instructions: 'Wear the prescribed off-loading shoe during all weight-bearing activity.',
+          indication: 'Reduce plantar pressure during healing',
+        },
+        {
+          name: 'Physical therapy evaluation',
+          instructions:
+            'Evaluate gait, transfers, balance, and safe use of the off-loading device.',
+          indication: 'Mobility limitation and fall prevention',
+        },
+      ],
+      carePlanProblems: [
+        {
+          problem: 'Impaired skin integrity at the plantar foot',
+          goal: 'Wound dimensions decrease without infection during the episode',
+          intervention: 'Measure the wound and perform ordered dressing care at each skilled visit',
+        },
+        {
+          problem: 'Unstable diabetes self-management during recovery',
+          goal: 'Patient and caregiver explain medication and glucose-response plans',
+          intervention:
+            'Reconcile diabetes medications and reinforce glucose monitoring and hypoglycemia response',
+        },
+        {
+          problem: 'Impaired mobility with off-loading precautions',
+          goal: 'Patient transfers and ambulates safely with the prescribed device',
+          intervention: 'Train protected gait, transfers, and consistent off-loading-device use',
+        },
+        {
+          problem: 'Elevated fall risk in the home',
+          goal: 'Patient remains free of falls throughout the home-health episode',
+          intervention:
+            'Assess hazards and reinforce walker use, clear pathways, and caregiver standby',
+        },
+      ],
+      assessmentFindings: recordedAssessmentFindings,
+    },
+    originality: {
+      nearestExistingProfile: 'older-adult-heart-failure-post-hospital',
+      differentiationSummary:
+        'Focuses on diabetic foot-wound healing, off-loading, and glucose self-management rather than cardiopulmonary recovery.',
+      materialDifferences: [
+        'Primary condition is diabetes with foot ulcer.',
+        'Skilled care centers on wound treatment and infection surveillance.',
+        'Mobility planning uses plantar off-loading precautions.',
+      ],
+    },
+  };
 }
 
 function recordedTargetedVariant(
@@ -106,17 +494,10 @@ function recordedTargetedVariant(
 }
 
 function recordedNarrative(input: NarrativeInput): string {
-  const medication = input.requiredFacts.find((fact) => fact.value.kind === 'medication');
-  const symptom = input.requiredFacts.find((fact) => fact.value.kind === 'symptom');
-  const intervention = input.requiredFacts.find((fact) => fact.value.kind === 'intervention');
-  if (
-    medication?.value.kind !== 'medication' ||
-    symptom?.value.kind !== 'symptom' ||
-    intervention?.value.kind !== 'intervention'
-  ) {
+  if (!input.requiredFacts.length || !input.approvedStatements.length) {
     throw new ProviderError(
       'ProviderResponseValidationError',
-      'Recorded RN narrative requires medication, symptom, and intervention facts.',
+      'Recorded RN narrative requires canonical facts and approved statements.',
       false,
     );
   }
@@ -136,6 +517,11 @@ export class RecordedLanguageModelProvider extends LanguageModelProvider {
       isNarrativeInput(request.structuredInput)
     ) {
       value = { text: recordedNarrative(request.structuredInput) };
+    } else if (
+      request.taskType === 'patient-profile-authoring' &&
+      isPatientProfileAuthoringInput(request.structuredInput)
+    ) {
+      value = recordedPatientProfile(request.structuredInput);
     } else if (
       request.taskType === 'scenario-authoring' &&
       isScenarioAuthoringInput(request.structuredInput)

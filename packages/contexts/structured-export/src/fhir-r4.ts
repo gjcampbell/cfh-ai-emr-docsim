@@ -147,9 +147,13 @@ function clinicalResources(
             informationSource: reference('Practitioner', authorId),
             dosage: [
               {
-                text: `${fact.value.dose.value} ${fact.value.dose.unit} by mouth; ${humanize(fact.value.frequency)}; reason: ${humanize(fact.value.reason)}`,
+                text: `${fact.value.dose.value} ${fact.value.dose.unit} via ${fact.value.route}; ${humanize(fact.value.frequency)}; reason: ${humanize(fact.value.reason)}`,
                 asNeededBoolean: fact.value.prn,
-                route: concept('http://snomed.info/sct', '26643006', 'Oral route'),
+                route: concept(
+                  `${LOCAL}/medication-route`,
+                  fact.value.route,
+                  `${humanize(fact.value.route)} route`,
+                ),
                 doseAndRate: [
                   {
                     doseQuantity: {
@@ -176,12 +180,17 @@ function clinicalResources(
             meta: meta('ServiceRequest'),
             status: 'active',
             intent: 'order',
-            code: concept(`${LOCAL}/service`, fact.value.treatment, humanize(fact.value.treatment)),
+            code: concept(
+              `${LOCAL}/service`,
+              fact.value.treatment,
+              fact.value.display ?? humanize(fact.value.treatment),
+            ),
             subject: reference('Patient', ledger.patient.patientId, ledger.patient.displayName),
             ...(encounterReference ? { encounter: encounterReference } : {}),
             occurrenceDateTime: fact.value.effectiveStart,
             authoredOn: fact.authoredAt,
             requester: reference('Practitioner', authorId),
+            ...(fact.value.instructions ? { patientInstruction: fact.value.instructions } : {}),
             reasonCode: [
               concept(
                 `${LOCAL}/indication`,
@@ -276,7 +285,11 @@ function clinicalResources(
             id: goalId,
             meta: meta('Goal'),
             lifecycleStatus: 'active',
-            description: concept(`${LOCAL}/goal`, fact.value.goal, humanize(fact.value.goal)),
+            description: concept(
+              `${LOCAL}/goal`,
+              fact.value.goal,
+              fact.value.goalDisplay ?? humanize(fact.value.goal),
+            ),
             subject: reference('Patient', ledger.patient.patientId, ledger.patient.displayName),
             startDate: fact.effectiveStart.slice(0, 10),
             statusDate: fact.authoredAt,
@@ -291,7 +304,7 @@ function clinicalResources(
             meta: meta('CarePlan'),
             status: 'active',
             intent: 'plan',
-            title: `Synthetic ${humanize(fact.value.problem)} plan of care`,
+            title: `Synthetic ${fact.value.problemDisplay ?? humanize(fact.value.problem)} plan of care`,
             subject: reference('Patient', ledger.patient.patientId, ledger.patient.displayName),
             ...(encounterReference ? { encounter: encounterReference } : {}),
             period: {
@@ -307,10 +320,10 @@ function clinicalResources(
                   code: concept(
                     `${LOCAL}/intervention`,
                     fact.value.intervention,
-                    humanize(fact.value.intervention),
+                    fact.value.interventionDisplay ?? humanize(fact.value.intervention),
                   ),
                   status: 'scheduled',
-                  description: humanize(fact.value.intervention),
+                  description: fact.value.interventionDisplay ?? humanize(fact.value.intervention),
                 },
               },
             ],

@@ -18,23 +18,22 @@ pnpm install
 pnpm ui
 ```
 
-This initializes local secrets if necessary, builds and starts the complete Compose profile, waits
-for the API to become healthy, and opens `http://127.0.0.1:4310/generation-studio`. `pnpm dev` is an
-alias for this UI-first command. Use `pnpm ui:status`, `pnpm ui:logs`, and `pnpm ui:stop` for routine
-operation.
+This runs Tilt, which initializes local secrets, starts PostgreSQL, OpenTelemetry Collector, and
+Jaeger through Compose, waits for that infrastructure, and runs the API and worker on the host. The
+Tilt dashboard links to `http://127.0.0.1:4310/generation-studio`. `pnpm dev` is an alias for this
+command. Use `pnpm ui:status`, `pnpm ui:logs`, and `pnpm ui:stop` for routine operation.
 
-The equivalent manual startup is:
+The equivalent direct Tilt command is:
 
 ```text
 pnpm install
-pnpm service:init
-docker compose up -d --build
-docker compose ps
+tilt up
 ```
 
 `service:init` creates random development credentials under the ignored
-`deployments/local/secrets/` directory and never overwrites existing files. Local endpoints bind to
-loopback only:
+`deployments/local/secrets/` directory and never overwrites existing files. It maintains separate
+container-network and host-loopback PostgreSQL connection files derived from the same generated
+password. Local endpoints bind to loopback only:
 
 - API health: `http://127.0.0.1:4310/health`
 - Generation Studio: `http://127.0.0.1:4310/generation-studio`
@@ -54,8 +53,8 @@ marker. Refreshing Studio reissues the current process session; restarting the A
 invalidates the old cookie. After an unauthorized response, the loopback Studio renews the session
 and retries the request once without reloading or discarding in-progress form state. This behavior
 additionally requires the trusted deployment setting
-`service.api.automaticLocalStudioSession=true`, which is enabled only by the loopback-published
-Service profile and must remain disabled for other network topologies. It is a trusted-local-machine
+`service.api.automaticLocalStudioSession=true`, which is enabled only by the loopback Tilt and
+Service profiles and must remain disabled for other network topologies. It is a trusted-local-machine
 convenience, not a hosted identity mechanism. Cookies do not isolate ports, so unrelated local
 processes remain part of that trusted-machine boundary.
 
@@ -68,10 +67,10 @@ generic variant matrix. Older six-way bundle sets remain browseable as legacy hi
 The scenario card shows the producing pipeline version and every variant shows its immutable bundle
 run identifier, so older snapshots remain distinguishable. Expanding a variant lists its documents
 by canonical occurrence date and displays that date on every row;
-each scenario bundle starts collapsed with a normal-weight
-`scenario · document-type count · generation date` summary, and its remaining metadata is shown
-after expansion. The Studio UI is a React client built with Vite and served from same-origin API
-assets.
+scenario bundles are ordered by creation time descending and start collapsed with a normal-weight,
+single-line summary. Long scenario names truncate before the right-aligned document-type count and
+creation date/time, and remaining metadata is shown after expansion. The Studio UI is a React client
+built with Vite and served from same-origin API assets.
 its detail pane shows a collapsed-by-default expected-issues disclosure read from the bundle's
 expected-QA ledger. Generation-run history remains available on a separate tab. Studio opens only
 manifest-declared artifacts from complete indexed bundles. The right pane can preview rendered and
@@ -80,11 +79,13 @@ FHIR R4 document JSON, and available C-CDA XML/model JSON. Document JSON renders
 Monaco viewer and the Scenario editor offers synchronized JSON-Schema Form and editable Monaco JSON
 tabs; both load from
 same-origin service assets with no CDN dependency. Studio also validates and submits
-controlled scenario templates and creates immutable
-patient-profile proposals. Create scenario can select one of those saved proposals; the Studio then
-uses a dedicated typed clinical implementation and hides the template selector so it is not
-presented as a second patient choice. The scenario authoring assistant receives the immutable profile
-record, that implementation's controlled scenario, and an optional plain-language request, then
+controlled scenario templates and creates ready-to-use patient profiles from a memorable name and
+an optional plain-language description. Codex authors a complete schema-constrained clinical
+definition, and the API validates and de-duplicates it before saving. Profile IDs, clinical-model
+identifiers, publication status, and review controls are not exposed in Studio. Create scenario can
+select a saved profile; the Studio then embeds its canonical clinical definition and hides the
+template selector so it is not presented as a second patient choice. The scenario authoring
+assistant receives the immutable profile record, a matching care-program scaffold, and an optional plain-language request, then
 requires the strict scenario schema, profile constraints, and compiler to accept the result. It may
 adjust scheduling but cannot replace ledger facts. The profile-selected document set is authoritative;
 no program-wide packet is added. Scenario identity and seed are assigned automatically. The
@@ -103,50 +104,49 @@ recorded by the manifest.
 
 When the loopback Service profile uses filesystem publication, each variant item also offers an
 `Open folder` action. The server revalidates the fixed-scope local Studio session, completed-bundle
-locator, manifest, and manifest-declared PDF directory. In containerized local mode it then sends
-only the validated repository-relative directory to a bearer-authenticated companion bound to the
-host loopback interface; that companion revalidates path shape and containment before asking the
-host operating system to reveal it. `pnpm ui` starts the companion and `pnpm ui:stop` stops it. The
+locator, manifest, and manifest-declared PDF directory. In the local Tilt profile the host API asks
+the operating system to reveal that validated directory directly. Explicitly containerized
+profiles can still delegate the validated relative path to the authenticated host companion. The
 action is omitted for MinIO, hosted authentication, and bearer-only Studio sessions; the filesystem
-path and bridge credential are never returned to browser JavaScript.
+path is never returned to browser JavaScript.
 
-Local Service mode mounts `output/runs` into both the API and worker. Service-worker bundles are
-stored as `tenant/workspace/run`; direct CLI bundles remain `scenario/run`. The filesystem index
+Local Tilt processes access the same host `output/runs` directory. Service-worker bundles are stored
+as `tenant/workspace/run`; direct CLI bundles remain `scenario/run`. The filesystem index
 validates manifest identity, canonical manifest and scenario-envelope hashes, synthetic labeling,
 path containment, and local scope before exposing either layout. Existing CLI bundles therefore
 appear automatically after a Studio refresh—there is no import, copy, or PostgreSQL seeding step.
 Hosted mode remains free to select MinIO and does not expose unscoped local CLI directories.
 
-Clinical-archetype drafts record proposed document obligations and content-density targets. They
-are presented in Studio as reusable patient-profile proposals. Known document types and clinical
-areas use multi-select controls rather than comma-delimited free text. Proposals are always marked
-`not-published` and require clinical and visual review. They can constrain a reviewable scenario
-suggestion through a maintained controlled baseline, but that does not publish the proposal or
-provide custom patient-ledger materialization for a new archetype. Catalog publication and full
-ledger materialization remain a separate future capability.
+Patient profiles are a user-facing patient concept, not a publication or governance object. A user
+provides a name and optional everyday description; Codex proposes a complete original clinical
+definition with a primary condition, realistic generic medications, orders, care plan, dense
+assessment, and program-compatible documents. The API validates clinical ranges and consistency,
+rejects duplicate conditions and materially similar saved profiles, and assigns a content-derived
+internal ID. A saved profile is usable immediately and has no review or published/not-published lifecycle. Existing
+legacy proposal rows are normalized when read so they can be used without resubmission.
 
 Service mode composes authoring through the same `LanguageModelProvider` boundary used by document
-narrative realization. The default Compose profile uses the deterministic recorded adapter. With
-`SYNTHETICEMR__AI__PROVIDER=codex-cli`, the API sends only strict synthetic authoring requests to the
-bearer-authenticated loopback host companion, which invokes the installed host Codex CLI. The
-companion permits only scenario-authoring and targeted-variant-authoring tasks; Codex credentials
-and raw storage paths do not enter the browser or API container.
+narrative realization. The local Tilt API invokes the installed host Codex CLI for strict synthetic
+patient-profile, scenario, and targeted-variant authoring requests. Codex credentials and raw
+storage paths do not enter the browser. Codex defaults to `gpt-5.6-sol` with `max` reasoning effort;
+tests and the background generation worker remain recorded and offline.
 
 Useful verification commands:
 
 ```text
 pnpm service:test:integration
 pnpm agent:verify
-docker compose logs -f generator-api generator-worker
+pnpm ui:logs
 pnpm ui:stop
 ```
 
 The integration command checks PostgreSQL row-level scope isolation and exclusive leasing plus
 filesystem publication, indexed CLI discovery, hash validation, and idempotent retry. PostgreSQL and
-worker-scratch volumes are retained by ordinary `down`; generated bundles remain in `output/runs`.
+its data volume are retained by ordinary `down`; worker scratch remains under ignored host `tmp/`,
+and generated bundles remain in `output/runs`.
 
 An existing PostgreSQL volume created before Generation Studio needs the idempotent `002` migration
-once before archetype drafting is used:
+once before persisted patient profiles are used:
 
 ```text
 Get-Content deployments/postgres/002_generation_studio.sql -Raw | docker compose exec -T postgres psql -U synthetic_service -d synthetic_emr
@@ -163,7 +163,7 @@ validation-only Template Studio. Generation submission and campaign planning req
 `Idempotency-Key`.
 
 Generation Studio adds workspace-wide campaign/run listing, controlled scenario-template and schema
-reads, clinical-archetype draft create/list/get, and completed-bundle manifest/artifact reads. The
+reads, assistant-backed patient-profile create/list/get, and completed-bundle manifest/artifact reads. The
 scenario validation and submission routes invoke the controlled compiler after JSON-schema
 validation, so a schema-valid but unsupported clinical packet is rejected before queueing.
 

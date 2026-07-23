@@ -72,7 +72,6 @@ describe('generation worker', () => {
         artifactRetentionDays: 90,
         legalHold: false,
         requireHumanReviewForNewGoldens: true,
-        requireHumanReviewForNewProfiles: true,
       },
       scenarios: [scenario],
       createdAt: '2026-07-16T12:00:00.000Z',

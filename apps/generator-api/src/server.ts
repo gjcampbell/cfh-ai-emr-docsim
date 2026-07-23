@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 import type {
   ArtifactEnvelope,
   BundleArtifactEntry,
-  ClinicalArchetypeCandidate,
   DocumentAst,
   DocumentBrowserArtifactType,
   DocumentBrowserFormat,
@@ -15,6 +14,8 @@ import type {
   GenerationRunRecord,
   HumanReviewRole,
   HumanReviewTargetType,
+  PatientProfileAuthoringRequest,
+  PatientProfileRecord,
   ProfileScenarioAuthoringRequest,
   RetentionArtifactDescriptor,
   ScenarioAuthoringRequest,
@@ -28,11 +29,13 @@ import type { CoverageReport } from '@synthetic-emr/evaluation';
 import {
   CampaignPlanningService,
   type AuthoringAssistantService,
-  ClinicalArchetypeDraftService,
   coverageDashboardHtml,
   createTargetedVariantRequest,
+  DuplicateClinicalArchetypeError,
   generationRunRecordId,
   HumanReviewService,
+  normalizePatientProfile,
+  PatientProfileService,
   ProfileScenarioAuthoringError,
   queuedGenerationRunRecord,
   RetentionPlanningService,
@@ -207,7 +210,7 @@ export interface GeneratorApiOptions {
   readonly authoringAssistantProvider?: 'codex-cli' | 'recorded';
   readonly authoringAssistant?: Pick<
     AuthoringAssistantService,
-    'draftScenario' | 'draftScenarioFromProfile' | 'suggestTargetedVariant'
+    'draftPatientProfile' | 'draftScenario' | 'draftScenarioFromProfile' | 'suggestTargetedVariant'
   >;
   readonly compileScenario: (scenario: unknown) => void;
   readonly now: () => string;
@@ -399,7 +402,6 @@ function policy(scope: AuthenticatedScope, options: GeneratorApiOptions): Tenant
     artifactRetentionDays: options.tenancy.artifactRetentionDays,
     legalHold: false,
     requireHumanReviewForNewGoldens: true,
-    requireHumanReviewForNewProfiles: true,
   };
 }
 
@@ -483,10 +485,11 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
     options.providers.telemetry,
     options.schemas,
   );
-  const archetypeDrafts = new ClinicalArchetypeDraftService(
+  const patientProfileService = new PatientProfileService(
     options.providers.archetypeDrafts,
     options.providers.telemetry,
     options.schemas,
+    options.scenarioTemplates,
   );
   const humanReviews = new HumanReviewService(
     options.providers.reviews,
@@ -498,6 +501,27 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
     options.providers.telemetry,
     options.schemas,
   );
+  const patientProfiles = async (scope: AuthenticatedScope): Promise<PatientProfileRecord[]> => {
+    const profiles = (await options.providers.archetypeDrafts.list(scope)).map((stored) =>
+      normalizePatientProfile(stored, options.scenarioTemplates),
+    );
+    for (const profile of profiles) options.schemas.assert(SchemaIds.patientProfileRecord, profile);
+    return profiles;
+  };
+  const patientProfile = async (
+    scope: AuthenticatedScope,
+    profileId: string,
+  ): Promise<PatientProfileRecord | null> => {
+    const direct = await options.providers.archetypeDrafts.get(scope, profileId);
+    if (direct) {
+      const normalized = normalizePatientProfile(direct, options.scenarioTemplates);
+      options.schemas.assert(SchemaIds.patientProfileRecord, normalized);
+      return normalized;
+    }
+    return (
+      (await patientProfiles(scope)).find((profile) => profile.profileId === profileId) ?? null
+    );
+  };
   return createServer(async (request, response) => {
     try {
       const url = new URL(request.url ?? '/', 'http://service.local');
@@ -1024,30 +1048,51 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
         json(response, 201, record);
         return;
       }
-      if (request.method === 'GET' && url.pathname === '/v1/clinical-archetype-drafts') {
-        json(response, 200, await options.providers.archetypeDrafts.list(scope));
+      if (
+        request.method === 'GET' &&
+        ['/v1/patient-profiles', '/v1/clinical-archetype-drafts'].includes(url.pathname)
+      ) {
+        json(response, 200, await patientProfiles(scope));
         return;
       }
-      if (request.method === 'POST' && url.pathname === '/v1/clinical-archetype-drafts') {
-        const value = await body<{
-          readonly candidate: ClinicalArchetypeCandidate;
-          readonly authoredBy: string;
-        }>(request, options.bodyLimitBytes);
-        const record = await archetypeDrafts.create({
-          scope,
-          candidate: value.candidate,
-          authoredBy: value.authoredBy,
-          createdAt: options.now(),
-        });
+      if (request.method === 'POST' && url.pathname === '/v1/patient-profiles') {
+        if (!options.authoringAssistant) {
+          throw new HttpError(503, 'The patient-profile assistant is not configured.');
+        }
+        const value = await body<PatientProfileAuthoringRequest>(request, options.bodyLimitBytes);
+        const validation = options.schemas.validate(
+          SchemaIds.patientProfileAuthoringRequest,
+          value,
+        );
+        if (!validation.valid) {
+          json(response, 422, validation);
+          return;
+        }
+        const suggestion = await options.authoringAssistant.draftPatientProfile(
+          value,
+          options.scenarioTemplates,
+          await patientProfiles(scope),
+        );
+        let record: PatientProfileRecord;
+        try {
+          record = await patientProfileService.create({
+            scope,
+            authoringRequest: value,
+            suggestion,
+            createdBy: 'syn-user-generation-studio',
+            createdAt: options.now(),
+          });
+        } catch (error) {
+          if (!(error instanceof DuplicateClinicalArchetypeError)) throw error;
+          throw new HttpError(409, error.message);
+        }
         json(response, 201, record);
         return;
       }
-      const profileScenarioDraftId = routeId(
-        url.pathname,
-        '/v1/clinical-archetype-drafts/',
-        '/scenario-suggestion',
-      );
-      if (request.method === 'POST' && profileScenarioDraftId) {
+      const profileScenarioId =
+        routeId(url.pathname, '/v1/patient-profiles/', '/scenario-suggestion') ??
+        routeId(url.pathname, '/v1/clinical-archetype-drafts/', '/scenario-suggestion');
+      if (request.method === 'POST' && profileScenarioId) {
         if (!options.authoringAssistant) {
           throw new HttpError(503, 'The authoring assistant is not configured.');
         }
@@ -1060,13 +1105,13 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
           json(response, 422, validation);
           return;
         }
-        const draft = await options.providers.archetypeDrafts.get(scope, profileScenarioDraftId);
-        if (!draft) throw new HttpError(404, 'Clinical archetype draft not found.');
+        const profile = await patientProfile(scope, profileScenarioId);
+        if (!profile) throw new HttpError(404, 'Patient profile not found.');
         try {
           json(
             response,
             200,
-            await options.authoringAssistant.draftScenarioFromProfile(value, draft),
+            await options.authoringAssistant.draftScenarioFromProfile(value, profile),
           );
         } catch (error) {
           if (!(error instanceof ProfileScenarioAuthoringError)) throw error;
@@ -1074,10 +1119,12 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
         }
         return;
       }
-      const archetypeDraftId = routeId(url.pathname, '/v1/clinical-archetype-drafts/');
-      if (request.method === 'GET' && archetypeDraftId) {
-        const record = await options.providers.archetypeDrafts.get(scope, archetypeDraftId);
-        if (!record) throw new HttpError(404, 'Clinical archetype draft not found.');
+      const patientProfileId =
+        routeId(url.pathname, '/v1/patient-profiles/') ??
+        routeId(url.pathname, '/v1/clinical-archetype-drafts/');
+      if (request.method === 'GET' && patientProfileId) {
+        const record = await patientProfile(scope, patientProfileId);
+        if (!record) throw new HttpError(404, 'Patient profile not found.');
         json(response, 200, record);
         return;
       }

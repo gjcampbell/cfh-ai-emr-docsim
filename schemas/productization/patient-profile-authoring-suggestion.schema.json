@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/patient-profile-authoring-suggestion-1.0.json",
+  "title": "PatientProfileAuthoringSuggestion",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "description", "clinicalDefinition", "originality"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "description": { "type": "string", "minLength": 20, "maxLength": 1000 },
+    "clinicalDefinition": {
+      "$ref": "https://synthetic-emr.example/schemas/clinical-archetype-definition-1.0.json"
+    },
+    "originality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nearestExistingProfile", "differentiationSummary", "materialDifferences"],
+      "properties": {
+        "nearestExistingProfile": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "differentiationSummary": { "type": "string", "minLength": 20, "maxLength": 500 },
+        "materialDifferences": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 8, "maxLength": 180 }
+        }
+      }
+    }
+  }
+}

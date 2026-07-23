@@ -36,6 +36,8 @@ services:
     command: ['--config=/etc/otelcol-contrib/config.yaml']
     volumes:
       - ./deployments/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - '127.0.0.1:4318:4318'
     depends_on: [jaeger]
     healthcheck:
       test: ['CMD', '/otelcol-contrib', 'components']
@@ -45,70 +47,11 @@ services:
     restart: unless-stopped
     networks: [service_backend, host_access]
 
-  generator-api:
-    build:
-      context: .
-      dockerfile: deployments/service.Dockerfile
-    command: ['service:api:runtime']
-    environment:
-      SYNTHETICEMR__ENVIRONMENT: Service
-      SYNTHETICEMR__AI__PROVIDER: ${SYNTHETICEMR__AI__PROVIDER:-recorded}
-    secrets:
-      - api_token
-      - postgres_connection
-    volumes:
-      - ./output/runs:/app/output/runs:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
-      otel-collector:
-        condition: service_started
-    ports:
-      - '127.0.0.1:4310:4310'
-    extra_hosts:
-      - 'host.docker.internal:host-gateway'
-    read_only: true
-    tmpfs: [/tmp]
-    security_opt: [no-new-privileges:true]
-    cap_drop: [ALL]
-    restart: unless-stopped
-    networks: [service_backend, host_access]
-
-  generator-worker:
-    build:
-      context: .
-      dockerfile: deployments/service.Dockerfile
-    command: ['service:worker']
-    environment:
-      SYNTHETICEMR__ENVIRONMENT: Service
-    secrets:
-      - api_token
-      - postgres_connection
-    volumes:
-      - worker_scratch:/app/tmp/service-worker
-      - ./output/runs:/app/output/runs
-    depends_on:
-      postgres:
-        condition: service_healthy
-      otel-collector:
-        condition: service_started
-    read_only: true
-    tmpfs: [/tmp]
-    security_opt: [no-new-privileges:true]
-    cap_drop: [ALL]
-    restart: unless-stopped
-    networks: [service_backend]
-
 secrets:
-  api_token:
-    file: ./deployments/local/secrets/api_token
   postgres_password:
     file: ./deployments/local/secrets/postgres_password
-  postgres_connection:
-    file: ./deployments/local/secrets/postgres_connection
 volumes:
   postgres_data:
-  worker_scratch:
 
 networks:
   service_backend:

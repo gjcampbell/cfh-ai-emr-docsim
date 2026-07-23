@@ -8,6 +8,7 @@ export interface ApplicationConfiguration {
     readonly codexCli: {
       readonly executable: string;
       readonly model: string | null;
+      readonly reasoningEffort: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
       readonly timeoutMs: number;
     };
   };
@@ -114,6 +115,7 @@ export interface GenerationConfigurationSnapshot {
   readonly ai: {
     readonly provider: ApplicationConfiguration['ai']['provider'];
     readonly model: string | null;
+    readonly reasoningEffort: ApplicationConfiguration['ai']['codexCli']['reasoningEffort'] | null;
   };
   readonly rendering: {
     readonly provider: ApplicationConfiguration['rendering']['provider'];
@@ -138,6 +140,10 @@ export function generationConfigurationSnapshot(
     ai: {
       provider: configuration.ai.provider,
       model: configuration.ai.provider === 'codex-cli' ? configuration.ai.codexCli.model : null,
+      reasoningEffort:
+        configuration.ai.provider === 'codex-cli'
+          ? configuration.ai.codexCli.reasoningEffort
+          : null,
     },
     rendering: { provider: configuration.rendering.provider },
     output: { watermarkEnabled: configuration.output.watermarkEnabled },
@@ -175,6 +181,15 @@ function envOverlay(env: NodeJS.ProcessEnv): DeepPartial<ApplicationConfiguratio
   const model = env['SYNTHETICEMR__AI__CODEXCLI__MODEL'];
   if (model) {
     overlay.ai = merge(overlay.ai ?? {}, { codexCli: { model } });
+  }
+  const reasoningEffort = env['SYNTHETICEMR__AI__CODEXCLI__REASONINGEFFORT'];
+  if (['low', 'medium', 'high', 'xhigh', 'max'].includes(reasoningEffort ?? '')) {
+    overlay.ai = merge(overlay.ai ?? {}, {
+      codexCli: {
+        reasoningEffort:
+          reasoningEffort as ApplicationConfiguration['ai']['codexCli']['reasoningEffort'],
+      },
+    });
   }
   const outputRoot = env['SYNTHETICEMR__OUTPUT__ROOTDIRECTORY'];
   if (outputRoot) {

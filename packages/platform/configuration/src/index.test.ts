@@ -55,13 +55,20 @@ describe('generationConfigurationSnapshot', () => {
 });
 
 describe('service API configuration', () => {
-  it('enables automatic Studio sessions only in the explicit loopback-published Service profile', async () => {
+  it('enables automatic Studio sessions only in explicit loopback service profiles', async () => {
     const development = await loadConfiguration(repositoryRoot);
     const service = await loadConfiguration(
       repositoryRoot,
       {},
       {
         SYNTHETICEMR__ENVIRONMENT: 'Service',
+      },
+    );
+    const tilt = await loadConfiguration(
+      repositoryRoot,
+      {},
+      {
+        SYNTHETICEMR__ENVIRONMENT: 'Tilt',
       },
     );
     const hosted = await loadConfiguration(
@@ -77,6 +84,16 @@ describe('service API configuration', () => {
     expect(service.service.api.authentication).toBe('local-bearer');
     expect(service.service.api.automaticLocalStudioSession).toBe(true);
     expect(service.service.api.localFolderRevealEndpoint).toBe('http://host.docker.internal:4312');
+    expect(tilt.environment).toBe('Tilt');
+    expect(tilt.ai.provider).toBe('codex-cli');
+    expect(tilt.service.persistence.connectionStringSecretFile).toBe(
+      'deployments/local/secrets/postgres_connection_host',
+    );
+    expect(tilt.service.api.host).toBe('127.0.0.1');
+    expect(tilt.service.api.automaticLocalStudioSession).toBe(true);
+    expect(tilt.service.api.localFolderRevealEndpoint).toBeNull();
+    expect(tilt.service.api.tokenSecretFile).toBe('deployments/local/secrets/api_token');
+    expect(tilt.service.telemetry.otlpEndpoint).toBe('http://127.0.0.1:4318');
     expect(hosted.service.api.authentication).toBe('oidc-jwt');
     expect(hosted.service.api.automaticLocalStudioSession).toBe(false);
     expect(hosted.service.api.localFolderRevealEndpoint).toBeNull();

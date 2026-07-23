@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 
 import { DocumentsPanel } from './documents-panel.js';
 import { generationStudioHtml } from './index.js';
-import type { BrowserBundle, GenerationRun, LibraryEntry } from './model.js';
+import { buildDocumentLibrary, dateTime } from './model.js';
+import type { BrowserBundle, GenerationRun, LibraryEntry, PatientProfile } from './model.js';
+import { ProfilesPanel } from './profiles-panel.js';
 import type { StudioApiClient } from './studio-api.js';
 
 const repositoryRoot = path.resolve(import.meta.dirname, '../../..');
@@ -89,7 +91,7 @@ describe('Generation Studio React client', () => {
     expect(html).not.toContain('local-test-bearer-token');
   });
 
-  it('renders bundle rows collapsed and normal-weight with the requested compact label', async () => {
+  it('renders bundle rows collapsed with a truncating scenario and right-aligned metadata', async () => {
     const html = renderToStaticMarkup(
       <DocumentsPanel
         apiClient={unusedApiClient}
@@ -104,7 +106,13 @@ describe('Generation Studio React client', () => {
     );
     expect(html).toContain('<details class="case-tree">');
     expect(html).not.toContain('<details class="case-tree" open=""');
-    expect(html).toContain('HH-REACT-TEST · 1 doc types · Jul 22, 2026');
+    expect(html).toContain(
+      '<span class="bundle-scenario" title="HH-REACT-TEST">HH-REACT-TEST</span>',
+    );
+    expect(html).toContain('<span class="bundle-document-count">· 1 doc types</span>');
+    expect(html).toContain(
+      `<time class="bundle-created-at" dateTime="${run.requestedAt}">· ${dateTime(run.requestedAt)}</time>`,
+    );
     expect(html).toContain('Patient profile');
     expect(html).toContain('Synthetic Recovery');
     expect(html).toContain('data-testid="open-variant-folder"');
@@ -112,6 +120,63 @@ describe('Generation Studio React client', () => {
     const styles = await readFile(path.join(import.meta.dirname, 'styles.css'), 'utf8');
     expect(styles).toMatch(/\.bundle-summary\s*\{[^}]*font-weight:\s*400;/s);
     expect(styles).not.toMatch(/\.bundle-summary\s*\{[^}]*font-weight:\s*(?:[6-9]00|bold)/s);
+    expect(styles).toMatch(/\.bundle-scenario\s*\{[^}]*text-overflow:\s*ellipsis;/s);
+    expect(styles).toMatch(
+      /\.bundle-document-count,\s*\.bundle-created-at\s*\{[^}]*text-align:\s*right;/s,
+    );
+  });
+
+  it('orders document bundles by creation time descending', () => {
+    const newerRun: GenerationRun = {
+      ...run,
+      generationRunRecordId: 'syn-generation-run-newer',
+      requestedAt: '2026-07-23T14:00:00.000Z',
+      scenarioContentHash: 'c'.repeat(64),
+      scenarioId: 'HH-NEWER-TEST',
+    };
+    const newerBundle: BrowserBundle = {
+      ...bundle,
+      generationRunRecordId: newerRun.generationRunRecordId,
+      manifest: { ...bundle.manifest, runId: 'syn-run-newer' },
+    };
+    const ordered = buildDocumentLibrary([
+      { bundle, run, scenario: undefined },
+      { bundle: newerBundle, run: newerRun, scenario: undefined },
+    ]);
+
+    expect(ordered.map((item) => item.run.scenarioId)).toEqual(['HH-NEWER-TEST', 'HH-REACT-TEST']);
+  });
+
+  it('presents patient profiles as immediately usable layperson records', () => {
+    const profile: PatientProfile = {
+      profileId: 'syn-patient-profile-123456789abc',
+      name: "Maria's stroke recovery",
+      description: 'An older synthetic patient returning home after a stroke for rehabilitation.',
+      clinicalModel: 'post-stroke-home-health-rehabilitation',
+      ageRange: [68, 82],
+      complexity: 'high',
+      profileContentHash: 'd'.repeat(64),
+      revision: 1,
+    };
+    const html = renderToStaticMarkup(
+      <ProfilesPanel
+        apiClient={unusedApiClient}
+        assistantProvider="recorded"
+        loading={false}
+        onRefresh={async () => undefined}
+        onUseProfile={() => undefined}
+        profiles={[profile]}
+      />,
+    );
+
+    expect(html).toContain('Patient profile name');
+    expect(html).toContain('What should this patient be like? (optional)');
+    expect(html).toContain('Maria&#x27;s stroke recovery');
+    expect(html).toContain('Use to create scenario');
+    expect(html).not.toContain(profile.profileId);
+    expect(html).not.toContain(profile.clinicalModel);
+    expect(html).not.toContain('Submit for review');
+    expect(html).not.toContain('not-published');
   });
 
   it('retains the explicit connection mode when an automatic session is unavailable', () => {
@@ -138,9 +203,10 @@ describe('Generation Studio React client', () => {
     expect(viteConfig).toContain("entryFileNames: 'app.js'");
     expect(client).toContain("import { createRoot } from 'react-dom/client'");
     expect(client).toContain('createRoot(rootElement).render(<App');
-    expect(rootPackage.scripts.ui).toBe('node tools/start-generation-studio.mjs');
+    expect(rootPackage.scripts.ui).toBe('tilt up');
     expect(rootPackage.scripts.dev).toBe(rootPackage.scripts.ui);
-    expect(rootPackage.scripts['ui:logs']).toContain('generator-api generator-worker');
-    expect(rootPackage.scripts['ui:stop']).toBe('node tools/stop-generation-studio.mjs');
+    expect(rootPackage.scripts['ui:logs']).toBe('tilt logs -f generator-api generator-worker');
+    expect(rootPackage.scripts['ui:status']).toBe('tilt get uiresources');
+    expect(rootPackage.scripts['ui:stop']).toBe('tilt down');
   });
 });

@@ -1,0 +1,9 @@
+{
+  "promptTemplateId": "patient-profile-authoring",
+  "version": "1.0.0",
+  "asset": "v1.md",
+  "taskType": "patient-profile-authoring",
+  "networkPolicy": "offline",
+  "dataClassification": "synthetic",
+  "outputSchema": "schemas/productization/patient-profile-authoring-suggestion.schema.json"
+}

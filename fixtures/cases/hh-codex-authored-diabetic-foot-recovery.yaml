@@ -1,0 +1,277 @@
+schemaVersion: '1.0'
+scenarioId: 'HH-CODEX-DIABETIC-FOOT-001'
+seed: 20260722001
+purpose: 'qa-evaluation'
+dataClassification: 'synthetic'
+patient:
+  archetype: 'syn-archetype-ee34ad482f44'
+  ageRange: [58, 68]
+  sexAtBirth: 'female'
+  complexity: 'high'
+  clinicalDefinition:
+    schemaVersion: '1.0'
+    program: 'home-health'
+    primaryCondition:
+      icd10Code: 'E11.621'
+      display: 'Type 2 diabetes mellitus with foot ulcer'
+    sexAtBirth: 'female'
+    ageRange: [58, 68]
+    complexity: 'high'
+    episodeDurationDays: 45
+    documentTypes:
+      - 'active-orders'
+      - 'allergy-profile'
+      - 'discharge-summary'
+      - 'medication-profile'
+      - 'oasis-e2-assessment'
+      - 'plan-of-care'
+      - 'referral-intake'
+      - 'rn-visit-note'
+      - 'start-of-care-assessment'
+      - 'therapy-visit-note'
+    medications:
+      - name: 'Metformin'
+        dose: { value: 500, unit: 'mg' }
+        route: 'oral'
+        frequency: 'twice-daily'
+        prn: false
+        indication: 'Type 2 diabetes mellitus'
+      - name: 'Insulin glargine'
+        dose: { value: 18, unit: 'unit' }
+        route: 'subcutaneous'
+        frequency: 'at-bedtime'
+        prn: false
+        indication: 'Basal glucose control'
+      - name: 'Lisinopril'
+        dose: { value: 10, unit: 'mg' }
+        route: 'oral'
+        frequency: 'once-daily'
+        prn: false
+        indication: 'Hypertension and renal protection'
+      - name: 'Atorvastatin'
+        dose: { value: 20, unit: 'mg' }
+        route: 'oral'
+        frequency: 'once-daily-evening'
+        prn: false
+        indication: 'Cardiovascular risk reduction'
+    orders:
+      - name: 'Skilled nursing visits'
+        instructions: 'Assess the wound and perform ordered dressing care three times weekly.'
+        indication: 'Diabetic foot wound management'
+      - name: 'Plantar wound care'
+        instructions: 'Cleanse with normal saline and apply calcium alginate with dry cover dressing.'
+        indication: 'Promote moist wound healing and manage drainage'
+      - name: 'Off-loading footwear'
+        instructions: 'Wear the prescribed off-loading shoe during all weight-bearing activity.'
+        indication: 'Reduce plantar pressure during healing'
+      - name: 'Physical therapy evaluation'
+        instructions: 'Evaluate gait, transfers, balance, and safe use of the off-loading device.'
+        indication: 'Mobility limitation and fall prevention'
+    carePlanProblems:
+      - problem: 'Impaired skin integrity at the plantar foot'
+        goal: 'Wound dimensions decrease without infection during the episode'
+        intervention: 'Measure the wound and perform ordered dressing care at each skilled visit'
+      - problem: 'Unstable diabetes self-management during recovery'
+        goal: 'Patient and caregiver explain medication and glucose-response plans'
+        intervention: 'Reconcile diabetes medications and reinforce glucose monitoring and hypoglycemia response'
+      - problem: 'Impaired mobility with off-loading precautions'
+        goal: 'Patient transfers and ambulates safely with the prescribed device'
+        intervention: 'Train protected gait, transfers, and consistent off-loading-device use'
+      - problem: 'Elevated fall risk in the home'
+        goal: 'Patient remains free of falls throughout the home-health episode'
+        intervention: 'Assess hazards and reinforce walker use, clear pathways, and caregiver standby'
+    assessmentFindings:
+      - key: 'systolic-blood-pressure'
+        domain: 'cardiopulmonary'
+        label: 'Systolic blood pressure'
+        response: { kind: 'quantity', value: 132, unit: 'mmHg' }
+        clinicalSignificance: 'needs-monitoring'
+      - key: 'diastolic-blood-pressure'
+        domain: 'cardiopulmonary'
+        label: 'Diastolic blood pressure'
+        response: { kind: 'quantity', value: 78, unit: 'mmHg' }
+        clinicalSignificance: 'baseline'
+      - key: 'apical-pulse'
+        domain: 'cardiopulmonary'
+        label: 'Apical pulse'
+        response: { kind: 'quantity', value: 74, unit: 'bpm' }
+        clinicalSignificance: 'baseline'
+      - key: 'respiratory-rate'
+        domain: 'cardiopulmonary'
+        label: 'Respiratory rate'
+        response: { kind: 'quantity', value: 18, unit: 'breaths/min' }
+        clinicalSignificance: 'baseline'
+      - key: 'oral-temperature'
+        domain: 'cardiopulmonary'
+        label: 'Oral temperature'
+        response: { kind: 'quantity', value: 98.1, unit: 'degF' }
+        clinicalSignificance: 'baseline'
+      - key: 'body-weight'
+        domain: 'nutrition-hydration'
+        label: 'Body weight'
+        response: { kind: 'quantity', value: 196, unit: 'lb' }
+        clinicalSignificance: 'needs-monitoring'
+      - key: 'oxygen-saturation'
+        domain: 'cardiopulmonary'
+        label: 'Oxygen saturation on room air'
+        response: { kind: 'quantity', value: 96, unit: 'percent' }
+        clinicalSignificance: 'baseline'
+      - key: 'orientation'
+        domain: 'cognition'
+        label: 'Orientation'
+        response:
+          { kind: 'coded', display: 'Alert and oriented to person, place, time, and situation' }
+        clinicalSignificance: 'baseline'
+      - key: 'decision-making'
+        domain: 'cognition'
+        label: 'Everyday decision-making'
+        response: { kind: 'coded', display: 'Independent for routine decisions' }
+        clinicalSignificance: 'baseline'
+      - key: 'ambulation'
+        domain: 'functional-status'
+        label: 'Ambulation'
+        response: { kind: 'coded', display: 'Uses front-wheeled walker with standby assistance' }
+        clinicalSignificance: 'needs-intervention'
+      - key: 'transfers'
+        domain: 'functional-status'
+        label: 'Transfers'
+        response: { kind: 'coded', display: 'Requires contact guard assistance' }
+        clinicalSignificance: 'needs-intervention'
+      - key: 'bathing'
+        domain: 'functional-status'
+        label: 'Bathing'
+        response: { kind: 'coded', display: 'Requires setup and lower-extremity assistance' }
+        clinicalSignificance: 'needs-intervention'
+      - key: 'activity-endurance'
+        domain: 'functional-status'
+        label: 'Activity endurance'
+        response: { kind: 'coded', display: 'Tolerates five minutes of standing before rest' }
+        clinicalSignificance: 'needs-monitoring'
+      - key: 'pain-intensity'
+        domain: 'pain'
+        label: 'Foot pain intensity'
+        response: { kind: 'quantity', value: 3, unit: 'score' }
+        clinicalSignificance: 'needs-monitoring'
+      - key: 'wound-status'
+        domain: 'integumentary'
+        label: 'Plantar wound status'
+        response:
+          {
+            kind: 'coded',
+            display: 'Granulating wound with scant serous drainage and no purulence',
+          }
+        clinicalSignificance: 'needs-intervention'
+      - key: 'periwound-skin'
+        domain: 'integumentary'
+        label: 'Periwound skin'
+        response: { kind: 'coded', display: 'Intact with mild callus and no spreading erythema' }
+        clinicalSignificance: 'needs-monitoring'
+      - key: 'pressure-injury-risk'
+        domain: 'integumentary'
+        label: 'Pressure injury risk score'
+        response: { kind: 'quantity', value: 15, unit: 'score' }
+        clinicalSignificance: 'needs-monitoring'
+      - key: 'appetite'
+        domain: 'nutrition-hydration'
+        label: 'Appetite'
+        response: { kind: 'coded', display: 'Good appetite with consistent meals' }
+        clinicalSignificance: 'baseline'
+      - key: 'bowel-status'
+        domain: 'elimination'
+        label: 'Bowel status'
+        response: { kind: 'coded', display: 'Continent with regular pattern' }
+        clinicalSignificance: 'baseline'
+      - key: 'urinary-status'
+        domain: 'elimination'
+        label: 'Urinary status'
+        response: { kind: 'coded', display: 'Continent without dysuria' }
+        clinicalSignificance: 'baseline'
+      - key: 'medication-setup'
+        domain: 'medication-management'
+        label: 'Medication setup'
+        response: { kind: 'coded', display: 'Spouse fills weekly medication organizer' }
+        clinicalSignificance: 'needs-monitoring'
+      - key: 'insulin-teachback'
+        domain: 'medication-management'
+        label: 'Insulin teach-back'
+        response: { kind: 'coded', display: 'Needs reinforcement for hypoglycemia response' }
+        clinicalSignificance: 'needs-intervention'
+      - key: 'fall-risk'
+        domain: 'safety'
+        label: 'Fall risk score'
+        response: { kind: 'quantity', value: 7, unit: 'score' }
+        clinicalSignificance: 'needs-intervention'
+      - key: 'home-hazards'
+        domain: 'safety'
+        label: 'Observed home hazards'
+        response: { kind: 'coded', display: 'Narrow bathroom path limits walker access' }
+        clinicalSignificance: 'needs-intervention'
+      - key: 'mood'
+        domain: 'psychosocial'
+        label: 'Observed mood'
+        response: { kind: 'coded', display: 'Concerned but engaged in recovery plan' }
+        clinicalSignificance: 'baseline'
+      - key: 'caregiver-availability'
+        domain: 'caregiver-support'
+        label: 'Primary caregiver availability'
+        response:
+          { kind: 'coded', display: 'Spouse available daily for wound and mobility support' }
+        clinicalSignificance: 'baseline'
+      - key: 'homebound-effort'
+        domain: 'homebound-status'
+        label: 'Effort required to leave home'
+        response:
+          {
+            kind: 'coded',
+            display: 'Off-loading device and another person make leaving home taxing',
+          }
+        clinicalSignificance: 'needs-intervention'
+      - key: 'skilled-nursing-need'
+        domain: 'service-needs'
+        label: 'Skilled nursing need'
+        response:
+          { kind: 'coded', display: 'Wound assessment, dressing care, and diabetes teaching' }
+        clinicalSignificance: 'needs-intervention'
+episode:
+  program: 'home-health'
+  careSetting: 'home'
+  startDate: '2026-07-01'
+  durationDays: 45
+staff:
+  - actorId: 'rn-case-manager'
+    role: 'registered-nurse'
+    documentationStyle: 'concise'
+    correctionBehavior: 'responds-after-qa-query'
+  - actorId: 'ordering-provider'
+    role: 'physician'
+    documentationStyle: 'brief'
+  - actorId: 'physical-therapist'
+    role: 'physical-therapist'
+    documentationStyle: 'concise'
+documents:
+  vendorProfile: 'generic-post-acute-v1'
+  include:
+    - 'active-orders'
+    - 'allergy-profile'
+    - 'discharge-summary'
+    - 'medication-profile'
+    - 'oasis-e2-assessment'
+    - 'plan-of-care'
+    - 'referral-intake'
+    - 'rn-visit-note'
+    - 'start-of-care-assessment'
+    - 'therapy-visit-note'
+mistakes: []
+variants: ['base']
+outputs:
+  formats:
+    - 'canonical-json'
+    - 'fhir-r4'
+    - 'c-cda'
+    - 'page-images'
+    - 'scanner-artifacts'
+    - 'dicom'
+    - 'pdf'
+    - 'expected-qa-ledger'
+  pdf:
+    watermark: 'SYNTHETIC - NOT FOR CLINICAL USE'

@@ -70,8 +70,9 @@ function assertNarrativeContract(contract: NarrativeContract, text: string): voi
   }
   const allowed = new Set(allowedCriticalValues(contract));
   const criticalValues =
-    text.match(/\b\d+(?:\.\d+)?\s*(?:mg|L\/min|bpm|breaths\/min|degF|lb|mmHg|percent|score)\b/g) ??
-    [];
+    text.match(
+      /\b\d+(?:\.\d+)?\s*(?:g|mcg|mg|mL|unit|L\/min|bpm|breaths\/min|degF|lb|mmHg|percent|score)\b/g,
+    ) ?? [];
   for (const value of criticalValues) {
     if (!allowed.has(value.replace(/\s+/, ' '))) {
       throw new Error(`Narrative invented or altered a critical value: ${value}.`);

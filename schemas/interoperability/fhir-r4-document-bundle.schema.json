@@ -297,6 +297,7 @@
         "occurrenceDateTime": { "type": "string", "format": "date-time" },
         "authoredOn": { "type": "string", "format": "date-time" },
         "requester": { "$ref": "#/definitions/reference" },
+        "patientInstruction": { "type": "string", "minLength": 1 },
         "reasonCode": { "type": "array", "items": { "$ref": "#/definitions/codeableConcept" } },
         "quantityQuantity": { "$ref": "#/definitions/quantity" },
         "lifecycleStatus": { "type": "string", "minLength": 1 },

@@ -30,12 +30,17 @@
       "required": ["archetype", "ageRange", "sexAtBirth", "complexity"],
       "properties": {
         "archetype": {
-          "enum": [
-            "hospice-end-stage-dementia",
-            "hospice-metastatic-lung-cancer",
-            "older-adult-heart-failure-post-hospital",
-            "post-stroke-home-health-rehabilitation",
-            "working-age-mvc-polytrauma-recovery"
+          "oneOf": [
+            {
+              "enum": [
+                "hospice-end-stage-dementia",
+                "hospice-metastatic-lung-cancer",
+                "older-adult-heart-failure-post-hospital",
+                "post-stroke-home-health-rehabilitation",
+                "working-age-mvc-polytrauma-recovery"
+              ]
+            },
+            { "type": "string", "pattern": "^syn-archetype-[a-f0-9]{12}$" }
           ]
         },
         "ageRange": {
@@ -45,7 +50,10 @@
           "items": { "type": "integer", "minimum": 0, "maximum": 120 }
         },
         "sexAtBirth": { "enum": ["female", "male", "unknown"] },
-        "complexity": { "enum": ["high", "moderate"] }
+        "complexity": { "enum": ["high", "moderate"] },
+        "clinicalDefinition": {
+          "$ref": "https://synthetic-emr.example/schemas/clinical-archetype-definition-1.0.json"
+        }
       }
     },
     "episode": {
@@ -278,74 +286,104 @@
       ]
     },
     "sourceProfile": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "draftId",
-        "revision",
-        "candidateContentHash",
-        "archetypeId",
-        "displayName",
-        "summary",
-        "documentObligations",
-        "deferredDocumentObligations",
-        "baselineOnlyDocumentObligations",
-        "contentTargets"
-      ],
-      "properties": {
-        "draftId": { "type": "string", "pattern": "^syn-clinical-archetype-draft-[a-f0-9]{12}$" },
-        "revision": { "type": "integer", "minimum": 1 },
-        "candidateContentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
-        "archetypeId": {
-          "type": "string",
-          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-          "minLength": 3,
-          "maxLength": 96
-        },
-        "displayName": { "type": "string", "minLength": 3, "maxLength": 120 },
-        "summary": { "type": "string", "minLength": 20, "maxLength": 1000 },
-        "documentObligations": {
-          "type": "array",
-          "minItems": 4,
-          "uniqueItems": true,
-          "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
-        },
-        "deferredDocumentObligations": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
-        },
-        "baselineOnlyDocumentObligations": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
-        },
-        "contentTargets": {
+      "oneOf": [
+        {
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "assessmentDomains",
-            "minimumAssessmentFindings",
-            "minimumMedications",
-            "minimumOrders",
-            "minimumCarePlanProblems",
-            "narrativeDensity"
+            "draftId",
+            "revision",
+            "candidateContentHash",
+            "archetypeId",
+            "displayName",
+            "summary",
+            "documentObligations",
+            "deferredDocumentObligations",
+            "baselineOnlyDocumentObligations",
+            "contentTargets"
           ],
           "properties": {
-            "assessmentDomains": {
-              "type": "array",
-              "minItems": 3,
-              "uniqueItems": true,
-              "items": { "type": "string", "minLength": 2, "maxLength": 80 }
+            "draftId": {
+              "type": "string",
+              "pattern": "^syn-clinical-archetype-draft-[a-f0-9]{12}$"
             },
-            "minimumAssessmentFindings": { "type": "integer", "minimum": 3, "maximum": 100 },
-            "minimumMedications": { "type": "integer", "minimum": 0, "maximum": 30 },
-            "minimumOrders": { "type": "integer", "minimum": 0, "maximum": 30 },
-            "minimumCarePlanProblems": { "type": "integer", "minimum": 1, "maximum": 30 },
-            "narrativeDensity": { "enum": ["dense", "standard"] }
+            "revision": { "type": "integer", "minimum": 1 },
+            "candidateContentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+            "archetypeId": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "minLength": 3,
+              "maxLength": 96
+            },
+            "displayName": { "type": "string", "minLength": 3, "maxLength": 120 },
+            "summary": { "type": "string", "minLength": 20, "maxLength": 1000 },
+            "documentObligations": {
+              "type": "array",
+              "minItems": 4,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+            },
+            "deferredDocumentObligations": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+            },
+            "baselineOnlyDocumentObligations": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+            },
+            "contentTargets": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "assessmentDomains",
+                "minimumAssessmentFindings",
+                "minimumMedications",
+                "minimumOrders",
+                "minimumCarePlanProblems",
+                "narrativeDensity"
+              ],
+              "properties": {
+                "assessmentDomains": {
+                  "type": "array",
+                  "minItems": 3,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 2, "maxLength": 80 }
+                },
+                "minimumAssessmentFindings": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 100
+                },
+                "minimumMedications": { "type": "integer", "minimum": 0, "maximum": 30 },
+                "minimumOrders": { "type": "integer", "minimum": 0, "maximum": 30 },
+                "minimumCarePlanProblems": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30
+                },
+                "narrativeDensity": { "enum": ["dense", "standard"] }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["profileId", "revision", "profileContentHash", "name", "description"],
+          "properties": {
+            "profileId": {
+              "type": "string",
+              "pattern": "^syn-patient-profile-[a-f0-9]{12}$"
+            },
+            "revision": { "type": "integer", "minimum": 1 },
+            "profileContentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+            "name": { "type": "string", "minLength": 3, "maxLength": 120 },
+            "description": { "type": "string", "minLength": 20, "maxLength": 1000 }
           }
         }
-      }
+      ]
     },
     "outputs": {
       "type": "object",

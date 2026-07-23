@@ -50,10 +50,6 @@ function Status({ message }: { readonly message: StatusMessage }): React.JSX.Ele
   return <div className={`status ${message.kind ?? ''}`}>{message.text}</div>;
 }
 
-export function bundleRowLabel(entry: LibraryEntry): string {
-  return `${entry.run.scenarioId} · ${entry.documentTypes.length} doc types · ${dateOnly(entry.run.completedAt ?? entry.run.requestedAt)}`;
-}
-
 export function DocumentsPanel({
   apiClient,
   canOpenBundleFolders,
@@ -316,7 +312,17 @@ export function DocumentsPanel({
               return (
                 <details className="case-tree" key={entry.key}>
                   <summary>
-                    <span className="bundle-summary">{bundleRowLabel(entry)}</span>
+                    <span className="bundle-summary">
+                      <span className="bundle-scenario" title={entry.run.scenarioId}>
+                        {entry.run.scenarioId}
+                      </span>
+                      <span className="bundle-document-count">
+                        · {entry.documentTypes.length} doc types
+                      </span>
+                      <time className="bundle-created-at" dateTime={entry.run.requestedAt}>
+                        · {dateTime(entry.run.requestedAt)}
+                      </time>
+                    </span>
                   </summary>
                   <div className="case-facts">
                     <Fact name="Patient profile" value={entry.profileName} />

@@ -228,19 +228,19 @@ function formatFact(fact: RecordFact): readonly string[] {
       ];
     case 'order':
       return [
-        humanize(fact.value.treatment),
+        fact.value.display ?? humanize(fact.value.treatment),
         fact.value.flowRate
           ? `${fact.value.flowRate.value} ${fact.value.flowRate.unit}`
-          : 'Not applicable',
+          : (fact.value.instructions ?? 'Not applicable'),
         humanize(fact.value.indication),
         fact.value.effectiveStart,
         'Active',
       ];
     case 'care-plan-problem':
       return [
-        humanize(fact.value.problem),
-        humanize(fact.value.goal),
-        humanize(fact.value.intervention),
+        fact.value.problemDisplay ?? humanize(fact.value.problem),
+        fact.value.goalDisplay ?? humanize(fact.value.goal),
+        fact.value.interventionDisplay ?? humanize(fact.value.intervention),
         'Active',
       ];
     case 'intervention':
@@ -273,7 +273,7 @@ function approvedNarrativeStatements(facts: readonly RecordFact[]): string[] {
   const intervention = facts.find((fact) => fact.value.kind === 'intervention');
   if (medication?.value.kind === 'medication') {
     statements.push(
-      `Medication reconciliation includes ${medication.value.name} ${medication.value.dose.value} ${medication.value.dose.unit} by mouth, ${humanize(medication.value.frequency).toLowerCase()}, for ${humanize(medication.value.reason).toLowerCase()}.`,
+      `Medication reconciliation includes ${medication.value.name} ${medication.value.dose.value} ${medication.value.dose.unit} via the ${medication.value.route} route, ${humanize(medication.value.frequency).toLowerCase()}, for ${humanize(medication.value.reason).toLowerCase()}.`,
     );
   }
   if (symptom?.value.kind === 'symptom') {

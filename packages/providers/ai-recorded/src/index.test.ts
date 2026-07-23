@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RecordFact } from '@synthetic-emr/contracts';
+import type { PatientProfileAuthoringSuggestion, RecordFact } from '@synthetic-emr/contracts';
 
 import { RecordedLanguageModelProvider } from './index.js';
 
@@ -111,5 +111,36 @@ describe('RecordedLanguageModelProvider', () => {
     });
     expect(result.value.targetRuleIds).toEqual(['MED-001']);
     expect(result.value.name).toContain('MED-001');
+  });
+
+  it('authors a complete deterministic clinical definition for offline tests', async () => {
+    const provider = new RecordedLanguageModelProvider();
+    const result = await provider.generateStructured<PatientProfileAuthoringSuggestion>({
+      taskType: 'patient-profile-authoring',
+      promptTemplateId: 'patient-profile-authoring',
+      promptTemplateVersion: '1.0.0',
+      prompt: 'versioned prompt asset',
+      structuredInput: {
+        request: {
+          schemaVersion: '1.0',
+          name: "Maria's stroke recovery",
+          description: '',
+        },
+        existingArchetypes: [],
+      },
+      inputArtifactHashes: [],
+      outputSchema: { type: 'object' },
+      timeoutMs: 1_000,
+      networkPolicy: 'offline',
+      dataClassification: 'synthetic',
+    });
+
+    expect(result.value.clinicalDefinition.primaryCondition.icd10Code).toBe('E11.621');
+    expect(
+      result.value.clinicalDefinition.medications.map((medication) => medication.name),
+    ).toContain('Insulin glargine');
+    expect(result.value.clinicalDefinition.assessmentFindings.length).toBeGreaterThanOrEqual(28);
+    expect(result.value.originality.materialDifferences).toHaveLength(3);
+    expect(result.value.description.length).toBeGreaterThanOrEqual(20);
   });
 });

@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/patient-profile-authoring-request-1.0.json",
+  "title": "PatientProfileAuthoringRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name", "description"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "name": { "type": "string", "minLength": 3, "maxLength": 120 },
+    "description": { "type": "string", "maxLength": 2000 }
+  }
+}

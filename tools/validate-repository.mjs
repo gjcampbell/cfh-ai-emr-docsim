@@ -157,49 +157,44 @@ for (const file of configurationFiles) {
 
 const composeFile = path.join(root, 'compose.yaml');
 const compose = parseYaml(await readFile(composeFile, 'utf8'));
-const requiredServices = [
-  'postgres',
-  'otel-collector',
-  'jaeger',
-  'generator-api',
-  'generator-worker',
-];
+const requiredServices = ['postgres', 'otel-collector', 'jaeger'];
 for (const serviceName of requiredServices) {
   if (!compose.services?.[serviceName]) {
     throw new Error(`compose.yaml lacks required service ${serviceName}.`);
   }
 }
-for (const serviceName of ['postgres', 'jaeger', 'generator-api']) {
+for (const serviceName of Object.keys(compose.services ?? {})) {
+  if (!requiredServices.includes(serviceName)) {
+    throw new Error(
+      `compose.yaml service ${serviceName} is application code; local application processes belong in Tilt.`,
+    );
+  }
+  if (!compose.services[serviceName].image) {
+    throw new Error(
+      `compose.yaml service ${serviceName} must be pinned third-party infrastructure.`,
+    );
+  }
   for (const port of compose.services[serviceName].ports ?? []) {
     if (typeof port !== 'string' || !port.startsWith('127.0.0.1:')) {
       throw new Error(`compose.yaml service ${serviceName} must publish only to loopback.`);
     }
   }
 }
-for (const serviceName of ['generator-api', 'generator-worker']) {
-  const service = compose.services[serviceName];
-  if (service.read_only !== true || !service.cap_drop?.includes('ALL')) {
-    throw new Error(`compose.yaml service ${serviceName} must be read-only and drop capabilities.`);
-  }
-  const outputMount = service.volumes?.find((volume) =>
-    String(volume).startsWith('./output/runs:/app/output/runs'),
-  );
-  if (!outputMount) {
-    throw new Error(
-      `compose.yaml service ${serviceName} must mount the shared output/runs repository.`,
-    );
-  }
+if (!compose.services['otel-collector'].ports?.includes('127.0.0.1:4318:4318')) {
+  throw new Error('compose.yaml must publish OTLP/HTTP to host processes on loopback port 4318.');
 }
-if (compose.services['generator-worker'].networks?.includes('host_access')) {
-  throw new Error('The offline generator worker must not join the host-access network.');
-}
-if (
-  !compose.services['generator-api'].networks?.includes('host_access') ||
-  !compose.services['generator-api'].extra_hosts?.includes('host.docker.internal:host-gateway')
-) {
-  throw new Error(
-    'The local generator API must reach only the authenticated host folder bridge through host_access.',
-  );
+
+const tiltFile = await readFile(path.join(root, 'Tiltfile'), 'utf8');
+for (const marker of [
+  "docker_compose('compose.yaml', project_name='synthetic-emr-factory', wait=True)",
+  "local_resource('generator-api'",
+  "local_resource('generator-worker'",
+  "SYNTHETICEMR__ENVIRONMENT': 'Tilt'",
+  "SYNTHETICEMR__AI__PROVIDER': 'recorded'",
+]) {
+  if (!tiltFile.includes(marker)) {
+    throw new Error(`Tiltfile lacks required host-service marker ${marker}.`);
+  }
 }
 const migration = await readFile(
   path.join(root, 'deployments', 'postgres', '001_service_state.sql'),

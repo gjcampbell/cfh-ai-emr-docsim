@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "release": "0.16.0-qualified-distinct-presentation-previews",
+  "release": "0.18.0-codex-authored-clinical-archetypes",
   "status": "phase-7-automated-slice-complete-external-certification-and-human-gates-pending",
   "implemented": [
     "strict-versioned-contracts-and-artifact-envelopes",
@@ -61,7 +61,7 @@
     "independent-role-human-review-state-machine",
     "persisted-legal-hold-aware-dry-run-retention-evaluations",
     "one-hundred-scenario-campaign-performance-smoke-test",
-    "containerized-postgresql-filesystem-collector-and-trace-viewer-local-service-profile",
+    "tilt-orchestrated-host-api-worker-with-containerized-third-party-local-infrastructure",
     "typed-comprehensive-home-health-assessment-facts",
     "dense-home-health-document-specific-projections",
     "home-health-richness-v1-density-gates",
@@ -72,7 +72,7 @@
     "react-and-vite-generation-studio-client",
     "envelope-aware-hash-verification-for-browseable-expected-qa-json",
     "document-centric-generation-studio-library-with-explained-variant-file-drill-in-and-expected-issues",
-    "collapsed-by-default-document-bundle-rows-with-normal-weight-scenario-type-count-and-generation-date-labels",
+    "newest-first-collapsed-document-bundle-rows-with-truncating-scenario-and-right-aligned-type-count-and-creation-date-time",
     "canonical-occurrence-sorted-document-browser-with-multiformat-previews",
     "read-only-local-monaco-json-document-previews",
     "editable-local-monaco-scenario-json-authoring",
@@ -80,7 +80,7 @@
     "authenticated-loopback-host-bridge-for-filesystem-variant-folder-reveal-without-browser-storage-locators",
     "generation-studio-run-browser-and-safe-completed-bundle-preview",
     "controlled-scenario-template-editor-with-compiler-validation",
-    "immutable-workspace-scoped-clinical-archetype-draft-revisions",
+    "assistant-created-ready-to-use-workspace-scoped-patient-profiles",
     "sixteen-document-dense-heart-failure-projections",
     "cross-document-medication-order-plan-assessment-snapshots",
     "complete-controlled-content-for-thirteen-industry-document-types",
@@ -92,14 +92,18 @@
     "collapsed-by-default-expected-issues-disclosure",
     "immutable-base-linked-targeted-variant-authoring",
     "schema-and-compiler-gated-language-model-scenario-authoring-suggestions",
-    "profile-linked-language-model-scenario-drafts-bound-to-named-typed-clinical-implementations",
+    "profile-linked-language-model-scenario-drafts-bound-to-embedded-canonical-clinical-definitions",
+    "layperson-codex-archetype-authoring-with-hidden-content-derived-identifiers",
+    "strict-generated-archetype-medication-order-care-plan-and-assessment-contract",
+    "duplicate-condition-and-near-duplicate-profile-rejection",
+    "gpt-5-6-sol-max-effort-default-local-studio-authoring",
     "exact-profile-selected-document-obligations-without-program-wide-document-injection",
     "automatic-scenario-identity-and-qualified-vendor-presentation-preview-selection",
     "evidence-backed-vendor-inspired-synthetic-preview-generation",
     "distinct-controlled-synthetic-comparison-themes-with-not-vendor-appearance-disclosures",
     "available-rule-constrained-language-model-targeted-variant-suggestions",
-    "authenticated-loopback-codex-cli-authoring-bridge-for-local-compose",
-    "catalog-backed-patient-profile-document-and-clinical-area-multi-selects",
+    "direct-host-codex-cli-authoring-for-local-tilt",
+    "legacy-patient-profile-proposal-read-normalization",
     "strict-run-bundle-completion-marker-contract"
   ],
   "plannedNext": [
@@ -122,7 +126,7 @@
     "No proprietary product/version authority is present, so the vendor export gate remains closed.",
     "DICOM output is limited to a visibly synthetic non-diagnostic Secondary Capture calibration object.",
     "The repository DICOM checks are internal and do not claim external conformance certification.",
-    "The local Compose service profile is operationally tested but is not a production security, availability, disaster-recovery, or compliance certification.",
+    "The local Tilt profile with Compose-managed third-party infrastructure is operationally tested but is not a production security, availability, disaster-recovery, or compliance certification.",
     "Hosted OIDC verifies issuer, audience, signature, and tenant/workspace claims; TLS termination, identity-provider policy, key rotation, and secret-manager operations remain deployment responsibilities.",
     "The standalone worker currently consumes one configured tenant/workspace scope; broader hosted scope discovery requires an explicit tenant registry.",
     "Template Studio validates drafts only and cannot publish a catalog release or approve a golden.",
@@ -135,7 +139,8 @@
     "The industry taxonomy contains seventeen families, while thirteen document types currently have complete renderable definitions and controlled clinical fixtures.",
     "Occurrence schedules create distinct time-cutoff document instances but do not invent new clinical measurements; later occurrences repeat earlier facts unless the case ledger contains newer facts.",
     "The automatic Generation Studio session requires the explicit loopback Service-profile deployment flag and is not hosted identity; unrelated local processes remain inside the trusted-machine boundary.",
-    "Clinical archetype drafts remain proposals unless a named typed implementation exists. The maintained motor-vehicle polytrauma profile is implemented; unmatched profiles fail explicitly instead of borrowing an unrelated clinical baseline.",
-    "The default recorded authoring provider is deterministic and does not interpret arbitrary scenario instructions; instruction-aware drafting requires an explicitly configured, installed, and authenticated Codex CLI."
+    "Codex-authored clinical definitions are structurally and deterministically validated but are synthetic simulation inputs, not clinically approved treatment plans; external medical review is outside this layperson profile workflow.",
+    "Duplicate prevention rejects exact primary-condition reuse and high lexical similarity, but it cannot prove global novelty beyond the archetypes visible in the current workspace and maintained catalog.",
+    "The recorded authoring provider is a deterministic offline fixture; the default local Studio authoring path requires an installed and authenticated Codex CLI."
   ]
 }

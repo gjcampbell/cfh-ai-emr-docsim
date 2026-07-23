@@ -2,7 +2,7 @@ import type {
   ArtifactEnvelope,
   CaseLedger,
   CampaignPlan,
-  ClinicalArchetypeDraftRecord,
+  StoredPatientProfileRecord,
   DicomSecondaryCaptureArtifact,
   DocumentAst,
   GenerationRunRecord,
@@ -24,7 +24,11 @@ import type {
 
 export interface LanguageModelRequest {
   readonly taskType:
-    'health-check' | 'narrative-realization' | 'scenario-authoring' | 'targeted-variant-authoring';
+    | 'health-check'
+    | 'narrative-realization'
+    | 'patient-profile-authoring'
+    | 'scenario-authoring'
+    | 'targeted-variant-authoring';
   readonly promptTemplateId: string;
   readonly promptTemplateVersion: string;
   readonly prompt: string;
@@ -261,12 +265,12 @@ export abstract class RunBundleFolderOpener {
 }
 
 export abstract class ClinicalArchetypeDraftRepository {
-  abstract save(record: ClinicalArchetypeDraftRecord): Promise<void>;
+  abstract save(record: StoredPatientProfileRecord): Promise<void>;
   abstract get(
     scope: TenantWorkspaceScope,
-    draftId: string,
-  ): Promise<ClinicalArchetypeDraftRecord | null>;
-  abstract list(scope: TenantWorkspaceScope): Promise<readonly ClinicalArchetypeDraftRecord[]>;
+    profileId: string,
+  ): Promise<StoredPatientProfileRecord | null>;
+  abstract list(scope: TenantWorkspaceScope): Promise<readonly StoredPatientProfileRecord[]>;
 }
 
 export abstract class HumanReviewRepository {

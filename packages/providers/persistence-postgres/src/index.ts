@@ -4,7 +4,7 @@ import { Pool, type PoolClient } from 'pg';
 
 import type {
   CampaignPlan,
-  ClinicalArchetypeDraftRecord,
+  StoredPatientProfileRecord,
   GenerationRunRecord,
   HumanReviewRecord,
   RetentionEvaluation,
@@ -549,7 +549,15 @@ export class PostgresClinicalArchetypeDraftRepository extends ClinicalArchetypeD
     super();
   }
 
-  override async save(record: ClinicalArchetypeDraftRecord): Promise<void> {
+  override async save(record: StoredPatientProfileRecord): Promise<void> {
+    const profileId = 'profileId' in record ? record.profileId : record.draftId;
+    const profileKey =
+      ('name' in record ? record.name : record.candidate.archetypeId)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || profileId;
+    const contentHash =
+      'profileContentHash' in record ? record.profileContentHash : record.candidateContentHash;
     await scoped(this.pool, record, async (client) => {
       await client.query(
         `INSERT INTO service_clinical_archetype_drafts
@@ -559,10 +567,10 @@ export class PostgresClinicalArchetypeDraftRepository extends ClinicalArchetypeD
         [
           record.tenantId,
           record.workspaceId,
-          record.draftId,
-          record.candidate.archetypeId,
+          profileId,
+          profileKey,
           record.revision,
-          record.candidateContentHash,
+          contentHash,
           record,
           record.createdAt,
         ],
@@ -570,7 +578,7 @@ export class PostgresClinicalArchetypeDraftRepository extends ClinicalArchetypeD
       const existing = await client.query<JsonMatchRow>(
         `SELECT record = $4::jsonb AS matches FROM service_clinical_archetype_drafts
          WHERE tenant_id=$1 AND workspace_id=$2 AND draft_id=$3`,
-        [record.tenantId, record.workspaceId, record.draftId, record],
+        [record.tenantId, record.workspaceId, profileId, record],
       );
       if (existing.rows[0]?.matches !== true) {
         throw new Error('A clinical archetype draft revision is immutable.');
@@ -580,23 +588,21 @@ export class PostgresClinicalArchetypeDraftRepository extends ClinicalArchetypeD
 
   override async get(
     scope: TenantWorkspaceScope,
-    draftId: string,
-  ): Promise<ClinicalArchetypeDraftRecord | null> {
+    profileId: string,
+  ): Promise<StoredPatientProfileRecord | null> {
     return scoped(this.pool, scope, async (client) => {
-      const result = await client.query<JsonRow<ClinicalArchetypeDraftRecord>>(
+      const result = await client.query<JsonRow<StoredPatientProfileRecord>>(
         `SELECT record FROM service_clinical_archetype_drafts
          WHERE tenant_id=$1 AND workspace_id=$2 AND draft_id=$3`,
-        [scope.tenantId, scope.workspaceId, draftId],
+        [scope.tenantId, scope.workspaceId, profileId],
       );
       return result.rows[0]?.record ?? null;
     });
   }
 
-  override async list(
-    scope: TenantWorkspaceScope,
-  ): Promise<readonly ClinicalArchetypeDraftRecord[]> {
+  override async list(scope: TenantWorkspaceScope): Promise<readonly StoredPatientProfileRecord[]> {
     return scoped(this.pool, scope, async (client) => {
-      const result = await client.query<JsonRow<ClinicalArchetypeDraftRecord>>(
+      const result = await client.query<JsonRow<StoredPatientProfileRecord>>(
         `SELECT record FROM service_clinical_archetype_drafts
          WHERE tenant_id=$1 AND workspace_id=$2
          ORDER BY archetype_id,revision DESC`,

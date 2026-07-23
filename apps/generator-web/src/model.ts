@@ -11,9 +11,12 @@ export interface ScenarioSpecification {
     archetype: string;
     ageRange: number[];
     complexity: string;
+    sexAtBirth?: string;
+    clinicalDefinition?: ClinicalArchetypeDefinition;
   };
   episode: {
     program: string;
+    durationDays?: number;
   };
   documents: {
     include: string[];
@@ -22,8 +25,11 @@ export interface ScenarioSpecification {
   };
   mistakes: Array<{ targetRule: string }>;
   sourceProfile?: {
-    draftId: string;
-    deferredDocumentObligations: string[];
+    profileId: string;
+    revision: number;
+    profileContentHash: string;
+    name: string;
+    description: string;
   };
 }
 
@@ -132,26 +138,26 @@ export interface LibraryEntry {
   readonly variants: Readonly<Record<string, BrowserBundle>>;
 }
 
-export interface ClinicalArchetypeDraft {
-  readonly candidate: {
-    readonly ageRange: readonly number[];
-    readonly archetypeId: string;
-    readonly complexity: string;
-    readonly contentTargets: {
-      readonly minimumAssessmentFindings: number;
-      readonly minimumCarePlanProblems: number;
-      readonly minimumMedications: number;
-      readonly minimumOrders: number;
-    };
-    readonly displayName: string;
-    readonly documentObligations: readonly string[];
-    readonly programs: readonly string[];
-    readonly summary: string;
-  };
-  readonly candidateContentHash: string;
-  readonly draftId: string;
-  readonly generationEligibility: string;
+export interface PatientProfile {
+  readonly profileId: string;
+  readonly name: string;
+  readonly description: string;
+  readonly clinicalModel: string;
+  readonly ageRange: readonly number[];
+  readonly complexity: string;
+  readonly clinicalDefinition?: ClinicalArchetypeDefinition;
+  readonly profileContentHash: string;
   readonly revision: number;
+}
+
+export interface ClinicalArchetypeDefinition {
+  readonly program: string;
+  readonly sexAtBirth: string;
+  readonly ageRange: readonly number[];
+  readonly complexity: string;
+  readonly episodeDurationDays: number;
+  readonly documentTypes: readonly string[];
+  readonly [key: string]: JsonValue;
 }
 
 export interface VendorProfile {
@@ -162,17 +168,6 @@ export interface VendorProfile {
   readonly publicationStatus: string;
   readonly restrictions: readonly string[];
   readonly syntheticPreviewTheme: string;
-}
-
-export interface DocumentTypeDefinition {
-  readonly documentType: string;
-  readonly title?: string;
-}
-
-export interface DocumentCatalogResponse {
-  readonly definitions?: readonly DocumentTypeDefinition[];
-  readonly documentType?: string;
-  readonly title?: string;
 }
 
 export interface JsonSchema {
@@ -388,10 +383,16 @@ export function buildDocumentLibrary(records: readonly LoadedBundleRecord[]): Li
       documents,
     };
   }
-  return [...grouped.values()].map((entry) => ({
-    ...entry,
-    documentTypes: [...entry.documentTypes].sort(),
-  }));
+  return [...grouped.values()]
+    .map((entry) => ({
+      ...entry,
+      documentTypes: [...entry.documentTypes].sort(),
+    }))
+    .sort(
+      (left, right) =>
+        right.run.requestedAt.localeCompare(left.run.requestedAt) ||
+        right.run.generationRunRecordId.localeCompare(left.run.generationRunRecordId),
+    );
 }
 
 export function vendorProfileAvailable(profile: VendorProfile): boolean {
@@ -401,19 +402,6 @@ export function vendorProfileAvailable(profile: VendorProfile): boolean {
     (profile.fidelityLevel === 'vendor-inspired' &&
       profile.publicationStatus === 'candidate-public-evidence' &&
       profile.allowedUse === 'synthetic-test-artifacts-only')
-  );
-}
-
-export function polytraumaProfile(draft: ClinicalArchetypeDraft): boolean {
-  const text =
-    `${draft.candidate.archetypeId} ${draft.candidate.displayName} ${draft.candidate.summary}`.toLowerCase();
-  return (
-    (text.includes('polytrauma') ||
-      text.includes('motor-vehicle') ||
-      text.includes('motor vehicle')) &&
-    ['emergency-department-note', 'operative-note', 'inpatient-admission-history-physical'].every(
-      (documentType) => draft.candidate.documentObligations.includes(documentType),
-    )
   );
 }
 

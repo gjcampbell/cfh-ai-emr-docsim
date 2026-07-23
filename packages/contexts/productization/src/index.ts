@@ -1,5 +1,6 @@
 import type {
   CampaignPlan,
+  ClinicalArchetypeDefinition,
   ClinicalArchetypeCandidate,
   ClinicalArchetypeDraftRecord,
   GenerationRunRecord,
@@ -7,6 +8,11 @@ import type {
   HumanReviewRole,
   HumanReviewTargetType,
   InitialDocumentType,
+  MaintainedPatientClinicalModel,
+  PatientClinicalModel,
+  PatientProfileAuthoringRequest,
+  PatientProfileAuthoringSuggestion,
+  PatientProfileRecord,
   ProfileScenarioAuthoringRequest,
   RetentionArtifactDescriptor,
   RetentionEvaluation,
@@ -15,13 +21,19 @@ import type {
   ScenarioSpecification,
   ServiceTelemetryEvent,
   ServiceWorkItem,
+  StoredPatientProfileRecord,
   TargetedScenarioVariant,
   TargetedVariantAuthoringRequest,
   TargetedVariantAuthoringSuggestion,
   TargetedVariantRequest,
   TenantWorkspacePolicy,
 } from '@synthetic-emr/contracts';
-import { sha256, stableStringify, syntheticId } from '@synthetic-emr/domain-kernel';
+import {
+  clinicalQuantity,
+  sha256,
+  stableStringify,
+  syntheticId,
+} from '@synthetic-emr/domain-kernel';
 import type {
   CampaignSubmissionProvider,
   ClinicalArchetypeDraftRepository,
@@ -48,18 +60,367 @@ const targetDocuments: Readonly<
   'TMP-001': ['recertification'],
 };
 
-function isPolytraumaProfile(draft: ClinicalArchetypeDraftRecord): boolean {
-  const text =
-    `${draft.candidate.archetypeId} ${draft.candidate.displayName} ${draft.candidate.summary}`.toLowerCase();
-  const documents = new Set(draft.candidate.documentObligations);
-  return (
-    (text.includes('polytrauma') ||
-      text.includes('motor-vehicle') ||
-      text.includes('motor vehicle')) &&
-    ['emergency-department-note', 'operative-note', 'inpatient-admission-history-physical'].every(
-      (documentType) => documents.has(documentType),
-    )
+const modelKeywords: Readonly<Record<MaintainedPatientClinicalModel, readonly string[]>> = {
+  'hospice-end-stage-dementia': ['dementia', 'memory', 'cognitive', 'hospice'],
+  'hospice-metastatic-lung-cancer': ['cancer', 'lung', 'metastatic', 'hospice'],
+  'older-adult-heart-failure-post-hospital': ['cardiac', 'cardiopulmonary', 'heart', 'hospital'],
+  'post-stroke-home-health-rehabilitation': ['stroke', 'neurologic', 'rehabilitation'],
+  'working-age-mvc-polytrauma-recovery': [
+    'motor',
+    'physical',
+    'polytrauma',
+    'therapy',
+    'trauma',
+    'young',
+  ],
+};
+
+const maintainedClinicalModels: Readonly<
+  Record<
+    MaintainedPatientClinicalModel,
+    {
+      readonly conditionCode: string;
+      readonly condition: string;
+      readonly program: 'home-health' | 'hospice';
+    }
+  >
+> = {
+  'hospice-end-stage-dementia': {
+    conditionCode: 'G30.9',
+    condition: 'End-stage dementia',
+    program: 'hospice',
+  },
+  'hospice-metastatic-lung-cancer': {
+    conditionCode: 'C34.90',
+    condition: 'Metastatic lung cancer',
+    program: 'hospice',
+  },
+  'older-adult-heart-failure-post-hospital': {
+    conditionCode: 'I50.9',
+    condition: 'Heart failure after hospitalization',
+    program: 'home-health',
+  },
+  'post-stroke-home-health-rehabilitation': {
+    conditionCode: 'I63.9',
+    condition: 'Post-stroke rehabilitation',
+    program: 'home-health',
+  },
+  'working-age-mvc-polytrauma-recovery': {
+    conditionCode: 'T07.XXXA',
+    condition: 'Multisystem motor-vehicle trauma recovery',
+    program: 'home-health',
+  },
+};
+
+const homeHealthOnlyDocuments = new Set<InitialDocumentType>([
+  'oasis-e2-assessment',
+  'therapy-visit-note',
+]);
+const hospiceOnlyDocuments = new Set<InitialDocumentType>([
+  'bereavement-plan',
+  'chaplain-note',
+  'death-visit-summary',
+  'hope-assessment',
+  'idg-note',
+]);
+const requiredDocuments: Readonly<
+  Record<'home-health' | 'hospice', readonly InitialDocumentType[]>
+> = {
+  'home-health': [
+    'active-orders',
+    'allergy-profile',
+    'discharge-summary',
+    'medication-profile',
+    'oasis-e2-assessment',
+    'plan-of-care',
+    'referral-intake',
+    'rn-visit-note',
+    'start-of-care-assessment',
+  ],
+  hospice: [
+    'active-orders',
+    'allergy-profile',
+    'death-visit-summary',
+    'discharge-summary',
+    'hope-assessment',
+    'idg-note',
+    'medication-profile',
+    'plan-of-care',
+    'referral-intake',
+    'rn-visit-note',
+    'start-of-care-assessment',
+  ],
+};
+
+function normalizedTokens(value: string): Set<string> {
+  return new Set(
+    value
+      .toLocaleLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((token) => token.length >= 3),
   );
+}
+
+function lexicalSimilarity(left: string, right: string): number {
+  const leftTokens = normalizedTokens(left);
+  const rightTokens = normalizedTokens(right);
+  const union = new Set([...leftTokens, ...rightTokens]);
+  if (!union.size) return 0;
+  return [...leftTokens].filter((token) => rightTokens.has(token)).length / union.size;
+}
+
+function assertClinicalDefinition(definition: ClinicalArchetypeDefinition): void {
+  if (definition.ageRange[0] > definition.ageRange[1]) {
+    throw new Error('The authored clinical definition has an invalid age range.');
+  }
+  const required = requiredDocuments[definition.program];
+  const missing = required.filter(
+    (documentType) => !definition.documentTypes.includes(documentType),
+  );
+  if (missing.length) {
+    throw new Error(
+      `The authored ${definition.program} definition is missing required documents: ${missing.join(', ')}.`,
+    );
+  }
+  const incompatible = definition.documentTypes.filter((documentType) =>
+    definition.program === 'hospice'
+      ? homeHealthOnlyDocuments.has(documentType)
+      : hospiceOnlyDocuments.has(documentType),
+  );
+  if (incompatible.length) {
+    throw new Error(
+      `The authored clinical definition includes program-incompatible documents: ${incompatible.join(', ')}.`,
+    );
+  }
+  const medicationNames = definition.medications.map((medication) =>
+    medication.name.toLocaleLowerCase(),
+  );
+  if (new Set(medicationNames).size !== medicationNames.length) {
+    throw new Error('The authored clinical definition repeats a medication.');
+  }
+  const placeholderMedication = definition.medications.find((medication) =>
+    /\b(?:drug|medication|placeholder|synthetic example|unknown)\b/i.test(medication.name),
+  );
+  if (placeholderMedication) {
+    throw new Error(
+      `Medication ${placeholderMedication.name} is not a real generic medication name.`,
+    );
+  }
+  const invalidPrn = definition.medications.find(
+    (medication) => medication.prn !== medication.frequency.includes('as-needed'),
+  );
+  if (invalidPrn) {
+    throw new Error(`Medication ${invalidPrn.name} has inconsistent PRN instructions.`);
+  }
+  for (const medication of definition.medications) {
+    clinicalQuantity(medication.dose.value, medication.dose.unit);
+  }
+  const orderNames = definition.orders.map((order) => order.name.toLocaleLowerCase());
+  if (new Set(orderNames).size !== orderNames.length) {
+    throw new Error('The authored clinical definition repeats an order.');
+  }
+  const carePlanProblems = definition.carePlanProblems.map((problem) =>
+    problem.problem.toLocaleLowerCase(),
+  );
+  if (new Set(carePlanProblems).size !== carePlanProblems.length) {
+    throw new Error('The authored clinical definition repeats a care-plan problem.');
+  }
+  const findingKeys = definition.assessmentFindings.map((finding) => finding.key);
+  if (new Set(findingKeys).size !== findingKeys.length) {
+    throw new Error('The authored clinical definition repeats an assessment finding key.');
+  }
+  for (const finding of definition.assessmentFindings) {
+    if (finding.response.kind === 'quantity') {
+      clinicalQuantity(finding.response.value, finding.response.unit);
+    }
+  }
+}
+
+export class DuplicateClinicalArchetypeError extends Error {}
+
+const modelOutputUnsupportedKeywords = new Set([
+  '$id',
+  '$schema',
+  'exclusiveMaximum',
+  'exclusiveMinimum',
+  'format',
+  'maxItems',
+  'maxLength',
+  'maximum',
+  'minItems',
+  'minLength',
+  'minimum',
+  'pattern',
+  'title',
+  'uniqueItems',
+]);
+
+function modelOutputShapeSchema(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(modelOutputShapeSchema);
+  if (!value || typeof value !== 'object') return value;
+  const output: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (modelOutputUnsupportedKeywords.has(key)) continue;
+    output[key === 'oneOf' ? 'anyOf' : key] = modelOutputShapeSchema(child);
+  }
+  const typeOfLiteral = (literal: unknown): string => {
+    if (literal === null) return 'null';
+    if (Array.isArray(literal)) return 'array';
+    return typeof literal === 'object' ? 'object' : typeof literal;
+  };
+  if (!output['type'] && 'const' in output) {
+    output['type'] = typeOfLiteral(output['const']);
+  }
+  if (!output['type'] && Array.isArray(output['enum']) && output['enum'].length) {
+    output['type'] = typeOfLiteral(output['enum'][0]);
+  }
+  return output;
+}
+
+function limited(value: string, maximum: number): string {
+  return value.trim().slice(0, maximum).trimEnd();
+}
+
+function uniqueStrings(values: readonly string[]): string[] {
+  return [...new Set(values)];
+}
+
+function normalizePatientProfileSuggestion(
+  suggestion: PatientProfileAuthoringSuggestion,
+): PatientProfileAuthoringSuggestion {
+  const definition = suggestion.clinicalDefinition;
+  const usedFindingKeys = new Set<string>();
+  const assessmentFindings = definition.assessmentFindings.slice(0, 60).map((finding, index) => {
+    const base =
+      finding.key
+        .toLocaleLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 72) || `finding-${index + 1}`;
+    let key = base;
+    let duplicate = 2;
+    while (usedFindingKeys.has(key)) {
+      key = `${base.slice(0, 72)}-${duplicate}`;
+      duplicate += 1;
+    }
+    usedFindingKeys.add(key);
+    return {
+      ...finding,
+      key,
+      label: limited(finding.label, 120),
+      response:
+        finding.response.kind === 'coded'
+          ? { ...finding.response, display: limited(finding.response.display, 180) }
+          : finding.response,
+    };
+  });
+  const materialDifferences = uniqueStrings(
+    suggestion.originality.materialDifferences.map((difference) => limited(difference, 180)),
+  ).slice(0, 8);
+  return {
+    ...suggestion,
+    description: limited(suggestion.description, 1_000),
+    clinicalDefinition: {
+      ...definition,
+      primaryCondition: {
+        ...definition.primaryCondition,
+        display: limited(definition.primaryCondition.display, 120),
+      },
+      documentTypes: [...new Set(definition.documentTypes)].slice(0, 21),
+      medications: definition.medications.slice(0, 12).map((medication) => ({
+        ...medication,
+        name: limited(medication.name, 80),
+        indication: limited(medication.indication, 120),
+      })),
+      orders: definition.orders.slice(0, 12).map((order) => ({
+        name: limited(order.name, 100),
+        instructions: limited(order.instructions, 240),
+        indication: limited(order.indication, 120),
+      })),
+      carePlanProblems: definition.carePlanProblems.slice(0, 12).map((problem) => ({
+        problem: limited(problem.problem, 120),
+        goal: limited(problem.goal, 180),
+        intervention: limited(problem.intervention, 240),
+      })),
+      assessmentFindings,
+    },
+    originality: {
+      nearestExistingProfile: limited(suggestion.originality.nearestExistingProfile, 120),
+      differentiationSummary: limited(suggestion.originality.differentiationSummary, 500),
+      materialDifferences,
+    },
+  };
+}
+
+export function isPatientProfileRecord(
+  value: StoredPatientProfileRecord,
+): value is PatientProfileRecord {
+  return 'profileId' in value;
+}
+
+function isMaintainedClinicalModel(
+  value: PatientClinicalModel,
+): value is MaintainedPatientClinicalModel {
+  return value in modelKeywords;
+}
+
+function compatibleModel(
+  legacy: ClinicalArchetypeDraftRecord,
+  templates: readonly ScenarioSpecification[],
+): PatientClinicalModel {
+  const text =
+    `${legacy.candidate.archetypeId} ${legacy.candidate.displayName} ${legacy.candidate.summary}`.toLowerCase();
+  const requestedDocuments = new Set(legacy.candidate.documentObligations);
+  const compatible = templates.filter((template) =>
+    legacy.candidate.programs.includes(template.episode.program),
+  );
+  const candidates = compatible.length ? compatible : templates;
+  const scored = candidates.map((template) => ({
+    model: template.patient.archetype,
+    score:
+      template.documents.include.filter((documentType) => requestedDocuments.has(documentType))
+        .length +
+      (isMaintainedClinicalModel(template.patient.archetype)
+        ? modelKeywords[template.patient.archetype].filter((keyword) => text.includes(keyword))
+            .length * 6
+        : 0),
+  }));
+  return (
+    scored.sort(
+      (left, right) => right.score - left.score || left.model.localeCompare(right.model),
+    )[0]?.model ?? 'older-adult-heart-failure-post-hospital'
+  );
+}
+
+export function normalizePatientProfile(
+  stored: StoredPatientProfileRecord,
+  templates: readonly ScenarioSpecification[],
+): PatientProfileRecord {
+  if (isPatientProfileRecord(stored)) return stored;
+  const semanticProfile = {
+    name: stored.candidate.displayName,
+    description: stored.candidate.summary,
+    clinicalModel: compatibleModel(stored, templates),
+    ageRange: stored.candidate.ageRange,
+    complexity: stored.candidate.complexity,
+  } as const;
+  const profileContentHash = sha256(semanticProfile);
+  return {
+    schemaVersion: '1.0',
+    profileId: syntheticId('patient-profile', {
+      legacyDraftId: stored.draftId,
+      profileContentHash,
+    }),
+    tenantId: stored.tenantId,
+    workspaceId: stored.workspaceId,
+    revision: stored.revision,
+    ...semanticProfile,
+    profileContentHash,
+    createdBy: stored.authoredBy,
+    createdAt: stored.createdAt,
+    synthetic: true,
+    dataClassification: 'synthetic',
+  };
 }
 
 function staffForDocuments(
@@ -152,7 +513,11 @@ export function createTargetedVariantRequest(input: {
 }
 
 export interface AuthoringAssistantPromptAsset {
-  readonly id: 'profile-scenario-authoring' | 'scenario-authoring' | 'targeted-variant-authoring';
+  readonly id:
+    | 'patient-profile-authoring'
+    | 'profile-scenario-authoring'
+    | 'scenario-authoring'
+    | 'targeted-variant-authoring';
   readonly version: '1.0.0';
   readonly content: string;
 }
@@ -165,6 +530,7 @@ export interface AvailableTargetedFailure {
 export class AuthoringAssistantService {
   public constructor(
     private readonly provider: LanguageModelProvider,
+    private readonly patientProfilePrompt: AuthoringAssistantPromptAsset,
     private readonly scenarioPrompt: AuthoringAssistantPromptAsset,
     private readonly profileScenarioPrompt: AuthoringAssistantPromptAsset,
     private readonly targetedVariantPrompt: AuthoringAssistantPromptAsset,
@@ -172,6 +538,59 @@ export class AuthoringAssistantService {
     private readonly compileScenario: (scenario: unknown) => void,
     private readonly timeoutMs: number,
   ) {}
+
+  async draftPatientProfile(
+    request: PatientProfileAuthoringRequest,
+    templates: readonly ScenarioSpecification[],
+    existingProfiles: readonly PatientProfileRecord[] = [],
+  ): Promise<PatientProfileAuthoringSuggestion> {
+    this.schemas.assert(SchemaIds.patientProfileAuthoringRequest, request);
+    const existingArchetypes = [
+      ...Object.entries(maintainedClinicalModels).map(([clinicalModel, model]) => ({
+        profileName: clinicalModel,
+        description: model.condition,
+        program: model.program,
+        primaryCondition: { icd10Code: model.conditionCode, display: model.condition },
+      })),
+      ...existingProfiles.map((profile) => ({
+        profileName: profile.name,
+        description: profile.description,
+        program:
+          profile.clinicalDefinition?.program ??
+          templates.find((template) => template.patient.archetype === profile.clinicalModel)
+            ?.episode.program ??
+          'home-health',
+        primaryCondition: profile.clinicalDefinition?.primaryCondition ?? null,
+        medicationNames:
+          profile.clinicalDefinition?.medications.map((medication) => medication.name) ?? [],
+        orderNames: profile.clinicalDefinition?.orders.map((order) => order.name) ?? [],
+        carePlanProblems:
+          profile.clinicalDefinition?.carePlanProblems.map((problem) => problem.problem) ?? [],
+      })),
+    ];
+    const structuredInput = { request, existingArchetypes };
+    const outputSchema = this.schemas.schema(SchemaIds.patientProfileAuthoringSuggestion);
+    const outputProperties = outputSchema['properties'] as Record<string, unknown>;
+    outputProperties['clinicalDefinition'] = this.schemas.schema(
+      SchemaIds.clinicalArchetypeDefinition,
+    );
+    const response = await this.provider.generateStructured<PatientProfileAuthoringSuggestion>({
+      taskType: 'patient-profile-authoring',
+      promptTemplateId: this.patientProfilePrompt.id,
+      promptTemplateVersion: this.patientProfilePrompt.version,
+      prompt: `${this.patientProfilePrompt.content}\n\nPATIENT PROFILE REQUEST JSON:\n${stableStringify(structuredInput)}`,
+      structuredInput,
+      inputArtifactHashes: [sha256(structuredInput)],
+      outputSchema: modelOutputShapeSchema(outputSchema) as Record<string, unknown>,
+      timeoutMs: this.timeoutMs,
+      networkPolicy: 'offline',
+      dataClassification: 'synthetic',
+    });
+    const suggestion = normalizePatientProfileSuggestion(response.value);
+    this.schemas.assert(SchemaIds.patientProfileAuthoringSuggestion, suggestion);
+    assertClinicalDefinition(suggestion.clinicalDefinition);
+    return suggestion;
+  }
 
   async draftScenario(request: ScenarioAuthoringRequest): Promise<ScenarioSpecification> {
     this.schemas.assert(SchemaIds.scenarioAuthoringRequest, request);
@@ -221,73 +640,71 @@ export class AuthoringAssistantService {
 
   async draftScenarioFromProfile(
     request: ProfileScenarioAuthoringRequest,
-    draft: ClinicalArchetypeDraftRecord,
+    profile: PatientProfileRecord,
   ): Promise<ScenarioSpecification> {
     this.schemas.assert(SchemaIds.profileScenarioAuthoringRequest, request);
-    this.schemas.assert(SchemaIds.clinicalArchetypeDraftRecord, draft);
+    this.schemas.assert(SchemaIds.patientProfileRecord, profile);
     if (request.scenario.variants.length !== 1 || request.scenario.variants[0] !== 'base') {
       throw new ProfileScenarioAuthoringError(
         'Profile-assisted authoring requires an immutable base-only starting point.',
       );
     }
-    if (!draft.candidate.programs.includes(request.scenario.episode.program)) {
+    const profileProgram =
+      profile.clinicalDefinition?.program ??
+      (profile.clinicalModel.startsWith('hospice-') ? 'hospice' : 'home-health');
+    if (profileProgram !== request.scenario.episode.program) {
       throw new ProfileScenarioAuthoringError(
         `The selected profile does not include the ${request.scenario.episode.program} program.`,
       );
     }
-    const requestedDocuments = new Set(draft.candidate.documentObligations);
-    const hasDedicatedImplementation = isPolytraumaProfile(draft);
-    if (!hasDedicatedImplementation) {
-      throw new ProfileScenarioAuthoringError(
-        'This patient profile does not yet have a typed clinical implementation. The Studio will not substitute an unrelated patient baseline.',
-      );
-    }
-    const controlledDocuments = draft.candidate
-      .documentObligations as readonly InitialDocumentType[];
+    const controlledDocuments =
+      profile.clinicalDefinition?.documentTypes ?? request.scenario.documents.include;
     const controlledMistakes = request.scenario.mistakes.filter((mistake) =>
       targetDocuments[mistake.targetRule].every((documentType) =>
         controlledDocuments.includes(documentType),
       ),
     );
-    const sourceProfile = (
-      documents: readonly string[],
-    ): NonNullable<ScenarioSpecification['sourceProfile']> => ({
-      draftId: draft.draftId,
-      revision: draft.revision,
-      candidateContentHash: draft.candidateContentHash,
-      archetypeId: draft.candidate.archetypeId,
-      displayName: draft.candidate.displayName,
-      summary: draft.candidate.summary,
-      documentObligations: draft.candidate.documentObligations,
-      deferredDocumentObligations: draft.candidate.documentObligations.filter(
-        (documentType) => !documents.includes(documentType),
-      ),
-      baselineOnlyDocumentObligations: documents.filter(
-        (documentType) => !requestedDocuments.has(documentType),
-      ),
-      contentTargets: draft.candidate.contentTargets,
+    const sourceProfile = (): NonNullable<ScenarioSpecification['sourceProfile']> => ({
+      profileId: profile.profileId,
+      revision: profile.revision,
+      profileContentHash: profile.profileContentHash,
+      name: profile.name,
+      description: profile.description,
     });
     const controlledScenario: ScenarioSpecification = {
       ...request.scenario,
       patient: {
         ...request.scenario.patient,
-        archetype: 'working-age-mvc-polytrauma-recovery',
-        ageRange: draft.candidate.ageRange,
-        complexity: draft.candidate.complexity,
+        archetype: profile.clinicalModel,
+        ageRange: profile.ageRange,
+        complexity: profile.complexity,
+        ...(profile.clinicalDefinition
+          ? { sexAtBirth: profile.clinicalDefinition.sexAtBirth }
+          : {}),
+        ...(profile.clinicalDefinition ? { clinicalDefinition: profile.clinicalDefinition } : {}),
+      },
+      episode: {
+        ...request.scenario.episode,
+        ...(profile.clinicalDefinition
+          ? { durationDays: profile.clinicalDefinition.episodeDurationDays }
+          : {}),
       },
       staff: staffForDocuments(request.scenario.staff, controlledDocuments),
       documents: {
         vendorProfile: request.scenario.documents.vendorProfile,
         include: controlledDocuments,
+        ...(request.scenario.documents.occurrences
+          ? { occurrences: request.scenario.documents.occurrences }
+          : {}),
       },
       mistakes: controlledMistakes,
-      sourceProfile: sourceProfile(controlledDocuments),
+      sourceProfile: sourceProfile(),
     };
     this.schemas.assert(SchemaIds.scenario, controlledScenario);
     this.compileScenario(controlledScenario);
     const controlledInput = {
       ...request,
-      clinicalArchetypeDraft: draft,
+      patientProfile: profile,
       scenario: controlledScenario,
     };
     const response = await this.provider.generateStructured<{ readonly scenarioJson: string }>({
@@ -296,7 +713,7 @@ export class AuthoringAssistantService {
       promptTemplateVersion: this.profileScenarioPrompt.version,
       prompt: `${this.profileScenarioPrompt.content}\n\nPROFILE AUTHORING REQUEST JSON:\n${stableStringify(controlledInput)}`,
       structuredInput: controlledInput,
-      inputArtifactHashes: [draft.candidateContentHash, sha256(controlledScenario)],
+      inputArtifactHashes: [profile.profileContentHash, sha256(controlledScenario)],
       outputSchema: this.schemas.schema(SchemaIds.scenarioAuthoringModelResult),
       timeoutMs: this.timeoutMs,
       networkPolicy: 'offline',
@@ -324,7 +741,7 @@ export class AuthoringAssistantService {
               }
             : {}),
         },
-        sourceProfile: sourceProfile(controlledDocuments),
+        sourceProfile: sourceProfile(),
       };
     } catch {
       throw new Error('The profile authoring assistant returned invalid scenario JSON.');
@@ -347,9 +764,9 @@ export class AuthoringAssistantService {
       throw new Error('The profile authoring assistant changed the controlled episode program.');
     }
     if (
-      scenario.patient.ageRange[0] !== draft.candidate.ageRange[0] ||
-      scenario.patient.ageRange[1] !== draft.candidate.ageRange[1] ||
-      scenario.patient.complexity !== draft.candidate.complexity
+      scenario.patient.ageRange[0] !== profile.ageRange[0] ||
+      scenario.patient.ageRange[1] !== profile.ageRange[1] ||
+      scenario.patient.complexity !== profile.complexity
     ) {
       throw new Error(
         'The profile authoring assistant changed immutable patient-profile constraints.',
@@ -362,7 +779,9 @@ export class AuthoringAssistantService {
     }
     const changedDocuments =
       scenario.documents.include.length !== controlledDocuments.length ||
-      scenario.documents.include.some((documentType) => !requestedDocuments.has(documentType));
+      scenario.documents.include.some(
+        (documentType) => !controlledDocuments.includes(documentType),
+      );
     if (changedDocuments) {
       throw new Error('The profile authoring assistant changed the profile-selected document set.');
     }
@@ -576,64 +995,145 @@ export class CampaignPlanningService {
   }
 }
 
-export class ClinicalArchetypeDraftService {
+export class PatientProfileService {
   public constructor(
     private readonly drafts: ClinicalArchetypeDraftRepository,
     private readonly telemetry: TelemetryProvider,
     private readonly schemas: SchemaRegistry,
+    private readonly templates: readonly ScenarioSpecification[],
   ) {}
 
   async create(request: {
     readonly scope: TenantWorkspaceScope;
-    readonly candidate: ClinicalArchetypeCandidate;
-    readonly authoredBy: string;
+    readonly authoringRequest: PatientProfileAuthoringRequest;
+    readonly suggestion: PatientProfileAuthoringSuggestion;
+    readonly createdBy: string;
     readonly createdAt: string;
-  }): Promise<ClinicalArchetypeDraftRecord> {
-    if (request.candidate.ageRange[0] > request.candidate.ageRange[1]) {
-      throw new Error('Clinical archetype candidate ageRange must be ordered from low to high.');
-    }
-    const candidateContentHash = sha256(request.candidate);
-    const existing = await this.drafts.list(request.scope);
+  }): Promise<PatientProfileRecord> {
+    this.schemas.assert(SchemaIds.patientProfileAuthoringRequest, request.authoringRequest);
+    this.schemas.assert(SchemaIds.patientProfileAuthoringSuggestion, request.suggestion);
+    const clinicalDefinition = request.suggestion.clinicalDefinition;
+    assertClinicalDefinition(clinicalDefinition);
+    const clinicalModel = `syn-archetype-${sha256(clinicalDefinition).slice(0, 12)}` as const;
+    const semanticProfile = {
+      name: request.authoringRequest.name.trim(),
+      description: request.suggestion.description.trim(),
+      clinicalModel,
+      ageRange: clinicalDefinition.ageRange,
+      complexity: clinicalDefinition.complexity,
+      clinicalDefinition,
+    } as const;
+    const profileContentHash = sha256(semanticProfile);
+    const existing = (await this.drafts.list(request.scope)).map((stored) =>
+      normalizePatientProfile(stored, this.templates),
+    );
+    const normalizedName = semanticProfile.name.toLocaleLowerCase();
     const unchanged = existing.find(
-      (draft) =>
-        draft.candidate.archetypeId === request.candidate.archetypeId &&
-        draft.candidateContentHash === candidateContentHash,
+      (profile) =>
+        profile.name.toLocaleLowerCase() === normalizedName &&
+        profile.profileContentHash === profileContentHash,
     );
     if (unchanged) return unchanged;
+    const duplicateName = existing.find(
+      (profile) => profile.name.toLocaleLowerCase() === normalizedName,
+    );
+    if (duplicateName) {
+      throw new DuplicateClinicalArchetypeError(
+        `A patient profile named ${duplicateName.name} already exists. Choose a distinct memorable name.`,
+      );
+    }
+    const exactCondition = [
+      ...Object.entries(maintainedClinicalModels).map(([name, model]) => ({
+        name,
+        code: model.conditionCode,
+      })),
+      ...existing
+        .filter((profile) => profile.clinicalDefinition)
+        .map((profile) => ({
+          name: profile.name,
+          code: profile.clinicalDefinition!.primaryCondition.icd10Code,
+        })),
+    ].find(
+      (candidate) =>
+        candidate.code.toLocaleUpperCase() ===
+        clinicalDefinition.primaryCondition.icd10Code.toLocaleUpperCase(),
+    );
+    if (exactCondition) {
+      throw new DuplicateClinicalArchetypeError(
+        `This clinical definition duplicates the primary condition used by ${exactCondition.name}. Try a materially different patient concept.`,
+      );
+    }
+    const similarCondition = [
+      ...Object.entries(maintainedClinicalModels).map(([name, model]) => ({
+        name,
+        display: model.condition,
+      })),
+      ...existing
+        .filter((profile) => profile.clinicalDefinition)
+        .map((profile) => ({
+          name: profile.name,
+          display: profile.clinicalDefinition!.primaryCondition.display,
+        })),
+    ].find(
+      (candidate) =>
+        lexicalSimilarity(candidate.display, clinicalDefinition.primaryCondition.display) >= 0.6,
+    );
+    if (similarCondition) {
+      throw new DuplicateClinicalArchetypeError(
+        `This primary condition is too similar to ${similarCondition.name}. Try a materially different patient concept.`,
+      );
+    }
+    const candidateText = `${semanticProfile.name} ${semanticProfile.description} ${clinicalDefinition.primaryCondition.display}`;
+    const nearDuplicate = existing.find(
+      (profile) =>
+        lexicalSimilarity(
+          candidateText,
+          `${profile.name} ${profile.description} ${profile.clinicalDefinition?.primaryCondition.display ?? ''}`,
+        ) >= 0.72,
+    );
+    if (nearDuplicate) {
+      throw new DuplicateClinicalArchetypeError(
+        `This patient is too similar to ${nearDuplicate.name}. Try a more distinct care need or condition.`,
+      );
+    }
     const revision =
       Math.max(
         0,
         ...existing
-          .filter((draft) => draft.candidate.archetypeId === request.candidate.archetypeId)
-          .map((draft) => draft.revision),
+          .filter((profile) => profile.name.toLocaleLowerCase() === normalizedName)
+          .map((profile) => profile.revision),
       ) + 1;
-    const record: ClinicalArchetypeDraftRecord = {
+    const record: PatientProfileRecord = {
       schemaVersion: '1.0',
-      draftId: syntheticId('clinical-archetype-draft', {
+      profileId: syntheticId('patient-profile', {
         ...request.scope,
-        archetypeId: request.candidate.archetypeId,
+        name: normalizedName,
         revision,
-        candidateContentHash,
+        profileContentHash,
       }),
       ...request.scope,
       revision,
-      candidate: request.candidate,
-      candidateContentHash,
-      authoredBy: request.authoredBy,
+      ...semanticProfile,
+      profileContentHash,
+      createdBy: request.createdBy,
       createdAt: request.createdAt,
-      generationEligibility: 'not-published',
-      reviewRequirement: 'clinical-and-visual',
       synthetic: true,
       dataClassification: 'synthetic',
     };
-    this.schemas.assert(SchemaIds.clinicalArchetypeDraftRecord, record);
+    this.schemas.assert(SchemaIds.patientProfileRecord, record);
     await this.drafts.save(record);
     await this.telemetry.record(
-      telemetryEvent('archetype-draft-created', request.scope, request.createdAt, record.draftId, {
-        archetypeId: record.candidate.archetypeId,
-        draftId: record.draftId,
-        revision: record.revision,
-      }),
+      telemetryEvent(
+        'patient-profile-created',
+        request.scope,
+        request.createdAt,
+        record.profileId,
+        {
+          profileId: record.profileId,
+          name: record.name,
+          revision: record.revision,
+        },
+      ),
     );
     return record;
   }

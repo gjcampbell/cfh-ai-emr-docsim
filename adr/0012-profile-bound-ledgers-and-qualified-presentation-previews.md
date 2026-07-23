@@ -28,9 +28,19 @@ scenario includes exactly the profile-selected document set. A QA failure target
 when its comparison document is selected; an IDT care plan is not a universal home-health
 dependency.
 
-The language model may propose schema-valid scheduling and occurrence changes, but it cannot replace
-the selected typed implementation or invent clinical facts. If no implementation matches a saved
-profile, authoring fails explicitly instead of substituting a nearby patient.
+Generation Studio treats implementation binding as internal. Profile creation accepts a memorable
+name and optional plain-language description. A schema-constrained Codex task authors a complete
+canonical clinical definition: program, primary condition, demographics, document obligations,
+medications, orders, care-plan problems, and dense assessment findings. The API validates clinical
+quantity ranges, PRN consistency, program/document compatibility, uniqueness, and material
+difference from existing definitions before assigning a content-derived internal archetype ID and
+persisting the immediately usable profile. Patient profiles have no review/publication lifecycle.
+Stable IDs and revisions remain internal persistence and traceability details, not authoring fields.
+
+The authored definition becomes part of the immutable scenario snapshot and is materialized into
+typed ledger facts before document composition. Later language-model and rendering stages cannot
+replace it or invent clinical facts. The compiler checks that the content-derived identifier,
+program, demographics, duration, and selected documents still match the embedded definition.
 
 Generation Studio renders the scenario schema as synchronized Form and JSON views. Both edit the
 same scenario value and both remain subject to server schema and compiler validation.
@@ -58,4 +68,7 @@ properties and synthetic theme styling remain distinguishable in the applied pre
   evidence, watermark, unknown-property fallback, or compatibility-claim controls.
 - Generic, banded, and sidebar comparison themes make profile selection visible without inventing a
   proprietary color, logo, or layout claim.
-- Other free-form patient profiles remain proposals until a typed implementation is added.
+- Free-form patient requests can create new schema-bounded clinical pathways without exposing
+  archetype configuration to the user. Exact primary-condition duplication and materially similar
+  saved profiles are rejected; originality remains a constrained authoring goal, not a claim of
+  clinical approval.

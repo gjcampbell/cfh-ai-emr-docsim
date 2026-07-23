@@ -17,6 +17,7 @@ import {
 export interface CodexCliConfiguration {
   readonly executable: string;
   readonly model: string | null;
+  readonly reasoningEffort: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
   readonly timeoutMs: number;
 }
 
@@ -24,6 +25,7 @@ export function codexGenerationArguments(
   schemaPath: string,
   resultPath: string,
   model: string | null,
+  reasoningEffort: CodexCliConfiguration['reasoningEffort'],
 ): string[] {
   const args = [
     'exec',
@@ -38,6 +40,8 @@ export function codexGenerationArguments(
     'approval_policy="never"',
     '-c',
     'web_search="disabled"',
+    '-c',
+    `model_reasoning_effort="${reasoningEffort}"`,
     '--output-schema',
     schemaPath,
     '--output-last-message',
@@ -51,6 +55,17 @@ interface ProcessResult {
   readonly exitCode: number;
   readonly stdout: string;
   readonly stderr: string;
+}
+
+function safeCodexDiagnostic(stderr: string): string {
+  const detail = stderr
+    .split(/\r?\n/)
+    .filter((line) => /(?:error|invalid|schema|unsupported)/i.test(line))
+    .slice(-2)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .slice(0, 800);
+  return detail ? ` ${detail}` : '';
 }
 
 const inheritedEnvironmentKeys = [
@@ -140,7 +155,12 @@ export class CodexCliLanguageModelProvider extends LanguageModelProvider {
       const schemaPath = path.join(workspace, 'output.schema.json');
       const resultPath = path.join(workspace, 'result.json');
       await writeFile(schemaPath, JSON.stringify(request.outputSchema, null, 2), 'utf8');
-      const args = codexGenerationArguments(schemaPath, resultPath, this.configuration.model);
+      const args = codexGenerationArguments(
+        schemaPath,
+        resultPath,
+        this.configuration.model,
+        this.configuration.reasoningEffort,
+      );
       const processResult = await execute(this.configuration.executable, args, {
         cwd: workspace,
         stdin: request.prompt,
@@ -149,7 +169,7 @@ export class CodexCliLanguageModelProvider extends LanguageModelProvider {
       if (processResult.exitCode !== 0) {
         throw new ProviderError(
           'ProviderExecutionError',
-          `Codex CLI exited ${processResult.exitCode}; stderr was captured for telemetry.`,
+          `Codex CLI exited ${processResult.exitCode}.${safeCodexDiagnostic(processResult.stderr)}`,
           true,
         );
       }

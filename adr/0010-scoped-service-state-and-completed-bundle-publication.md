@@ -52,11 +52,13 @@ copy or import operation. Service publications remain under `tenant/workspace/ru
 completion marker. PostgreSQL continues to own mutable workflow and queue state; the filesystem is
 authoritative for completed local bundle bytes.
 
-Because the local API runs in a container, its verified folder-reveal adapter delegates only a
-repository-relative PDF directory to a bearer-authenticated companion bound to the host loopback
-interface. The companion independently validates the supported CLI/service layout, real-path
-containment, and directory type before invoking the host file browser. Hosted and object-storage
-profiles do not configure this companion.
+The local Tilt profile runs the API and worker as host processes while Compose runs only PostgreSQL,
+OpenTelemetry Collector, and Jaeger. The API therefore invokes the installed host Codex CLI without
+mounting credentials into a container, reads and publishes the shared bundle repository directly,
+and reveals a validated PDF directory through the host operating system. The worker remains pinned
+to the recorded provider and offline generation policy. Containerized and object-storage profiles
+may still use an explicit authenticated companion, but the local Tilt profile does not configure
+one.
 
 The service API supports local bearer authentication only for a loopback development deployment.
 For the same loopback boundary, Generation Studio receives an opaque process-local browser-session
@@ -85,7 +87,7 @@ it does not continue inside a partly rendered local bundle.
 
 The current worker polls one configured tenant/workspace scope. Production-wide scheduling requires
 an explicit tenant registry or trusted scope-dispatch mechanism; bypassing row-level security is not
-an acceptable shortcut. The local Compose profile proves component integration but does not certify
+an acceptable shortcut. The local Tilt/Compose profile proves component integration but does not certify
 production TLS, identity-provider governance, high availability, backups, restore objectives,
 disaster recovery, or compliance. Human approvals and destructive retention execution also remain
 outside automated claims.

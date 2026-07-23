@@ -14,6 +14,8 @@ import type {
   DocumentBrowserIndex,
   GenerationRunRecord,
   HumanReviewRecord,
+  PatientProfileAuthoringSuggestion,
+  PatientProfileRecord,
   RunBundleManifest,
   ScenarioSpecification,
 } from '@synthetic-emr/contracts';
@@ -94,16 +96,49 @@ class RecordedBundleFolderOpener extends RunBundleFolderOpener {
 class AuthoringTestLanguageModelProvider extends RecordedLanguageModelProvider {
   omitProfileScenarioMistakes = false;
   changeProfileScenarioVendor = false;
+  verbosePatientProfile = false;
 
   override async generateStructured<T>(
     request: LanguageModelRequest,
   ): Promise<LanguageModelResponse<T>> {
     const response = await super.generateStructured<T>(request);
-    const input = request.structuredInput as { readonly clinicalArchetypeDraft?: unknown };
+    const input = request.structuredInput as { readonly patientProfile?: unknown };
     const value = response.value as { readonly scenarioJson?: string };
+    if (request.taskType === 'patient-profile-authoring' && this.verbosePatientProfile) {
+      const suggestion = response.value as PatientProfileAuthoringSuggestion;
+      const definition = suggestion.clinicalDefinition;
+      return {
+        ...response,
+        value: {
+          ...suggestion,
+          description: `${suggestion.description} ${'detail '.repeat(200)}`,
+          clinicalDefinition: {
+            ...definition,
+            orders: [
+              ...definition.orders,
+              ...Array.from({ length: 9 }, (_, index) => ({
+                name: `Additional order ${index + 1}`,
+                instructions: `Perform controlled synthetic care step ${index + 1}. ${'detail '.repeat(50)}`,
+                indication: 'Additional coordinated home-health need',
+              })),
+            ],
+            assessmentFindings: definition.assessmentFindings.map((finding, index) =>
+              index === 0 ? { ...finding, key: 'Systolic_Blood_Pressure' } : finding,
+            ),
+          },
+          originality: {
+            ...suggestion.originality,
+            differentiationSummary: 'Distinct clinical pathway. '.repeat(30),
+            materialDifferences: suggestion.originality.materialDifferences.map(
+              (difference) => `${difference} ${'detail '.repeat(40)}`,
+            ),
+          },
+        } as T,
+      };
+    }
     if (
       (this.omitProfileScenarioMistakes || this.changeProfileScenarioVendor) &&
-      input.clinicalArchetypeDraft &&
+      input.patientProfile &&
       typeof value.scenarioJson === 'string'
     ) {
       const scenarioJson = JSON.parse(value.scenarioJson) as ScenarioSpecification;
@@ -137,6 +172,7 @@ describe('generator service API', () => {
   let bundleFolderOpener: RecordedBundleFolderOpener;
   let bundleReader: RecordedBundleReader;
   let scenario: ScenarioSpecification;
+  let scenarioTemplates: ScenarioSpecification[];
   let schemas: SchemaRegistry;
   let authoringModel: AuthoringTestLanguageModelProvider;
 
@@ -145,6 +181,18 @@ describe('generator service API', () => {
     scenario = parseYaml(
       await readFile(path.join(repositoryRoot, 'fixtures/cases/hh-heart-failure.yaml'), 'utf8'),
     ) as ScenarioSpecification;
+    scenarioTemplates = (await Promise.all(
+      [
+        'hh-heart-failure.yaml',
+        'hh-heart-failure-longitudinal.yaml',
+        'hh-mvc-polytrauma-continuum.yaml',
+        'hh-post-stroke-longitudinal.yaml',
+        'hospice-dementia-longitudinal.yaml',
+        'hospice-lung-cancer-longitudinal.yaml',
+      ].map(async (fileName) =>
+        parseYaml(await readFile(path.join(repositoryRoot, 'fixtures/cases', fileName), 'utf8')),
+      ),
+    )) as ScenarioSpecification[];
     providers = createMemoryServiceProviders();
     const compiler = new ScenarioCompiler(schemas);
     bundleReader = new RecordedBundleReader();
@@ -152,6 +200,11 @@ describe('generator service API', () => {
     authoringModel = new AuthoringTestLanguageModelProvider();
     const authoringAssistant = new AuthoringAssistantService(
       authoringModel,
+      {
+        id: 'patient-profile-authoring',
+        version: '1.0.0',
+        content: 'Controlled patient profile prompt.',
+      },
       { id: 'scenario-authoring', version: '1.0.0', content: 'Controlled scenario prompt.' },
       {
         id: 'profile-scenario-authoring',
@@ -177,7 +230,7 @@ describe('generator service API', () => {
       bundleReader,
       schemas,
       coverage: buildCoverageReport([scenario]),
-      scenarioTemplates: [scenario],
+      scenarioTemplates,
       authoringAssistant,
       compileScenario: (value) => {
         compiler.compile(value);
@@ -744,7 +797,7 @@ describe('generator service API', () => {
     expect(studio.status).toBe(200);
     expect(await studio.text()).toContain('Generation Studio');
     const templates = await fetch(`${baseUrl}/v1/scenario-templates`, { headers: headers() });
-    expect(await templates.json()).toEqual([scenario]);
+    expect(await templates.json()).toEqual(scenarioTemplates);
     const scenarioSchema = await fetch(`${baseUrl}/v1/schemas/scenario`, {
       headers: headers(),
     });
@@ -976,60 +1029,34 @@ describe('generator service API', () => {
     expect(await studio.text()).toContain('validation workspace');
   });
 
-  it('creates immutable, workspace-scoped, generation-ineligible archetype drafts', async () => {
-    const candidate = {
-      archetypeId: 'synthetic-mvc-polytrauma-recovery',
-      displayName: 'Synthetic MVC polytrauma recovery',
-      summary:
-        'A controlled synthetic motor-vehicle polytrauma recovery proposal for Generation Studio API tests.',
-      programs: ['home-health'] as const,
-      careSettings: ['home'] as const,
-      ageRange: [32, 48] as const,
-      complexity: 'high' as const,
-      documentObligations: [
-        'rn-visit-note',
-        'medication-profile',
-        'active-orders',
-        'start-of-care-assessment',
-        'plan-of-care',
-        'physical-therapy-evaluation',
-        'emergency-department-note',
-        'operative-note',
-        'inpatient-admission-history-physical',
-      ],
-      contentTargets: {
-        assessmentDomains: ['cardiopulmonary', 'functional', 'medication-management'],
-        minimumAssessmentFindings: 24,
-        minimumMedications: 4,
-        minimumOrders: 4,
-        minimumCarePlanProblems: 3,
-        narrativeDensity: 'dense' as const,
-      },
-      sourceProvenance: [
-        {
-          sourceId: 'generation-studio-api-test',
-          sourceType: 'synthetic-authoring-input' as const,
-          location: 'synthetic://generation-studio-api-test',
-          retrievedAt: '2026-07-16',
-          licenseNote: 'Repository-authored synthetic API test input.',
-        },
-      ],
-    };
-    const createdResponse = await fetch(`${baseUrl}/v1/clinical-archetype-drafts`, {
+  it('creates an immediately usable patient profile from layperson input', async () => {
+    const authoringRequest = {
+      schemaVersion: '1.0',
+      name: 'Marta’s foot-wound recovery',
+      description: 'An adult synthetic patient returning home with a diabetes-related foot wound.',
+    } as const;
+    const createdResponse = await fetch(`${baseUrl}/v1/patient-profiles`, {
       method: 'POST',
       headers: headers(),
-      body: JSON.stringify({ candidate, authoredBy: 'syn-user-generation-studio' }),
+      body: JSON.stringify(authoringRequest),
     });
     expect(createdResponse.status).toBe(201);
-    const created = (await createdResponse.json()) as ClinicalArchetypeDraftRecord;
-    schemas.assert(SchemaIds.clinicalArchetypeDraftRecord, created);
-    expect(created.generationEligibility).toBe('not-published');
+    const created = (await createdResponse.json()) as PatientProfileRecord;
+    schemas.assert(SchemaIds.patientProfileRecord, created);
+    expect(created.name).toBe(authoringRequest.name);
+    expect(created.clinicalModel).toMatch(/^syn-archetype-[a-f0-9]{12}$/);
+    expect(created.clinicalDefinition?.primaryCondition).toEqual({
+      icd10Code: 'E11.621',
+      display: 'Type 2 diabetes mellitus with foot ulcer',
+    });
     expect(created.revision).toBe(1);
+    expect(created).not.toHaveProperty('generationEligibility');
+    expect(created).not.toHaveProperty('reviewRequirement');
 
     authoringModel.omitProfileScenarioMistakes = true;
     authoringModel.changeProfileScenarioVendor = true;
     const suggestionResponse = await fetch(
-      `${baseUrl}/v1/clinical-archetype-drafts/${created.draftId}/scenario-suggestion`,
+      `${baseUrl}/v1/patient-profiles/${created.profileId}/scenario-suggestion`,
       {
         method: 'POST',
         headers: headers(),
@@ -1043,25 +1070,27 @@ describe('generator service API', () => {
     expect(suggestionResponse.status).toBe(200);
     const suggestion = (await suggestionResponse.json()) as ScenarioSpecification;
     schemas.assert(SchemaIds.scenario, suggestion);
-    expect(suggestion.patient.ageRange).toEqual([32, 48]);
-    expect(suggestion.patient.archetype).toBe('working-age-mvc-polytrauma-recovery');
-    expect(suggestion.patient.complexity).toBe(candidate.complexity);
+    expect(suggestion.patient.ageRange).toEqual(created.ageRange);
+    expect(suggestion.patient.archetype).toBe(created.clinicalModel);
+    expect(suggestion.patient.complexity).toBe(created.complexity);
+    expect(suggestion.patient.clinicalDefinition).toEqual(created.clinicalDefinition);
+    expect(suggestion.episode.durationDays).toBe(created.clinicalDefinition?.episodeDurationDays);
+    expect(suggestion.documents.include).toEqual(created.clinicalDefinition?.documentTypes);
     expect(suggestion.mistakes).toEqual(scenario.mistakes);
     expect(suggestion.documents.vendorProfile).toBe(scenario.documents.vendorProfile);
     expect(suggestion.sourceProfile).toMatchObject({
-      draftId: created.draftId,
+      profileId: created.profileId,
       revision: created.revision,
-      candidateContentHash: created.candidateContentHash,
-      archetypeId: candidate.archetypeId,
-      deferredDocumentObligations: [],
-      baselineOnlyDocumentObligations: [],
+      profileContentHash: created.profileContentHash,
+      name: created.name,
+      description: created.description,
     });
     expect(
-      providers.archetypeDrafts.get({ tenantId, workspaceId }, created.draftId),
+      providers.archetypeDrafts.get({ tenantId, workspaceId }, created.profileId),
     ).resolves.toEqual(created);
 
     const isolatedSuggestion = await fetch(
-      `${baseUrl}/v1/clinical-archetype-drafts/${created.draftId}/scenario-suggestion`,
+      `${baseUrl}/v1/patient-profiles/${created.profileId}/scenario-suggestion`,
       {
         method: 'POST',
         headers: headers('syn-workspace-other'),
@@ -1070,20 +1099,119 @@ describe('generator service API', () => {
     );
     expect(isolatedSuggestion.status).toBe(404);
 
-    const repeated = await fetch(`${baseUrl}/v1/clinical-archetype-drafts`, {
+    const repeated = await fetch(`${baseUrl}/v1/patient-profiles`, {
       method: 'POST',
       headers: headers(),
-      body: JSON.stringify({ candidate, authoredBy: 'syn-user-generation-studio' }),
+      body: JSON.stringify(authoringRequest),
     });
-    expect((await repeated.json()) as ClinicalArchetypeDraftRecord).toEqual(created);
+    expect((await repeated.json()) as PatientProfileRecord).toEqual(created);
 
-    const list = await fetch(`${baseUrl}/v1/clinical-archetype-drafts`, {
+    const duplicateClinicalDefinition = await fetch(`${baseUrl}/v1/patient-profiles`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({
+        ...authoringRequest,
+        name: 'A different name for the same clinical facts',
+      }),
+    });
+    expect(duplicateClinicalDefinition.status).toBe(409);
+    expect(await duplicateClinicalDefinition.text()).toContain('duplicates the primary condition');
+
+    const list = await fetch(`${baseUrl}/v1/patient-profiles`, {
       headers: headers(),
     });
-    expect((await list.json()) as ClinicalArchetypeDraftRecord[]).toEqual([created]);
-    const isolated = await fetch(`${baseUrl}/v1/clinical-archetype-drafts`, {
+    expect((await list.json()) as PatientProfileRecord[]).toEqual([created]);
+    const isolated = await fetch(`${baseUrl}/v1/patient-profiles`, {
       headers: headers('syn-workspace-other'),
     });
     expect(await isolated.json()).toEqual([]);
+  });
+
+  it('normalizes model verbosity and identifier style before strict persistence', async () => {
+    authoringModel.verbosePatientProfile = true;
+    const response = await fetch(`${baseUrl}/v1/patient-profiles`, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({
+        schemaVersion: '1.0',
+        name: 'Marta’s concise diabetic wound profile',
+        description: 'A synthetic adult recovering at home from a diabetic foot wound.',
+      }),
+    });
+    expect(response.status).toBe(201);
+    const profile = (await response.json()) as PatientProfileRecord;
+    schemas.assert(SchemaIds.patientProfileRecord, profile);
+    expect(profile.description.length).toBeLessThanOrEqual(1_000);
+    expect(profile.clinicalDefinition?.orders).toHaveLength(12);
+    expect(
+      profile.clinicalDefinition?.orders.every((order) => order.instructions.length <= 240),
+    ).toBe(true);
+    expect(profile.clinicalDefinition?.assessmentFindings[0]?.key).toBe('systolic-blood-pressure');
+  });
+
+  it('makes a legacy profile proposal usable without review or resubmission', async () => {
+    const legacy: ClinicalArchetypeDraftRecord = {
+      schemaVersion: '1.0',
+      draftId: 'syn-clinical-archetype-draft-123456789abc',
+      tenantId,
+      workspaceId,
+      revision: 1,
+      candidate: {
+        archetypeId: 'young-physical-therapy',
+        displayName: 'Young Physical Therapy Recovery',
+        summary:
+          'A younger synthetic patient receiving physical therapy at home after traumatic injuries.',
+        programs: ['home-health'],
+        careSettings: ['home'],
+        ageRange: [30, 40],
+        complexity: 'high',
+        documentObligations: [
+          'physical-therapy-evaluation',
+          'physical-therapy-progress-note',
+          'therapy-visit-note',
+          'rn-visit-note',
+        ],
+        contentTargets: {
+          assessmentDomains: ['functional', 'pain', 'safety'],
+          minimumAssessmentFindings: 10,
+          minimumMedications: 2,
+          minimumOrders: 2,
+          minimumCarePlanProblems: 2,
+          narrativeDensity: 'standard',
+        },
+        sourceProvenance: [
+          {
+            sourceId: 'legacy-profile-api-test',
+            sourceType: 'synthetic-authoring-input',
+            location: 'synthetic://legacy-profile-api-test',
+            retrievedAt: '2026-07-16',
+            licenseNote: 'Repository-authored synthetic migration fixture.',
+          },
+        ],
+      },
+      candidateContentHash: 'e'.repeat(64),
+      authoredBy: 'syn-user-generation-studio',
+      createdAt: '2026-07-16T12:00:00.000Z',
+      reviewRequirement: 'clinical-and-visual',
+      generationEligibility: 'not-published',
+      synthetic: true,
+      dataClassification: 'synthetic',
+    };
+    await providers.archetypeDrafts.save(legacy);
+
+    const listResponse = await fetch(`${baseUrl}/v1/patient-profiles`, { headers: headers() });
+    const profiles = (await listResponse.json()) as PatientProfileRecord[];
+    expect(profiles).toHaveLength(1);
+    const profile = profiles[0]!;
+    schemas.assert(SchemaIds.patientProfileRecord, profile);
+    expect(profile.name).toBe(legacy.candidate.displayName);
+    expect(profile.clinicalModel).toBe('working-age-mvc-polytrauma-recovery');
+    expect(profile).not.toHaveProperty('reviewRequirement');
+    expect(profile).not.toHaveProperty('generationEligibility');
+
+    const directResponse = await fetch(`${baseUrl}/v1/patient-profiles/${profile.profileId}`, {
+      headers: headers(),
+    });
+    expect(await directResponse.json()).toEqual(profile);
   });
 });

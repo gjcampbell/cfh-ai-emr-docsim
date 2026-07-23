@@ -4,7 +4,7 @@ import { codexGenerationArguments, sanitizedCodexEnvironment } from './index.js'
 
 describe('Codex CLI generation policy', () => {
   it('keeps clinical content on stdin and locks down the non-interactive invocation', () => {
-    const args = codexGenerationArguments('schema.json', 'result.json', 'configured-model');
+    const args = codexGenerationArguments('schema.json', 'result.json', 'configured-model', 'max');
     expect(args.slice(0, 2)).toEqual(['exec', '-']);
     expect(args).toContain('--ephemeral');
     expect(args).toContain('--ignore-user-config');
@@ -12,6 +12,8 @@ describe('Codex CLI generation policy', () => {
     expect(args).toContain('read-only');
     expect(args).toContain('approval_policy="never"');
     expect(args).toContain('web_search="disabled"');
+    expect(args).toContain('model_reasoning_effort="max"');
+    expect(args).toContain('configured-model');
     expect(args.join(' ')).not.toContain('patient');
   });
 

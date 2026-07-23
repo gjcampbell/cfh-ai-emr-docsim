@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://synthetic-emr.example/schemas/patient-profile-record-1.0.json",
+  "title": "PatientProfileRecord",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "profileId",
+    "tenantId",
+    "workspaceId",
+    "revision",
+    "name",
+    "description",
+    "clinicalModel",
+    "ageRange",
+    "complexity",
+    "profileContentHash",
+    "createdBy",
+    "createdAt",
+    "synthetic",
+    "dataClassification"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "profileId": { "type": "string", "pattern": "^syn-patient-profile-[a-f0-9]{12}$" },
+    "tenantId": { "type": "string", "pattern": "^syn-tenant-[a-z0-9-]+$" },
+    "workspaceId": { "type": "string", "pattern": "^syn-workspace-[a-z0-9-]+$" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string", "minLength": 3, "maxLength": 120 },
+    "description": { "type": "string", "minLength": 20, "maxLength": 1000 },
+    "clinicalModel": {
+      "oneOf": [
+        {
+          "enum": [
+            "hospice-end-stage-dementia",
+            "hospice-metastatic-lung-cancer",
+            "older-adult-heart-failure-post-hospital",
+            "post-stroke-home-health-rehabilitation",
+            "working-age-mvc-polytrauma-recovery"
+          ]
+        },
+        { "type": "string", "pattern": "^syn-archetype-[a-f0-9]{12}$" }
+      ]
+    },
+    "ageRange": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "integer", "minimum": 0, "maximum": 120 }
+    },
+    "complexity": { "enum": ["high", "moderate"] },
+    "clinicalDefinition": {
+      "$ref": "https://synthetic-emr.example/schemas/clinical-archetype-definition-1.0.json"
+    },
+    "profileContentHash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "createdBy": { "type": "string", "pattern": "^syn-user-[a-z0-9-]+$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "synthetic": { "const": true },
+    "dataClassification": { "const": "synthetic" }
+  }
+}

@@ -2,23 +2,23 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { MonacoEditor } from './monaco-editor.js';
 import type {
-  ClinicalArchetypeDraft,
   JsonSchema,
   JsonValue,
+  PatientProfile,
   ScenarioSpecification,
   StatusMessage,
   VendorProfile,
 } from './model.js';
-import { label, polytraumaProfile, ruleTargetDocuments, vendorProfileAvailable } from './model.js';
+import { label, vendorProfileAvailable } from './model.js';
 import { ScenarioForm } from './scenario-form.js';
 import type { StudioApiClient } from './studio-api.js';
 
 interface GeneratePanelProps {
   readonly apiClient: StudioApiClient;
   readonly assistantProvider: 'codex-cli' | 'recorded';
-  readonly drafts: readonly ClinicalArchetypeDraft[];
+  readonly profiles: readonly PatientProfile[];
   readonly onGenerated: () => Promise<void>;
-  readonly requestedDraftId: string;
+  readonly requestedProfileId: string;
   readonly schema: JsonSchema | null;
   readonly templates: readonly ScenarioSpecification[];
   readonly vendorProfiles: readonly VendorProfile[];
@@ -30,10 +30,10 @@ function copyScenario(value: ScenarioSpecification): ScenarioSpecification {
 
 function automaticScenarioIdentity(
   template: ScenarioSpecification,
-  draft: ClinicalArchetypeDraft | undefined,
+  profile: PatientProfile | undefined,
 ): { readonly scenarioId: string; readonly seed: number } {
   const prefix = template.episode.program === 'hospice' ? 'HSP' : 'HH';
-  const source = (draft?.candidate.archetypeId ?? template.scenarioId)
+  const source = (profile?.name ?? template.scenarioId)
     .toUpperCase()
     .replace(/[^A-Z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
@@ -47,44 +47,54 @@ function automaticScenarioIdentity(
 
 function compatibleScenarioTemplates(
   templates: readonly ScenarioSpecification[],
-  draft: ClinicalArchetypeDraft,
+  profile: PatientProfile,
 ): ScenarioSpecification[] {
-  const overlap = (template: ScenarioSpecification): number =>
-    template.documents.include.filter((documentType) =>
-      draft.candidate.documentObligations.includes(documentType),
-    ).length;
-  const extra = (template: ScenarioSpecification): number =>
-    template.documents.include.length - overlap(template);
   return templates
-    .filter((template) => draft.candidate.programs.includes(template.episode.program))
+    .filter((template) =>
+      profile.clinicalDefinition
+        ? template.episode.program === profile.clinicalDefinition.program
+        : template.patient.archetype === profile.clinicalModel,
+    )
     .sort(
       (left, right) =>
-        overlap(right) - overlap(left) ||
-        extra(left) - extra(right) ||
+        right.documents.include.length - left.documents.include.length ||
         left.scenarioId.localeCompare(right.scenarioId),
     );
 }
 
 function scenarioFromTemplate(
   template: ScenarioSpecification,
-  draft: ClinicalArchetypeDraft | undefined,
+  profile: PatientProfile | undefined,
   vendorProfileId: string,
 ): ScenarioSpecification {
-  const identity = automaticScenarioIdentity(template, draft);
+  const identity = automaticScenarioIdentity(template, profile);
   const copy = copyScenario(template);
   copy.scenarioId = identity.scenarioId;
   copy.seed = identity.seed;
-  if (draft && polytraumaProfile(draft)) {
-    copy.patient.archetype = 'working-age-mvc-polytrauma-recovery';
-    copy.patient.ageRange = [...draft.candidate.ageRange];
-    copy.patient.complexity = draft.candidate.complexity;
-    copy.documents.include = [...draft.candidate.documentObligations];
-    delete copy.documents.occurrences;
-    copy.mistakes = copy.mistakes.filter((mistake) =>
-      (ruleTargetDocuments[mistake.targetRule] ?? []).every((documentType) =>
-        copy.documents.include.includes(documentType),
-      ),
-    );
+  if (profile) {
+    copy.patient.archetype = profile.clinicalModel;
+    copy.patient.ageRange = [...profile.ageRange];
+    copy.patient.complexity = profile.complexity;
+    if (profile.clinicalDefinition) {
+      copy.patient.sexAtBirth = profile.clinicalDefinition.sexAtBirth;
+      copy.patient.clinicalDefinition = structuredClone(profile.clinicalDefinition);
+      copy.episode.program = profile.clinicalDefinition.program;
+      copy.episode.durationDays = profile.clinicalDefinition.episodeDurationDays;
+      copy.documents.include = [...profile.clinicalDefinition.documentTypes];
+      delete copy.documents.occurrences;
+      copy.mistakes = [];
+    } else {
+      delete copy.patient.clinicalDefinition;
+    }
+    copy.sourceProfile = {
+      profileId: profile.profileId,
+      revision: profile.revision,
+      profileContentHash: profile.profileContentHash,
+      name: profile.name,
+      description: profile.description,
+    };
+  } else {
+    delete copy.sourceProfile;
   }
   if (vendorProfileId) copy.documents.vendorProfile = vendorProfileId;
   return copy;
@@ -101,14 +111,14 @@ function parseScenario(value: string): ScenarioSpecification | null {
 export function GeneratePanel({
   apiClient,
   assistantProvider,
-  drafts,
+  profiles,
   onGenerated,
-  requestedDraftId,
+  requestedProfileId,
   schema,
   templates,
   vendorProfiles,
 }: GeneratePanelProps): React.JSX.Element {
-  const [draftId, setDraftId] = useState('');
+  const [profileId, setProfileId] = useState('');
   const [templateId, setTemplateId] = useState('');
   const [vendorProfileId, setVendorProfileId] = useState('');
   const [scenarioText, setScenarioText] = useState('{}');
@@ -119,7 +129,7 @@ export function GeneratePanel({
   const [assistantBusy, setAssistantBusy] = useState(false);
   const [generateBusy, setGenerateBusy] = useState(false);
 
-  const selectedDraft = drafts.find((draft) => draft.draftId === draftId);
+  const selectedProfile = profiles.find((profile) => profile.profileId === profileId);
   const selectedVendorProfile = vendorProfiles.find((profile) => profile.id === vendorProfileId);
   const scenario = useMemo(() => parseScenario(scenarioText), [scenarioText]);
 
@@ -143,39 +153,39 @@ export function GeneratePanel({
 
   const chooseTemplate = (
     nextTemplateId: string,
-    draft: ClinicalArchetypeDraft | undefined = selectedDraft,
+    profile: PatientProfile | undefined = selectedProfile,
   ): void => {
     const template = templates.find((candidate) => candidate.scenarioId === nextTemplateId);
     if (!template) return;
     setTemplateId(nextTemplateId);
-    setScenario(scenarioFromTemplate(template, draft, vendorProfileId));
+    setScenario(scenarioFromTemplate(template, profile, vendorProfileId));
   };
 
-  const chooseDraft = (nextDraftId: string): void => {
-    setDraftId(nextDraftId);
-    const draft = drafts.find((candidate) => candidate.draftId === nextDraftId);
-    if (!draft) {
+  const chooseProfile = (nextProfileId: string): void => {
+    setProfileId(nextProfileId);
+    const profile = profiles.find((candidate) => candidate.profileId === nextProfileId);
+    if (!profile) {
       const template =
         templates.find((candidate) => candidate.scenarioId === templateId) ?? templates[0];
       if (template) chooseTemplate(template.scenarioId, undefined);
       return;
     }
-    const compatible = compatibleScenarioTemplates(templates, draft);
+    const compatible = compatibleScenarioTemplates(templates, profile);
     const template = compatible[0];
     if (template) {
-      chooseTemplate(template.scenarioId, draft);
+      chooseTemplate(template.scenarioId, profile);
       setAssistantStatus({ text: '' });
     } else {
       setAssistantStatus({
-        text: 'The current generator has no maintained implementation for a program selected by this profile.',
+        text: 'The current generator has no scenario scaffold for this profile’s care program.',
         kind: 'error',
       });
     }
   };
 
   useEffect(() => {
-    if (requestedDraftId && requestedDraftId !== draftId) chooseDraft(requestedDraftId);
-  }, [drafts, requestedDraftId]);
+    if (requestedProfileId && requestedProfileId !== profileId) chooseProfile(requestedProfileId);
+  }, [profiles, requestedProfileId]);
 
   const chooseVendorProfile = (nextProfileId: string): void => {
     setVendorProfileId(nextProfileId);
@@ -195,7 +205,7 @@ export function GeneratePanel({
       setAssistantStatus({ text: 'The scenario JSON is not valid.', kind: 'error' });
       return;
     }
-    if (!selectedDraft && scenarioIntent.trim().length < 10) {
+    if (!selectedProfile && scenarioIntent.trim().length < 10) {
       setAssistantStatus({
         text: 'Describe the scenario change, or select a saved patient profile.',
         kind: 'error',
@@ -204,8 +214,8 @@ export function GeneratePanel({
     }
     setAssistantBusy(true);
     try {
-      const endpoint = selectedDraft
-        ? `/v1/clinical-archetype-drafts/${encodeURIComponent(selectedDraft.draftId)}/scenario-suggestion`
+      const endpoint = selectedProfile
+        ? `/v1/patient-profiles/${encodeURIComponent(selectedProfile.profileId)}/scenario-suggestion`
         : '/v1/authoring/scenario-suggestion';
       const suggestion = await apiClient.api<ScenarioSpecification>(endpoint, {
         method: 'POST',
@@ -216,9 +226,8 @@ export function GeneratePanel({
         }),
       });
       setScenario(suggestion);
-      const deferred = suggestion.sourceProfile?.deferredDocumentObligations.length ?? 0;
       setAssistantStatus({
-        text: `Compiler-valid draft ready. ${deferred ? `${deferred} requested document type${deferred === 1 ? ' remains' : 's remain'} deferred. ` : ''}Review the JSON before generating.`,
+        text: 'A compiler-valid scenario is ready. Review it, then generate the bundle when you are happy with it.',
         kind: 'success',
       });
     } catch (error) {
@@ -286,17 +295,15 @@ export function GeneratePanel({
     }
   };
 
-  const profileStatus = !selectedDraft
+  const profileStatus = !selectedProfile
     ? 'No patient profile is selected. Choose a maintained starting template below.'
-    : polytraumaProfile(selectedDraft)
-      ? `A dedicated typed polytrauma implementation is available. All ${selectedDraft.candidate.documentObligations.length} selected document types will be generated; no IDT care plan or unrelated heart-failure facts will be added.`
-      : 'This profile does not yet have a typed clinical implementation. The Studio will not substitute an unrelated patient. You can edit the profile, but generation remains unavailable until an implementation is added.';
+    : `${selectedProfile.name} is ready to use. Its clinical setup is managed automatically and will stay connected to this scenario.`;
   const vendorStatus = selectedVendorProfile
     ? `${selectedVendorProfile.product} · ${label(selectedVendorProfile.fidelityLevel)} · ${label(selectedVendorProfile.publicationStatus)}. Preview theme: ${label(selectedVendorProfile.syntheticPreviewTheme)}.${selectedVendorProfile.publicationStatus === 'candidate-public-evidence' ? ' Synthetic preview only; this is not a vendor-compatible claim.' : ''} ${selectedVendorProfile.restrictions.join(' ')}`
     : 'No presentation profile is available.';
   const ready =
     Boolean(scenario) &&
-    (!selectedDraft || scenario?.sourceProfile?.draftId === selectedDraft.draftId);
+    (!selectedProfile || scenario?.sourceProfile?.profileId === selectedProfile.profileId);
   const assistantDescription =
     assistantProvider === 'codex-cli'
       ? 'The configured Codex assistant can revise this draft from your plain-language request. You review the result before anything is generated.'
@@ -308,26 +315,26 @@ export function GeneratePanel({
         <div className="card">
           <h2>Create a scenario</h2>
           <p className="meta">
-            Choose the patient definition you want. A saved profile is used only when it has its own
-            typed clinical implementation; the Studio never substitutes an unrelated patient.
+            Choose a saved patient, then describe what should happen. The Studio handles the
+            technical clinical model behind the scenes.
           </p>
           <div className="field">
             <label htmlFor="scenario-profile">Saved patient profile</label>
             <select
               id="scenario-profile"
-              value={draftId}
-              onChange={(event) => chooseDraft(event.currentTarget.value)}
+              value={profileId}
+              onChange={(event) => chooseProfile(event.currentTarget.value)}
             >
               <option value="">No saved profile — start from a maintained template</option>
-              {drafts.map((draft) => (
-                <option key={draft.draftId} value={draft.draftId}>
-                  {draft.candidate.displayName} · revision {draft.revision}
+              {profiles.map((profile) => (
+                <option key={profile.profileId} value={profile.profileId}>
+                  {profile.name}
                 </option>
               ))}
             </select>
           </div>
           <div className="explainer spaced">{profileStatus}</div>
-          {!selectedDraft ? (
+          {!selectedProfile ? (
             <div className="field spaced">
               <label htmlFor="template">Starting template</label>
               <select

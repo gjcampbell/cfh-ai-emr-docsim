@@ -140,32 +140,27 @@
             "kind": { "const": "medication" },
             "medicationId": { "type": "string" },
             "name": { "type": "string" },
-            "dose": { "$ref": "#/definitions/mgQuantity" },
-            "route": { "const": "oral" },
+            "dose": { "$ref": "#/definitions/medicationQuantity" },
+            "route": {
+              "enum": ["inhaled", "oral", "subcutaneous", "topical", "transdermal"]
+            },
             "frequency": {
               "enum": [
+                "as-needed",
+                "at-bedtime",
+                "continuous",
                 "every-six-hours-as-needed",
                 "every-eight-hours",
                 "once-daily",
                 "once-daily-as-needed",
                 "once-daily-evening",
-                "twice-daily"
+                "three-times-daily",
+                "twice-daily",
+                "weekly"
               ]
             },
             "prn": { "type": "boolean" },
-            "reason": {
-              "enum": [
-                "edema-or-dyspnea",
-                "heart-failure-or-hypertension",
-                "heart-rate-control",
-                "hyperlipidemia",
-                "multimodal-pain-control",
-                "neuropathic-pain-control",
-                "opioid-bowel-regimen",
-                "venous-thromboembolism-prophylaxis",
-                "vascular-protection"
-              ]
-            }
+            "reason": { "type": "string", "minLength": 3, "maxLength": 120 }
           }
         },
         {
@@ -175,31 +170,13 @@
           "properties": {
             "kind": { "const": "order" },
             "orderId": { "type": "string" },
-            "treatment": {
-              "enum": [
-                "daily-weight-monitoring",
-                "low-sodium-diet",
-                "oxygen-via-nasal-cannula",
-                "physical-therapy-evaluation",
-                "skilled-nursing-visits",
-                "surgical-wound-care",
-                "weight-bearing-precautions"
-              ]
-            },
+            "treatment": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+            "display": { "type": "string", "minLength": 1, "maxLength": 100 },
+            "instructions": { "type": "string", "minLength": 1, "maxLength": 240 },
             "flowRate": {
               "oneOf": [{ "$ref": "#/definitions/flowQuantity" }, { "type": "null" }]
             },
-            "indication": {
-              "enum": [
-                "activity-intolerance",
-                "heart-failure-management",
-                "home-safety-and-deconditioning",
-                "polytrauma-recovery",
-                "postoperative-wound-management",
-                "fluid-volume-management",
-                "worsening-dyspnea"
-              ]
-            },
+            "indication": { "type": "string", "minLength": 3, "maxLength": 120 },
             "effectiveStart": { "type": "string", "format": "date-time" }
           }
         },
@@ -222,39 +199,12 @@
           "properties": {
             "kind": { "const": "care-plan-problem" },
             "problemId": { "type": "string" },
-            "problem": {
-              "enum": [
-                "activity-intolerance",
-                "acute-traumatic-pain",
-                "fall-risk",
-                "impaired-mobility",
-                "medication-management-complexity",
-                "postoperative-wounds",
-                "worsening-dyspnea"
-              ]
-            },
-            "goal": {
-              "enum": [
-                "no-falls-through-episode",
-                "patient-or-caregiver-explains-medication-regimen",
-                "patient-reports-improved-breathing",
-                "pain-remains-controlled-for-therapy",
-                "safely-transfers-with-caregiver",
-                "surgical-wounds-heal-without-infection",
-                "tolerates-room-to-room-ambulation-with-rest-break"
-              ]
-            },
-            "intervention": {
-              "enum": [
-                "assess-fall-risk-and-reinforce-device-use",
-                "assess-respiratory-status-and-escalate",
-                "coordinate-analgesia-and-nonpharmacologic-relief",
-                "monitor-incisions-and-teach-infection-precautions",
-                "reconcile-medications-and-teach-high-risk-precautions",
-                "train-protected-transfers-and-device-use",
-                "teach-energy-conservation-and-pacing"
-              ]
-            }
+            "problem": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+            "problemDisplay": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "goal": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+            "goalDisplay": { "type": "string", "minLength": 1, "maxLength": 180 },
+            "intervention": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+            "interventionDisplay": { "type": "string", "minLength": 1, "maxLength": 240 }
           }
         },
         {
@@ -406,13 +356,58 @@
         "unit": { "const": "score" }
       }
     },
+    "medicationQuantity": {
+      "oneOf": [
+        { "$ref": "#/definitions/gQuantity" },
+        { "$ref": "#/definitions/mcgQuantity" },
+        { "$ref": "#/definitions/mgQuantity" },
+        { "$ref": "#/definitions/mLQuantity" },
+        { "$ref": "#/definitions/unitQuantity" }
+      ]
+    },
+    "gQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 0.001, "maximum": 10000 },
+        "unit": { "const": "g" }
+      }
+    },
+    "mcgQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 0.001, "maximum": 1000000 },
+        "unit": { "const": "mcg" }
+      }
+    },
     "mgQuantity": {
       "type": "object",
       "additionalProperties": false,
       "required": ["value", "unit"],
       "properties": {
-        "value": { "type": "number", "exclusiveMinimum": 0 },
+        "value": { "type": "number", "minimum": 0.001, "maximum": 100000 },
         "unit": { "const": "mg" }
+      }
+    },
+    "mLQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 0.001, "maximum": 10000 },
+        "unit": { "const": "mL" }
+      }
+    },
+    "unitQuantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "minimum": 0.001, "maximum": 1000000 },
+        "unit": { "const": "unit" }
       }
     },
     "flowQuantity": {
