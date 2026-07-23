@@ -40,6 +40,7 @@ interface DocumentsPanelProps {
   readonly canOpenBundleFolders: boolean;
   readonly library: readonly LibraryEntry[];
   readonly loading: boolean;
+  readonly onCreateCompleteBase: (profileId: string | undefined) => void;
   readonly onQueuedVariant: () => Promise<void>;
   readonly onRefresh: () => Promise<void>;
   readonly setStatus: (message: StatusMessage) => void;
@@ -50,17 +51,26 @@ function Status({ message }: { readonly message: StatusMessage }): React.JSX.Ele
   return <div className={`status ${message.kind ?? ''}`}>{message.text}</div>;
 }
 
+function initialSelection(library: readonly LibraryEntry[]): Selection | null {
+  const first = library[0];
+  const firstVariant = first ? orderedVariants(first)[0] : undefined;
+  return first && firstVariant
+    ? { caseKey: first.key, variant: firstVariant, documentId: null }
+    : null;
+}
+
 export function DocumentsPanel({
   apiClient,
   canOpenBundleFolders,
   library,
   loading,
+  onCreateCompleteBase,
   onQueuedVariant,
   onRefresh,
   setStatus,
   status,
 }: DocumentsPanelProps): React.JSX.Element {
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(() => initialSelection(library));
   const [expandedVariants, setExpandedVariants] = useState<ReadonlySet<string>>(new Set());
   const [selectedFormatId, setSelectedFormatId] = useState('');
   const [preview, setPreview] = useState<PreviewState>({ kind: 'empty' });
@@ -510,98 +520,125 @@ export function DocumentsPanel({
                 </div>
               </details>
               {selection.variant === 'base' ? (
-                <details className="targeted-variant-authoring" key={selectedBundle.manifest.runId}>
-                  <summary>Create a targeted failure variant</summary>
-                  <form
-                    className="targeted-form"
-                    onSubmit={(event) => void createTargetedVariant(event)}
+                availableRules.length ? (
+                  <details
+                    className="targeted-variant-authoring"
+                    key={selectedBundle.manifest.runId}
                   >
-                    <div className="assistant-box">
-                      <h3>Ask the assistant</h3>
-                      <p className="meta">
-                        Describe the exact QA case you want. The assistant will suggest a name,
-                        explanation, and available failure rules; it will not create anything.
-                      </p>
+                    <summary>Create a targeted failure variant</summary>
+                    <form
+                      className="targeted-form"
+                      onSubmit={(event) => void createTargetedVariant(event)}
+                    >
+                      <div className="assistant-box">
+                        <h3>Ask the assistant</h3>
+                        <p className="meta">
+                          Describe the exact QA case you want. The assistant will suggest a name,
+                          explanation, and available failure rules; it will not create anything.
+                        </p>
+                        <div className="field">
+                          <label htmlFor="targeted-variant-intent">
+                            What should this variant test?
+                          </label>
+                          <textarea
+                            id="targeted-variant-intent"
+                            minLength={10}
+                            maxLength={2000}
+                            value={targetIntent}
+                            onChange={(event) => setTargetIntent(event.currentTarget.value)}
+                            placeholder="For example: Make the medication profile omit one active medication so I can test reconciliation detection."
+                          />
+                        </div>
+                        <div>
+                          <button
+                            className="button secondary"
+                            type="button"
+                            disabled={targetBusy}
+                            onClick={() => void suggestTargetedVariant()}
+                          >
+                            Suggest variant
+                          </button>
+                        </div>
+                      </div>
                       <div className="field">
-                        <label htmlFor="targeted-variant-intent">
-                          What should this variant test?
+                        <label htmlFor="targeted-variant-name">Variant name</label>
+                        <input
+                          id="targeted-variant-name"
+                          required
+                          minLength={3}
+                          maxLength={80}
+                          value={targetName}
+                          onChange={(event) => setTargetName(event.currentTarget.value)}
+                          placeholder="Medication reconciliation gap"
+                        />
+                      </div>
+                      <div className="field">
+                        <label htmlFor="targeted-variant-explanation">
+                          Why this variant exists
                         </label>
                         <textarea
-                          id="targeted-variant-intent"
+                          id="targeted-variant-explanation"
+                          required
                           minLength={10}
-                          maxLength={2000}
-                          value={targetIntent}
-                          onChange={(event) => setTargetIntent(event.currentTarget.value)}
-                          placeholder="For example: Make the medication profile omit one active medication so I can test reconciliation detection."
+                          maxLength={500}
+                          value={targetExplanation}
+                          onChange={(event) => setTargetExplanation(event.currentTarget.value)}
+                          placeholder="Describe the precise QA behavior this immutable variant should exercise."
                         />
                       </div>
                       <div>
-                        <button
-                          className="button secondary"
-                          type="button"
-                          disabled={targetBusy}
-                          onClick={() => void suggestTargetedVariant()}
-                        >
-                          Suggest variant
-                        </button>
+                        <div className="fact-label">Targeted failures</div>
+                        <div className="rule-options">
+                          {availableRules.map((ruleId) => (
+                            <label className="rule-option" key={ruleId}>
+                              <input
+                                type="checkbox"
+                                checked={targetRuleIds.has(ruleId)}
+                                onChange={(event) => {
+                                  setTargetRuleIds((current) => {
+                                    const next = new Set(current);
+                                    if (event.currentTarget.checked) next.add(ruleId);
+                                    else next.delete(ruleId);
+                                    return next;
+                                  });
+                                }}
+                              />
+                              <span>
+                                <strong>{ruleId}</strong> ·{' '}
+                                {ruleDefinitions[ruleId] ??
+                                  'Controlled targeted documentation failure.'}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                    <div className="field">
-                      <label htmlFor="targeted-variant-name">Variant name</label>
-                      <input
-                        id="targeted-variant-name"
-                        required
-                        minLength={3}
-                        maxLength={80}
-                        value={targetName}
-                        onChange={(event) => setTargetName(event.currentTarget.value)}
-                        placeholder="Medication reconciliation gap"
-                      />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="targeted-variant-explanation">Why this variant exists</label>
-                      <textarea
-                        id="targeted-variant-explanation"
-                        required
-                        minLength={10}
-                        maxLength={500}
-                        value={targetExplanation}
-                        onChange={(event) => setTargetExplanation(event.currentTarget.value)}
-                        placeholder="Describe the precise QA behavior this immutable variant should exercise."
-                      />
-                    </div>
-                    <div>
-                      <div className="fact-label">Targeted failures</div>
-                      <div className="rule-options">
-                        {availableRules.map((ruleId) => (
-                          <label className="rule-option" key={ruleId}>
-                            <input
-                              type="checkbox"
-                              checked={targetRuleIds.has(ruleId)}
-                              onChange={(event) => {
-                                setTargetRuleIds((current) => {
-                                  const next = new Set(current);
-                                  if (event.currentTarget.checked) next.add(ruleId);
-                                  else next.delete(ruleId);
-                                  return next;
-                                });
-                              }}
-                            />
-                            <span>
-                              <strong>{ruleId}</strong> ·{' '}
-                              {ruleDefinitions[ruleId] ??
-                                'Controlled targeted documentation failure.'}
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                    <button className="button" type="submit" disabled={targetBusy}>
-                      Create immutable variant
+                      <button className="button" type="submit" disabled={targetBusy}>
+                        Create immutable variant
+                      </button>
+                      <Status message={targetStatus} />
+                    </form>
+                  </details>
+                ) : (
+                  <div
+                    className="explainer targeted-variant-unavailable"
+                    key={selectedBundle.manifest.runId}
+                  >
+                    <h3>Create a complete base bundle</h3>
+                    <p>
+                      No targeted failures are declared for this scenario. Failure variants model
+                      intentional QA defects; they cannot add missing routine documents.
+                    </p>
+                    <button
+                      className="button secondary"
+                      type="button"
+                      onClick={() =>
+                        onCreateCompleteBase(selectedEntry.scenario?.sourceProfile?.profileId)
+                      }
+                    >
+                      Create complete base bundle
                     </button>
-                    <Status message={targetStatus} />
-                  </form>
-                </details>
+                  </div>
+                )
               ) : null}
             </section>
           ) : null}

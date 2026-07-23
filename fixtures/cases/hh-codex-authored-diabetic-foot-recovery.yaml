@@ -4,7 +4,7 @@ seed: 20260722001
 purpose: 'qa-evaluation'
 dataClassification: 'synthetic'
 patient:
-  archetype: 'syn-archetype-ee34ad482f44'
+  archetype: 'syn-archetype-95277b5ae98b'
   ageRange: [58, 68]
   sexAtBirth: 'female'
   complexity: 'high'
@@ -17,7 +17,7 @@ patient:
     sexAtBirth: 'female'
     ageRange: [58, 68]
     complexity: 'high'
-    episodeDurationDays: 45
+    episodeDurationDays: 60
     documentTypes:
       - 'active-orders'
       - 'allergy-profile'
@@ -56,8 +56,13 @@ patient:
         indication: 'Cardiovascular risk reduction'
     orders:
       - name: 'Skilled nursing visits'
-        instructions: 'Assess the wound and perform ordered dressing care three times weekly.'
+        instructions: 'RN twice weekly for 3 weeks, then weekly for 5 weeks for wound assessment and dressing care.'
         indication: 'Diabetic foot wound management'
+        visitSchedule:
+          documentType: 'rn-visit-note'
+          segments:
+            - { visitsPerWeek: 2, weeks: 3 }
+            - { visitsPerWeek: 1, weeks: 5 }
       - name: 'Plantar wound care'
         instructions: 'Cleanse with normal saline and apply calcium alginate with dry cover dressing.'
         indication: 'Promote moist wound healing and manage drainage'
@@ -236,7 +241,7 @@ episode:
   program: 'home-health'
   careSetting: 'home'
   startDate: '2026-07-01'
-  durationDays: 45
+  durationDays: 60
 staff:
   - actorId: 'rn-case-manager'
     role: 'registered-nurse'

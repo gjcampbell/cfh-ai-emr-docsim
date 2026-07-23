@@ -303,6 +303,10 @@ export function App({ bootstrap }: AppProps): React.JSX.Element {
           canOpenBundleFolders={bootstrap.canOpenBundleFolders}
           library={library}
           loading={libraryLoading}
+          onCreateCompleteBase={(profileId) => {
+            setRequestedProfileId(profileId ?? '');
+            setActivePanel('generate');
+          }}
           onQueuedVariant={moveToRuns}
           onRefresh={loadWorkspace}
           setStatus={setLibraryStatus}

@@ -207,6 +207,13 @@ export interface ClinicalArchetypeDefinition {
     readonly name: string;
     readonly instructions: string;
     readonly indication: string;
+    readonly visitSchedule?: {
+      readonly documentType: 'rn-visit-note';
+      readonly segments: readonly {
+        readonly visitsPerWeek: number;
+        readonly weeks: number;
+      }[];
+    };
   }[];
   readonly carePlanProblems: readonly {
     readonly problem: string;

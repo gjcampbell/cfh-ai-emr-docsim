@@ -217,7 +217,7 @@ export async function main(): Promise<void> {
     languageModel,
     {
       id: 'patient-profile-authoring',
-      version: '1.0.1',
+      version: '1.0.2',
       content: patientProfileAuthoringPrompt,
     },
     { id: 'scenario-authoring', version: '1.0.0', content: scenarioAuthoringPrompt },

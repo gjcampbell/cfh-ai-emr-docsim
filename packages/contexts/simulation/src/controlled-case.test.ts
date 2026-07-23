@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CompiledScenarioPlan } from '@synthetic-emr/contracts';
+import type { CompiledScenarioPlan, ScenarioSpecification } from '@synthetic-emr/contracts';
 
 import { materializeControlledCase } from './controlled-case.js';
 
 const clinicalIdentifierPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-function generatedProfilePlan(): CompiledScenarioPlan {
+function generatedProfilePlan(
+  sourceProfile?: ScenarioSpecification['sourceProfile'],
+): CompiledScenarioPlan {
   return {
     scenario: {
       schemaVersion: '1.0',
@@ -67,6 +69,7 @@ function generatedProfilePlan(): CompiledScenarioPlan {
       },
       mistakes: [],
       variants: ['base'],
+      ...(sourceProfile ? { sourceProfile } : {}),
       outputs: {
         formats: ['canonical-json'],
         pdf: {
@@ -87,8 +90,26 @@ function generatedProfilePlan(): CompiledScenarioPlan {
 }
 
 describe('materializeControlledCase', () => {
+  it('uses the saved profile identity for a profile-bound synthetic patient', () => {
+    const ledger = materializeControlledCase(
+      generatedProfilePlan({
+        profileId: 'syn-patient-profile-identity-example',
+        revision: 1,
+        profileContentHash: 'a'.repeat(64),
+        name: 'Robin Synthetic Example',
+        description:
+          'A controlled synthetic patient profile used to verify profile-bound display identity.',
+      }),
+    );
+
+    expect(ledger.patient.displayName).toBe('Robin Synthetic Example');
+    expect(ledger.patient.contact.email).toBe(`${ledger.patient.patientId}@synthetic.example`);
+  });
+
   it('keeps truncated generated care-plan identifiers schema-safe in every ledger layer', () => {
     const ledger = materializeControlledCase(generatedProfilePlan());
+    expect(ledger.patient.displayName).toBe('Morgan Synthetic Example');
+    expect(ledger.patient.contact.email).toBe('morgan.patient@synthetic.example');
     const clinicalCarePlan = ledger.clinicalReality.find(
       (fact) => fact.value.kind === 'care-plan-problem',
     );

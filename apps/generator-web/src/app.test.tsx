@@ -7,7 +7,13 @@ import { describe, expect, it } from 'vitest';
 import { DocumentsPanel } from './documents-panel.js';
 import { generationStudioHtml } from './index.js';
 import { buildDocumentLibrary, dateTime } from './model.js';
-import type { BrowserBundle, GenerationRun, LibraryEntry, PatientProfile } from './model.js';
+import type {
+  BrowserBundle,
+  GenerationRun,
+  LibraryEntry,
+  PatientProfile,
+  ScenarioSpecification,
+} from './model.js';
 import { ProfilesPanel } from './profiles-panel.js';
 import type { StudioApiClient } from './studio-api.js';
 
@@ -98,6 +104,7 @@ describe('Generation Studio React client', () => {
         canOpenBundleFolders
         library={[entry]}
         loading={false}
+        onCreateCompleteBase={() => undefined}
         onQueuedVariant={async () => undefined}
         onRefresh={async () => undefined}
         setStatus={() => undefined}
@@ -116,6 +123,9 @@ describe('Generation Studio React client', () => {
     expect(html).toContain('Patient profile');
     expect(html).toContain('Synthetic Recovery');
     expect(html).toContain('data-testid="open-variant-folder"');
+    expect(html).toContain('Create a complete base bundle');
+    expect(html).toContain('they cannot add missing routine documents');
+    expect(html).not.toContain('Create immutable variant');
 
     const styles = await readFile(path.join(import.meta.dirname, 'styles.css'), 'utf8');
     expect(styles).toMatch(/\.bundle-summary\s*\{[^}]*font-weight:\s*400;/s);
@@ -124,6 +134,30 @@ describe('Generation Studio React client', () => {
     expect(styles).toMatch(
       /\.bundle-document-count,\s*\.bundle-created-at\s*\{[^}]*text-align:\s*right;/s,
     );
+  });
+
+  it('offers failure-variant controls only when the scenario declares targetable failures', () => {
+    const scenario = {
+      mistakes: [{ targetRule: 'MED-001' }],
+    } as ScenarioSpecification;
+    const html = renderToStaticMarkup(
+      <DocumentsPanel
+        apiClient={unusedApiClient}
+        canOpenBundleFolders={false}
+        library={[{ ...entry, scenario }]}
+        loading={false}
+        onCreateCompleteBase={() => undefined}
+        onQueuedVariant={async () => undefined}
+        onRefresh={async () => undefined}
+        setStatus={() => undefined}
+        status={{ text: '' }}
+      />,
+    );
+
+    expect(html).toContain('Create a targeted failure variant');
+    expect(html).toContain('Create immutable variant');
+    expect(html).toContain('MED-001');
+    expect(html).not.toContain('Create a complete base bundle');
   });
 
   it('orders document bundles by creation time descending', () => {

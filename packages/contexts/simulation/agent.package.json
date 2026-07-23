@@ -20,6 +20,7 @@
     "The working-age motor-vehicle polytrauma implementation owns typed medications, orders, plans, assessments, and industry-document section facts for its care continuum.",
     "Each supported longitudinal archetype has a deterministic controlled assessment profile; clinical plausibility remains subject to qualified human review.",
     "Schema-constrained generated archetypes materialize their embedded primary condition, real generic medication names with synthetic labeling, orders, care plans, and dense assessment findings into the canonical typed ledger.",
+    "Profile-bound ledgers use the saved source-profile name and a patient-ID-based synthetic example email; maintained fixtures without a source profile retain their deterministic placeholder identity.",
     "Dense profiles model controlled current-state assessment facts rather than inferred longitudinal measurements."
   ]
 }

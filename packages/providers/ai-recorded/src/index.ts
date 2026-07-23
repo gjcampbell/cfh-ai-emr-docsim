@@ -388,6 +388,10 @@ function recordedPatientProfile(
           name: 'Skilled nursing visits',
           instructions: 'Assess the wound and perform ordered dressing care three times weekly.',
           indication: 'Diabetic foot wound management',
+          visitSchedule: {
+            documentType: 'rn-visit-note',
+            segments: [{ visitsPerWeek: 3, weeks: 6 }],
+          },
         },
         {
           name: 'Plantar wound care',

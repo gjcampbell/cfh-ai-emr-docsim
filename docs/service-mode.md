@@ -63,7 +63,10 @@ set while preserving distinct historical generation snapshots, groups documents 
 archetype and scenario, and lists the valid base plus any explicitly requested custom targeted
 variants with their author-supplied explanations. A base detail pane can submit one custom variant
 request by selecting the exact rule failures to impose; this does not alter the base or create a
-generic variant matrix. Older six-way bundle sets remain browseable as legacy history.
+generic variant matrix. When a scenario declares no targetable failures, the failure-only form is
+not shown; the detail pane instead routes the user to create a new complete base bundle from the
+saved profile. Adding missing routine documents is valid-base authoring, not a defect variant.
+Older six-way bundle sets remain browseable as legacy history.
 The scenario card shows the producing pipeline version and every variant shows its immutable bundle
 run identifier, so older snapshots remain distinguishable. Expanding a variant lists its documents
 by canonical occurrence date and displays that date on every row;
@@ -89,6 +92,11 @@ assistant receives the immutable profile record, a matching care-program scaffol
 requires the strict scenario schema, profile constraints, and compiler to accept the result. It may
 adjust scheduling but cannot replace ledger facts. The profile-selected document set is authoritative;
 no program-wide packet is added. Scenario identity and seed are assigned automatically. The
+clinical definition carries a typed phased RN visit schedule whenever its orders prescribe
+recurring nursing visits. The compiler expands each phase into deterministic RN visit-note
+obligations, so an order for twice-weekly visits for three weeks followed by weekly visits for five
+weeks produces eleven notes. Explicit scenario occurrences override the profile schedule. A narrow
+compatibility adapter recognizes that phased schedule in previously saved nursing-order text.
 document-presentation selector is independent of the patient definition and lists the generic
 profile plus clearly labeled evidence-backed vendor-inspired synthetic previews. Candidate PDFs use
 distinct controlled comparison themes and state on the document that the theme is not evidence of
@@ -120,11 +128,15 @@ Hosted mode remains free to select MinIO and does not expose unscoped local CLI 
 Patient profiles are a user-facing patient concept, not a publication or governance object. A user
 provides a name and optional everyday description; the configured LLM proposes a complete original
 clinical definition with a primary condition, realistic generic medications, orders, care plan,
-dense assessment, and program-compatible documents. The API deterministically completes mandatory
+dense assessment, program-compatible documents, and a typed RN visit schedule when recurring
+nursing frequency is ordered. The API deterministically completes mandatory
 baseline documents for the selected program, validates clinical ranges and consistency, rejects
 duplicate conditions and materially similar saved profiles, and assigns a content-derived internal
 ID. A saved profile is usable immediately and has no review or published/not-published lifecycle.
 Existing legacy proposal rows are normalized when read so they can be used without resubmission.
+Generated ledgers and documents use the saved profile name as the synthetic patient display identity
+and a patient-ID-based `.example` email. Repository fixtures without a source profile retain their
+deterministic placeholder identity.
 
 Service mode composes authoring through the same `LanguageModelProvider` boundary used by document
 narrative realization. The local Tilt API invokes the installed host Codex CLI for strict synthetic

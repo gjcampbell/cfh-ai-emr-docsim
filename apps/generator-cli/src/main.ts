@@ -316,7 +316,10 @@ export async function validateBundle(
   const seenPaths = new Set<string>();
   let bundledProfileLock: VendorProfileLock | undefined;
   const bundledPresentations: VendorDocumentPresentation[] = [];
-  const bundledCcdaDocuments: CcdaDocumentExport[] = [];
+  const bundledCcdaDocuments: {
+    readonly document: CcdaDocumentExport;
+    readonly metadataRelativePath: string;
+  }[] = [];
   const rawCcdaHashes = new Map<string, string>();
   const innerSchemaByType: Readonly<Record<string, string>> = {
     'case-ledger': SchemaIds.caseLedger,
@@ -411,7 +414,10 @@ export async function validateBundle(
         bundledPresentations.push(nested.data as VendorDocumentPresentation);
       }
       if (nested.artifactType === 'ccda-document-export') {
-        bundledCcdaDocuments.push(nested.data as CcdaDocumentExport);
+        bundledCcdaDocuments.push({
+          document: nested.data as CcdaDocumentExport,
+          metadataRelativePath: artifact.relativePath,
+        });
       }
       if (nested.contentHash !== sha256(nested.data)) {
         throw new Error(`Artifact envelope content hash mismatch: ${artifact.relativePath}.`);
@@ -427,8 +433,8 @@ export async function validateBundle(
   }
   if (missing.length) throw new Error(`Bundle is missing artifacts: ${missing.join(', ')}.`);
   for (const ccda of bundledCcdaDocuments) {
-    const relativePath = `exports/ccda/${ccda.documentType}.xml`;
-    if (rawCcdaHashes.get(relativePath) !== ccda.xmlContentHash) {
+    const relativePath = ccdaXmlPathForMetadata(ccda.metadataRelativePath);
+    if (rawCcdaHashes.get(relativePath) !== ccda.document.xmlContentHash) {
       throw new Error(`C-CDA XML does not match its metadata artifact: ${relativePath}.`);
     }
   }
@@ -448,6 +454,16 @@ export async function validateBundle(
     throw new Error('Bundle manifest contains failed validation gates.');
   }
   return wrapped.data;
+}
+
+export function ccdaXmlPathForMetadata(metadataRelativePath: string): string {
+  if (
+    !metadataRelativePath.startsWith('exports/ccda/') ||
+    !metadataRelativePath.endsWith('.json')
+  ) {
+    throw new Error(`Invalid C-CDA metadata artifact path: ${metadataRelativePath}.`);
+  }
+  return `${metadataRelativePath.slice(0, -'.json'.length)}.xml`;
 }
 
 async function findBundle(outputRoot: string, runId: string): Promise<string> {

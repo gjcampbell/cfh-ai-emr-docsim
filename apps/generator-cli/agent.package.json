@@ -27,6 +27,7 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/generator-cli test"],
   "knownDecisionsAndLimitations": [
-    "Normal CLI generation emits one valid immutable base; custom targeted variants are requested through the service workflow."
+    "Normal CLI generation emits one valid immutable base; custom targeted variants are requested through the service workflow.",
+    "Run-bundle validation pairs each occurrence-specific C-CDA metadata artifact with the XML artifact that shares its exact occurrence-aware stem."
   ]
 }

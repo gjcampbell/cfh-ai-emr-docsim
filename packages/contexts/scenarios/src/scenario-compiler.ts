@@ -1,4 +1,5 @@
 import type {
+  ClinicalArchetypeDefinition,
   CompiledScenarioPlan,
   DocumentOccurrenceEvent,
   DocumentOccurrenceInput,
@@ -240,9 +241,112 @@ function assertOccurrenceSchedule(scenario: ScenarioSpecification): void {
   }
 }
 
+type VisitSchedule = NonNullable<ClinicalArchetypeDefinition['orders'][number]['visitSchedule']>;
+type VisitScheduleSegment = VisitSchedule['segments'][number];
+
+function visitsPerWeek(value: string | undefined): number {
+  if (!value) return 1;
+  const normalized = value.toLocaleLowerCase().trim();
+  const named: Readonly<Record<string, number>> = {
+    once: 1,
+    twice: 2,
+    'three times': 3,
+    'four times': 4,
+    'five times': 5,
+    'six times': 6,
+    'seven times': 7,
+  };
+  return named[normalized] ?? Number.parseInt(normalized, 10);
+}
+
+function legacyNursingSchedule(definition: ClinicalArchetypeDefinition): VisitSchedule | undefined {
+  for (const order of definition.orders) {
+    const text = `${order.name}. ${order.instructions}`;
+    if (
+      !/\b(?:rn|registered nurse|skilled nursing|nursing visits?|nurse(?:\s+visits?)?)\b/i.test(
+        text,
+      )
+    )
+      continue;
+    const segments: VisitScheduleSegment[] = [];
+    const pattern =
+      /(?:(once|twice|(?:three|four|five|six|seven|\d+)\s+times?)\s+weekly|weekly|(\d+)\s*x\s*\/?\s*(?:wk|week))\s+for\s+(?:(?:the\s+)?following\s+)?(\d+)\s*(?:wks?|weeks?)/gi;
+    for (const match of text.matchAll(pattern)) {
+      const frequency = visitsPerWeek(match[1] ?? match[2]);
+      const weeks = Number.parseInt(match[3] ?? '', 10);
+      if (
+        Number.isInteger(frequency) &&
+        frequency >= 1 &&
+        frequency <= 7 &&
+        Number.isInteger(weeks) &&
+        weeks >= 1 &&
+        weeks <= 17
+      ) {
+        segments.push({ visitsPerWeek: frequency, weeks });
+      }
+    }
+    if (segments.length) return { documentType: 'rn-visit-note', segments };
+  }
+  return undefined;
+}
+
+function profileVisitOccurrences(scenario: ScenarioSpecification): DocumentOccurrenceInput[] {
+  const definition = scenario.patient.clinicalDefinition;
+  if (!definition) return [];
+  const typedSchedules = definition.orders.flatMap((order) =>
+    order.visitSchedule ? [order.visitSchedule] : [],
+  );
+  if (typedSchedules.length > 1) {
+    throw new Error('A generated clinical definition cannot repeat an RN visit schedule.');
+  }
+  const schedule = typedSchedules[0] ?? legacyNursingSchedule(definition);
+  if (!schedule) return [];
+  if (!scenario.documents.include.includes(schedule.documentType)) {
+    throw new Error(
+      `The ${schedule.documentType} visit schedule requires that document type in documents.include.`,
+    );
+  }
+  const scheduledWeeks = schedule.segments.reduce((total, segment) => total + segment.weeks, 0);
+  if (scheduledWeeks * 7 > scenario.episode.durationDays) {
+    throw new Error(`The ${schedule.documentType} visit schedule exceeds the episode duration.`);
+  }
+
+  const occurrences: DocumentOccurrenceInput[] = [];
+  let weekOffset = 0;
+  for (const segment of schedule.segments) {
+    for (let week = 0; week < segment.weeks; week += 1) {
+      for (let visit = 0; visit < segment.visitsPerWeek; visit += 1) {
+        const dayWithinWeek = Math.floor(((visit + 1) * 7) / (segment.visitsPerWeek + 1));
+        const sequence = occurrences.length + 1;
+        occurrences.push({
+          occurrenceId: `${schedule.documentType}-scheduled-${String(sequence).padStart(2, '0')}`,
+          documentType: schedule.documentType,
+          eventType: 'routine-visit',
+          dueAt: dateAt(
+            scenario.episode.startDate,
+            (weekOffset + week) * 7 + dayWithinWeek,
+            '10:00:00',
+          ),
+        });
+      }
+    }
+    weekOffset += segment.weeks;
+  }
+  return occurrences;
+}
+
 function obligationsFor(scenario: ScenarioSpecification): DocumentObligation[] {
   const scheduledByType = new Map<InitialDocumentType, DocumentOccurrenceInput[]>();
+  const explicitlyScheduledTypes = new Set(
+    (scenario.documents.occurrences ?? []).map((occurrence) => occurrence.documentType),
+  );
   for (const occurrence of scenario.documents.occurrences ?? []) {
+    const scheduled = scheduledByType.get(occurrence.documentType) ?? [];
+    scheduled.push(occurrence);
+    scheduledByType.set(occurrence.documentType, scheduled);
+  }
+  for (const occurrence of profileVisitOccurrences(scenario)) {
+    if (explicitlyScheduledTypes.has(occurrence.documentType)) continue;
     const scheduled = scheduledByType.get(occurrence.documentType) ?? [];
     scheduled.push(occurrence);
     scheduledByType.set(occurrence.documentType, scheduled);

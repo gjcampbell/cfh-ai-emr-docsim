@@ -660,6 +660,16 @@ button {
   margin-top: 10px;
 }
 
+.targeted-variant-unavailable {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.targeted-variant-unavailable .button {
+  justify-self: start;
+}
+
 .viewer {
   width: 100%;
   height: calc(100vh - 410px);

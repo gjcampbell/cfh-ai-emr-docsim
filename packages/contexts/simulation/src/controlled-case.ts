@@ -894,11 +894,16 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
   const rnEncounterId = syntheticId('encounter', { episodeId, visitAt });
   const age = Math.floor((scenario.patient.ageRange[0] + scenario.patient.ageRange[1]) / 2);
   const birthYear = Number.parseInt(scenario.episode.startDate.slice(0, 4), 10) - age;
+  const profileDisplayName = scenario.sourceProfile
+    ? 'name' in scenario.sourceProfile
+      ? scenario.sourceProfile.name
+      : scenario.sourceProfile.displayName
+    : null;
 
   const patient: SyntheticPatient = {
     patientId,
     synthetic: true,
-    displayName: 'Morgan Synthetic Example',
+    displayName: profileDisplayName ?? 'Morgan Synthetic Example',
     birthDate: `${birthYear}-01-15`,
     sexAtBirth: scenario.patient.sexAtBirth,
     address: {
@@ -908,7 +913,12 @@ export function materializeControlledCase(plan: CompiledScenarioPlan): CaseLedge
       postalCode: '00000',
       country: 'US',
     },
-    contact: { phone: '+1-312-555-0142', email: 'morgan.patient@synthetic.example' },
+    contact: {
+      phone: '+1-312-555-0142',
+      email: profileDisplayName
+        ? `${patientId}@synthetic.example`
+        : 'morgan.patient@synthetic.example',
+    },
   };
 
   const episode: CareEpisode = {

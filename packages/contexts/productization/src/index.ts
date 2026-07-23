@@ -219,6 +219,27 @@ function assertClinicalDefinition(definition: ClinicalArchetypeDefinition): void
   if (new Set(orderNames).size !== orderNames.length) {
     throw new Error('The authored clinical definition repeats an order.');
   }
+  const scheduledDocumentTypes = definition.orders.flatMap((order) =>
+    order.visitSchedule ? [order.visitSchedule.documentType] : [],
+  );
+  if (new Set(scheduledDocumentTypes).size !== scheduledDocumentTypes.length) {
+    throw new Error('The authored clinical definition repeats a visit schedule.');
+  }
+  for (const order of definition.orders) {
+    if (!order.visitSchedule) continue;
+    if (!definition.documentTypes.includes(order.visitSchedule.documentType)) {
+      throw new Error(
+        `The authored ${order.visitSchedule.documentType} visit schedule requires that document type.`,
+      );
+    }
+    const scheduledDays =
+      order.visitSchedule.segments.reduce((total, segment) => total + segment.weeks, 0) * 7;
+    if (scheduledDays > definition.episodeDurationDays) {
+      throw new Error(
+        `The authored ${order.visitSchedule.documentType} visit schedule exceeds the episode duration.`,
+      );
+    }
+  }
   const carePlanProblems = definition.carePlanProblems.map((problem) =>
     problem.problem.toLocaleLowerCase(),
   );
@@ -339,6 +360,17 @@ function normalizePatientProfileSuggestion(
         name: limited(order.name, 100),
         instructions: limited(order.instructions, 240),
         indication: limited(order.indication, 120),
+        ...(order.visitSchedule
+          ? {
+              visitSchedule: {
+                documentType: order.visitSchedule.documentType,
+                segments: order.visitSchedule.segments.slice(0, 8).map((segment) => ({
+                  visitsPerWeek: segment.visitsPerWeek,
+                  weeks: segment.weeks,
+                })),
+              },
+            }
+          : {}),
       })),
       carePlanProblems: definition.carePlanProblems.slice(0, 12).map((problem) => ({
         problem: limited(problem.problem, 120),
@@ -521,7 +553,7 @@ export interface AuthoringAssistantPromptAsset {
     | 'profile-scenario-authoring'
     | 'scenario-authoring'
     | 'targeted-variant-authoring';
-  readonly version: '1.0.0' | '1.0.1';
+  readonly version: '1.0.0' | '1.0.1' | '1.0.2';
   readonly content: string;
 }
 

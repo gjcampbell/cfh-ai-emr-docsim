@@ -1065,6 +1065,10 @@ describe('generator service API', () => {
       icd10Code: 'E11.621',
       display: 'Type 2 diabetes mellitus with foot ulcer',
     });
+    expect(created.clinicalDefinition?.orders[0]?.visitSchedule).toEqual({
+      documentType: 'rn-visit-note',
+      segments: [{ visitsPerWeek: 3, weeks: 6 }],
+    });
     expect(created.revision).toBe(1);
     expect(created).not.toHaveProperty('generationEligibility');
     expect(created).not.toHaveProperty('reviewRequirement');

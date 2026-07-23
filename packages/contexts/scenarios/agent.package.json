@@ -17,6 +17,7 @@
   "testCommands": ["pnpm --filter @synthetic-emr/scenarios test"],
   "knownDecisionsAndLimitations": [
     "Maintained scenario plans contain only the valid base; requested targeted variants are service work intent, not predeclared scenario fan-out.",
-    "Document selection is scenario-authoritative; QA failure targets require their exact comparison document, and generated archetypes must carry a content-addressed clinical definition whose program, demographics, duration, and documents cannot drift."
+    "Document selection is scenario-authoritative; QA failure targets require their exact comparison document, and generated archetypes must carry a content-addressed clinical definition whose program, demographics, duration, and documents cannot drift.",
+    "A generated archetype's typed RN visit schedule expands into deterministic document obligations unless the scenario explicitly supplies RN occurrences; a narrow legacy adapter recognizes previously saved phased weekly nursing-order text."
   ]
 }
