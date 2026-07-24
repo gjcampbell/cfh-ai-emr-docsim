@@ -4,6 +4,7 @@
   "requestedAt": "2026-07-16T15:30:00.000Z",
   "purpose": "vendor-profile-public-evidence",
   "networkPolicy": "research-allowlist",
+  "dataClassification": "public-evidence",
   "allowedDomains": ["alayacare.com", "learning.wellsky.com", "training.wellsky.com"],
   "patientDataIncluded": false,
   "sources": [

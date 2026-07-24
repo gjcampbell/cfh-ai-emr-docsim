@@ -1,0 +1,55 @@
+schemaVersion: '1.0'
+scenarioId: 'HH-CAREFICIENT-PRESENTATION-001'
+seed: 20260723001
+purpose: 'qa-evaluation'
+dataClassification: 'synthetic'
+
+patient:
+  archetype: 'older-adult-heart-failure-post-hospital'
+  ageRange: [76, 84]
+  sexAtBirth: 'female'
+  complexity: 'moderate'
+
+episode:
+  program: 'home-health'
+  careSetting: 'home'
+  startDate: '2026-06-01'
+  durationDays: 70
+
+staff:
+  - actorId: 'rn-case-manager'
+    role: 'registered-nurse'
+    experienceLevel: 'intermediate'
+    workload: 'normal'
+    documentationStyle: 'concise'
+    correctionBehavior: 'responds-after-qa-query'
+  - actorId: 'ordering-provider'
+    role: 'physician'
+    experienceLevel: 'senior'
+    workload: 'normal'
+    documentationStyle: 'brief'
+
+documents:
+  vendorProfile: 'careficient-inspired-authorized-v1'
+  include:
+    - 'start-of-care-assessment'
+    - 'oasis-e2-assessment'
+    - 'rn-visit-note'
+    - 'recertification'
+    - 'medication-profile'
+    - 'active-orders'
+    - 'plan-of-care'
+
+mistakes: []
+
+variants:
+  - 'base'
+
+outputs:
+  formats:
+    - 'canonical-json'
+    - 'expected-qa-ledger'
+    - 'page-images'
+    - 'pdf'
+  pdf:
+    watermark: 'SYNTHETIC - NOT FOR CLINICAL USE'

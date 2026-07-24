@@ -24,14 +24,18 @@
       "enum": [
         "generic-post-acute-v1",
         "alayacare-inspired-public-v1",
-        "wellsky-inspired-public-v1"
+        "wellsky-inspired-public-v1",
+        "careficient-inspired-authorized-v1"
       ]
     },
     "fidelityLevel": {
       "enum": ["generic-industry", "vendor-inspired", "vendor-compatible", "pixel-accurate"]
     },
     "syntheticPreviewTheme": {
-      "enum": ["generic-clinical", "synthetic-banded", "synthetic-sidebar"]
+      "enum": ["generic-clinical", "synthetic-banded", "synthetic-sidebar", "synthetic-dense-form"]
+    },
+    "layoutPattern": {
+      "enum": ["standard-clinical", "dense-monochrome-form"]
     },
     "syntheticPreviewDisclosure": { "type": "string", "minLength": 1 },
     "fidelityLabel": { "type": "string", "minLength": 1 },

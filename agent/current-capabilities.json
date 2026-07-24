@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "release": "0.18.2-document-pair-variants",
+  "release": "0.18.3-careficient-presentation-profile",
   "status": "phase-7-automated-slice-complete-external-certification-and-human-gates-pending",
   "implemented": [
     "strict-versioned-contracts-and-artifact-envelopes",
@@ -29,7 +29,9 @@
     "isolated-allowlisted-public-research-capture",
     "immutable-metadata-only-source-snapshots",
     "property-level-profile-evidence-and-structured-unknowns",
-    "generic-plus-two-vendor-inspired-profile-locks",
+    "generic-plus-three-vendor-inspired-profile-locks",
+    "offline-customer-authorized-confidential-vendor-evidence",
+    "careficient-inspired-dense-monochrome-form-preview",
     "presentation-only-profile-application-and-conformance",
     "profile-lock-evidence-index-and-presentation-hash-run-artifacts",
     "seventeen-family-versioned-industry-taxonomy",
@@ -128,7 +130,7 @@
   ],
   "knownLimitations": [
     "Phase 2 clinical plausibility and visual golden approval require qualified human review.",
-    "Vendor-inspired profiles remain unpublished candidates; they are limited to clearly labeled synthetic previews pending independent legal review and cannot claim vendor compatibility or pixel accuracy. Their distinct comparison themes are application-owned synthetic styling, not evidence of vendor appearance.",
+    "Vendor-inspired profiles remain unpublished candidates; they are limited to clearly labeled synthetic previews pending independent legal review and cannot claim vendor compatibility or pixel accuracy. The Careficient-inspired candidate uses constrained layout properties from customer-authorized confidential evidence, while its clinical labels and values remain repository-owned AST projections rather than copied proprietary forms.",
     "Longitudinal documents are controlled projections and are not vendor-compatible or pixel-accurate claims.",
     "Phase 4 document definitions and rendered fixtures are controlled synthetic examples, not clinically approved forms.",
     "The repository FHIR/C-CDA validators cover the controlled emitted subset and do not claim external HL7 certification.",

@@ -85,6 +85,10 @@ function htmlFor(
   const presentation = presentationFor(document, requestedPresentation);
   const previewTheme = presentation.syntheticPreviewTheme ?? 'generic-clinical';
   const themeClass = `theme-${previewTheme}`;
+  const layoutClass = `layout-${presentation.layoutPattern ?? 'standard-clinical'}`;
+  const documentClass = `document-${document.documentType}`;
+  const denseForm = presentation.layoutPattern === 'dense-monochrome-form';
+  const pageMargin = denseForm ? '0.42in 0.3in 0.52in' : '0.7in 0.55in 0.72in';
   const previewDisclosure =
     previewTheme === 'generic-clinical'
       ? ''
@@ -108,7 +112,7 @@ function htmlFor(
   );
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><style>
-@page { size: Letter; margin: 0.7in 0.55in 0.72in; }
+@page { size: Letter; margin: ${pageMargin}; }
 * { box-sizing: border-box; }
 :root { --accent: ${accent}; }
 html, body { margin: 0; padding: 0; color: #152238; font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; }
@@ -152,9 +156,36 @@ tr { break-inside: avoid; }
 .theme-synthetic-sidebar main { border-left: 14px solid #e2edf0; padding-left: 14px; }
 .theme-synthetic-sidebar h2 { border: 0; background: #eaf2f4; padding: 7px 9px; }
 .theme-synthetic-sidebar th { background: #294a58; }
-</style></head><body class="${themeClass}">
+.theme-synthetic-dense-form { color: #000; font-size: 7.25pt; }
+.theme-synthetic-dense-form .watermark { top: 44%; left: 12%; font-size: 26pt; color: rgba(164, 34, 46, 0.075); }
+.theme-synthetic-dense-form header { border: 0; padding: 0; margin: 0 0 7px; text-align: center; }
+.theme-synthetic-dense-form .preview-disclosure { margin: 0 0 5px; padding: 3px 5px; border: 1px solid #777; background: #f3f3f3; color: #111; font-size: 5.8pt; letter-spacing: 0.02em; }
+.theme-synthetic-dense-form .eyebrow { color: #000; font-size: 6.2pt; letter-spacing: 0.04em; }
+.theme-synthetic-dense-form h1 { margin: 3px 0 2px; color: #000; font-size: 9.5pt; }
+.theme-synthetic-dense-form .fidelity { margin-bottom: 5px; color: #222; font-size: 5.8pt; }
+.theme-synthetic-dense-form .banner { grid-template-columns: repeat(3, 1fr); gap: 2px 10px; padding: 4px 6px; border: 1px solid #777; background: #fff; text-align: left; }
+.theme-synthetic-dense-form .banner span { min-height: 12px; border-bottom: 1px solid #999; font-size: 6.2pt; }
+.theme-synthetic-dense-form .banner .document-id { grid-column: 1 / -1; font-size: 5.8pt; }
+.theme-synthetic-dense-form .label { color: #000; font-size: 5.8pt; text-transform: none; }
+.theme-synthetic-dense-form section { margin: 0 0 7px; break-inside: auto; }
+.theme-synthetic-dense-form h2 { margin: 0 0 3px; padding: 2px 4px; border: 0; background: var(--accent); color: #000; font-size: 6.8pt; line-height: 1.15; text-align: center; }
+.theme-synthetic-dense-form.document-start-of-care-assessment h2,
+.theme-synthetic-dense-form.document-oasis-e2-assessment h2,
+.theme-synthetic-dense-form.document-recertification h2 { border-top: 1px solid #888; border-bottom: 1px solid #888; background: #fff; }
+.theme-synthetic-dense-form dl { display: block; margin: 0; }
+.theme-synthetic-dense-form .field { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: 4px; min-height: 0; padding: 1.5px 0; border: 0; background: #fff; break-inside: avoid; }
+.theme-synthetic-dense-form .field dt { padding-top: 2px; color: #000; font-size: 6.3pt; font-weight: 400; letter-spacing: 0; text-align: right; text-transform: none; }
+.theme-synthetic-dense-form .field dd { min-height: 14px; margin: 0; padding: 2px 3px; border: 1px solid #999; font-size: 6.8pt; line-height: 1.2; text-align: left; }
+.theme-synthetic-dense-form .narrative { min-height: 36px; padding: 4px 5px; border: 1px solid #999; font-size: 7pt; line-height: 1.3; text-align: left; }
+.theme-synthetic-dense-form table { font-size: 6.4pt; }
+.theme-synthetic-dense-form th { padding: 3px 4px; border: 1px solid #777; background: var(--accent); color: #000; text-align: center; }
+.theme-synthetic-dense-form td { padding: 3px 4px; border: 1px solid #999; }
+.theme-synthetic-dense-form .notice { padding: 4px 5px; border: 1px solid #888; background: #fff; font-size: 6.8pt; line-height: 1.3; }
+.theme-synthetic-dense-form .addendum { margin-top: 7px; padding: 4px 5px; border: 1px solid #888; background: #fff; font-size: 6.8pt; }
+.theme-synthetic-dense-form .addendum h3 { margin-bottom: 3px; color: #000; font-size: 7pt; }
+</style></head><body class="${themeClass} ${layoutClass} ${documentClass}">
 <div class="watermark">${escapeHtml(document.watermark)}</div>
-<header>${previewDisclosure}<div class="eyebrow">${escapeHtml(presentation.eyebrow)}</div><h1>${escapeHtml(document.title)}</h1><div class="fidelity">${escapeHtml(presentation.fidelityLabel)} · ${escapeHtml(document.watermark)}</div>
+<header>${previewDisclosure}<div class="eyebrow">${escapeHtml(presentation.eyebrow)}</div><h1>${escapeHtml(document.title)}</h1><div class="fidelity">${escapeHtml(presentation.fidelityLabel)} - ${escapeHtml(document.watermark)}</div>
 <div class="banner">${presentation.patientBannerFieldOrder.map((key) => `<span${key === 'documentId' ? ' class="document-id"' : ''}><b class="label">${escapeHtml(presentation.patientBannerLabels[key] ?? key)}</b>${escapeHtml(bannerValues[key] ?? '')}</span>`).join('')}</div></header>
 <main>${sections.map((section) => `<section><h2>${escapeHtml(section.heading)}</h2>${section.blocks.map(renderBlock).join('')}</section>`).join('')}
 ${document.addenda.map((addendum) => `<aside class="addendum" id="${escapeHtml(addendum.evidenceAnchorId)}"><h3>Addendum - ${escapeHtml(addendum.authoredAt)}</h3><div>${escapeHtml(addendum.text)}</div></aside>`).join('')}</main>
@@ -219,22 +250,36 @@ export class PlaywrightPdfRenderProvider extends PdfRenderProvider {
 
   override async render(request: PdfRenderRequest): Promise<PdfRenderResult> {
     await mkdir(path.dirname(request.outputPath), { recursive: true });
+    const presentation = presentationFor(request.document, request.presentation);
+    const denseForm = presentation.layoutPattern === 'dense-monochrome-form';
     const browser = await chromium.launch({ headless: true });
     try {
       const page = await browser.newPage({ locale: 'en-US', timezoneId: 'America/Chicago' });
       page.setDefaultTimeout(this.timeoutMs);
-      await page.setContent(htmlFor(request.document, request.presentation), { waitUntil: 'load' });
+      await page.setContent(htmlFor(request.document, presentation), { waitUntil: 'load' });
       await page.emulateMedia({ media: 'print' });
-      const layoutWithinBounds = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth <= document.documentElement.clientWidth &&
-          [...document.querySelectorAll('table, section, aside')].every((element) => {
+      const layoutInspection = await page.evaluate(() => {
+        const viewportWidth = document.documentElement.clientWidth;
+        const offending = [...document.querySelectorAll('table, section, aside')]
+          .map((element) => {
             const rectangle = element.getBoundingClientRect();
-            return (
-              rectangle.left >= 0 && rectangle.right <= document.documentElement.clientWidth + 1
-            );
-          }),
-      );
+            return {
+              tag: element.tagName.toLowerCase(),
+              id: element.id,
+              left: Math.round(rectangle.left),
+              right: Math.round(rectangle.right),
+              width: Math.round(rectangle.width),
+            };
+          })
+          .filter((rectangle) => rectangle.left < 0 || rectangle.right > viewportWidth + 1);
+        return {
+          valid: document.documentElement.scrollWidth <= viewportWidth && offending.length === 0,
+          viewportWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          offending,
+        };
+      });
+      const layoutWithinBounds = layoutInspection.valid;
       const bytes = normalizeChromiumPdfMetadata(
         await page.pdf({
           format: 'Letter',
@@ -242,9 +287,12 @@ export class PlaywrightPdfRenderProvider extends PdfRenderProvider {
           preferCSSPageSize: true,
           displayHeaderFooter: true,
           headerTemplate: '<span></span>',
-          footerTemplate:
-            '<div style="width:100%;font-size:8px;color:#667;text-align:center;"><span class="pageNumber"></span> / <span class="totalPages"></span></div>',
-          margin: { top: '0.7in', right: '0.55in', bottom: '0.72in', left: '0.55in' },
+          footerTemplate: denseForm
+            ? '<div style="width:100%;padding:0 22px;font-family:Arial,sans-serif;font-size:6px;color:#222;display:flex;justify-content:space-between;"><span>SYNTHETIC - NOT FOR CLINICAL USE - evidence-informed form preview</span><span>page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>'
+            : '<div style="width:100%;font-size:8px;color:#667;text-align:center;"><span class="pageNumber"></span> / <span class="totalPages"></span></div>',
+          margin: denseForm
+            ? { top: '0.42in', right: '0.3in', bottom: '0.52in', left: '0.3in' }
+            : { top: '0.7in', right: '0.55in', bottom: '0.72in', left: '0.55in' },
         }),
         request.document.authoredAt,
       );
@@ -260,7 +308,7 @@ export class PlaywrightPdfRenderProvider extends PdfRenderProvider {
       if (!requiredLabelsPresent || !layoutWithinBounds || loaded.getPageCount() < 1) {
         throw new ProviderError(
           'RenderValidationError',
-          `PDF validation failed for ${request.document.documentId}: missingLabels=${missingLabels.join('|') || 'none'}; layoutWithinBounds=${layoutWithinBounds}; pageCount=${loaded.getPageCount()}.`,
+          `PDF validation failed for ${request.document.documentId}: missingLabels=${missingLabels.join('|') || 'none'}; layoutWithinBounds=${layoutWithinBounds}; layoutInspection=${JSON.stringify(layoutInspection)}; pageCount=${loaded.getPageCount()}.`,
           false,
         );
       }

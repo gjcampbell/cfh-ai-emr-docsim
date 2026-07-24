@@ -102,7 +102,8 @@
           "enum": [
             "generic-post-acute-v1",
             "alayacare-inspired-public-v1",
-            "wellsky-inspired-public-v1"
+            "wellsky-inspired-public-v1",
+            "careficient-inspired-authorized-v1"
           ]
         },
         "include": {

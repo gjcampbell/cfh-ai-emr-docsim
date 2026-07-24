@@ -21,7 +21,7 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/vendor-profiles test"],
   "knownDecisionsAndLimitations": [
-    "Candidate public-evidence profiles remain explicitly vendor-inspired and cannot claim compatibility or pixel accuracy.",
-    "Candidate profiles use constrained, visibly distinct synthetic comparison themes with an on-document disclosure; those themes are not evidence of vendor appearance."
+    "Candidate public- or authorized-evidence profiles remain explicitly vendor-inspired and cannot claim compatibility or pixel accuracy.",
+    "Candidate profiles use constrained, visibly qualified preview themes; evidence-backed layout properties remain separate from clinical content and no proprietary forms or assets are copied."
   ]
 }

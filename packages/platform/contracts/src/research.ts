@@ -3,10 +3,16 @@ export type FidelityLevel =
 
 export type ProfileEvidenceConfidence = 'deterministic' | 'high' | 'medium' | 'low';
 
-export type SyntheticPreviewTheme = 'generic-clinical' | 'synthetic-banded' | 'synthetic-sidebar';
+export type SyntheticPreviewTheme =
+  'generic-clinical' | 'synthetic-banded' | 'synthetic-sidebar' | 'synthetic-dense-form';
+
+export type PresentationLayoutPattern = 'standard-clinical' | 'dense-monochrome-form';
 
 export type VendorProfileId =
-  'generic-post-acute-v1' | 'alayacare-inspired-public-v1' | 'wellsky-inspired-public-v1';
+  | 'generic-post-acute-v1'
+  | 'alayacare-inspired-public-v1'
+  | 'wellsky-inspired-public-v1'
+  | 'careficient-inspired-authorized-v1';
 
 export type JsonValue =
   boolean | number | string | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
@@ -15,8 +21,9 @@ export interface ResearchTask {
   readonly schemaVersion: '1.0';
   readonly taskId: string;
   readonly requestedAt: string;
-  readonly purpose: 'vendor-profile-public-evidence';
-  readonly networkPolicy: 'research-allowlist';
+  readonly purpose: 'vendor-profile-public-evidence' | 'vendor-profile-user-supplied-evidence';
+  readonly networkPolicy: 'research-allowlist' | 'offline-user-supplied';
+  readonly dataClassification: 'public-evidence' | 'customer-authorized-confidential';
   readonly allowedDomains: readonly string[];
   readonly patientDataIncluded: false;
   readonly sources: readonly ResearchTaskSource[];
@@ -31,7 +38,8 @@ export interface ResearchTaskSource {
     | 'official-ehi-documentation'
     | 'official-help-training'
     | 'official-product-documentation'
-    | 'repository-design-authority';
+    | 'repository-design-authority'
+    | 'user-supplied-official-document';
   readonly licenseNote: string;
 }
 
@@ -41,7 +49,7 @@ export interface ResearchSource {
   readonly canonicalUrl: string;
   readonly publisher: string;
   readonly sourceType: ResearchTaskSource['sourceType'];
-  readonly officialDomain: string;
+  readonly officialDomain: string | null;
   readonly retrievedAt: string;
   readonly licenseNote: string;
   readonly redistributionPolicy: 'metadata-and-hash-only';
@@ -67,7 +75,7 @@ export interface EvidenceClaim {
   readonly claimId: string;
   readonly propertyPath: string;
   readonly statement: string;
-  readonly classification: 'public-evidence' | 'interpretation';
+  readonly classification: 'public-evidence' | 'user-supplied-evidence' | 'interpretation';
   readonly confidence: Exclude<ProfileEvidenceConfidence, 'deterministic'>;
   readonly citations: readonly EvidenceCitation[];
 }
@@ -78,7 +86,8 @@ export interface ProfileEvidenceSet {
   readonly profileId: VendorProfileId;
   readonly profileVersion: string;
   readonly createdAt: string;
-  readonly reviewStatus: 'repository-reviewed-public-evidence';
+  readonly reviewStatus:
+    'repository-reviewed-public-evidence' | 'repository-reviewed-user-supplied-evidence';
   readonly sourceIds: readonly string[];
   readonly claims: readonly EvidenceClaim[];
 }
@@ -114,7 +123,11 @@ export interface VendorProfile {
   readonly evidenceConfidence: ProfileEvidenceConfidence;
   readonly legalReviewStatus:
     'not-required-generic' | 'pending-independent-legal-review' | 'approved';
-  readonly publicationStatus: 'published-generic' | 'candidate-public-evidence' | 'published';
+  readonly publicationStatus:
+    | 'published-generic'
+    | 'candidate-public-evidence'
+    | 'candidate-authorized-evidence'
+    | 'published';
   readonly allowedUse: 'synthetic-test-artifacts-only';
   readonly restrictions: readonly string[];
   readonly watermark: 'SYNTHETIC - NOT FOR CLINICAL USE';
@@ -183,6 +196,7 @@ export interface VendorDocumentPresentation {
   readonly profileId: VendorProfileId;
   readonly fidelityLevel: FidelityLevel;
   readonly syntheticPreviewTheme: SyntheticPreviewTheme;
+  readonly layoutPattern?: PresentationLayoutPattern;
   readonly syntheticPreviewDisclosure: string;
   readonly fidelityLabel: string;
   readonly eyebrow: string;

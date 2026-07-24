@@ -16,6 +16,6 @@
   "providersImplemented": [],
   "testCommands": ["pnpm --filter @synthetic-emr/research-evidence test"],
   "knownDecisionsAndLimitations": [
-    "Public source bytes are hashed but not redistributed; evidence sets retain locators and paraphrases only."
+    "Public and user-authorized confidential source bytes are hashed but not redistributed; evidence sets retain neutral locators and paraphrases only."
   ]
 }

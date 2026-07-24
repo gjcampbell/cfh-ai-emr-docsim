@@ -63,18 +63,21 @@ order, and care-plan set. Intentional QA mutations remove only their selected fa
 untargeted peer rows on dense surfaces.
 
 Phase 3 adds two bounded contexts. Research Evidence owns source metadata, exact response-byte
-hashes, immutable snapshots, citations, and profile evidence sets. Vendor Profiles requires every
-supported property to have matching evidence or a structured unknown, creates reproducible locks,
-and applies only constrained presentation data after semantic composition. Raw research bytes,
-vendor assets, and research prompts never enter generation.
+hashes, immutable snapshots, citations, and profile evidence sets. Public research uses an explicit
+network allowlist; authorized local vendor documents use an offline customer-confidential task that
+retains only neutral locators, hashes, byte counts, and paraphrased claims. Vendor Profiles requires
+every supported property to have matching evidence or a structured unknown, creates reproducible
+locks, and applies only constrained presentation data after semantic composition. Raw research bytes,
+vendor assets, source filesystem paths, and research prompts never enter generation.
 
 The generic profile is published for synthetic generation. Two official-public-source-backed
-vendor-inspired candidates (WellSky and AlayaCare) are versioned and conformance-tested and may be
-used only as qualified synthetic previews while independent legal review remains pending. Their
-constrained comparison themes make selected profiles visually distinguishable but are explicitly
-application-owned synthetic styling, not evidence or claims of vendor appearance. Clinical semantic hashes exclude
-presentation; a separate presentation hash includes the exact profile lock and applied presentation
-artifacts. The profile-lock hash also participates in run-ID derivation.
+vendor-inspired candidates (WellSky and AlayaCare) and one authorized-evidence Careficient-inspired
+candidate are versioned and conformance-tested and may be used only as qualified synthetic previews
+while independent legal review remains pending. The Careficient candidate applies an evidence-backed
+dense monochrome layout token; its clinical text and fields remain semantic-AST projections, not
+copied vendor forms. Clinical semantic hashes exclude presentation; a separate presentation hash
+includes the exact profile lock and applied presentation artifacts. The profile-lock hash also
+participates in run-ID derivation.
 
 Coverage reports distinguish available evidence-backed profiles from profiles selected by scenario
 fixtures and preserve clinical, visual, legal, FHIR, and C-CDA gaps as blocking states.

@@ -133,7 +133,9 @@ export function buildCoverageReport(
   if (vendorProfiles.filter((profile) => profile.fidelityLevel === 'vendor-inspired').length < 2)
     gaps.push('vendor-profile:evidence-backed-profiles-2-required');
   const candidateProfiles = vendorProfiles.filter(
-    (profile) => profile.publicationStatus === 'candidate-public-evidence',
+    (profile) =>
+      profile.publicationStatus === 'candidate-public-evidence' ||
+      profile.publicationStatus === 'candidate-authorized-evidence',
   );
   if (candidateProfiles.length) gaps.push('human-review:vendor-profile-legal-candidates');
   gaps.push('human-review:clinical-phase2-goldens', 'human-review:visual-phase2-goldens');

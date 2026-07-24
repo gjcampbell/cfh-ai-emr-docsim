@@ -493,7 +493,8 @@ export function vendorProfileAvailable(profile: VendorProfile): boolean {
     profile.publicationStatus === 'published-generic' ||
     profile.publicationStatus === 'published' ||
     (profile.fidelityLevel === 'vendor-inspired' &&
-      profile.publicationStatus === 'candidate-public-evidence' &&
+      (profile.publicationStatus === 'candidate-public-evidence' ||
+        profile.publicationStatus === 'candidate-authorized-evidence') &&
       profile.allowedUse === 'synthetic-test-artifacts-only')
   );
 }

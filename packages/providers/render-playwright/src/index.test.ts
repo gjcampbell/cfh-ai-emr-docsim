@@ -50,27 +50,36 @@ function presentation(theme: SyntheticPreviewTheme): VendorDocumentPresentation 
   return {
     documentId: document.documentId,
     profileId:
-      theme === 'synthetic-banded'
-        ? 'alayacare-inspired-public-v1'
-        : theme === 'synthetic-sidebar'
-          ? 'wellsky-inspired-public-v1'
-          : 'generic-post-acute-v1',
+      theme === 'synthetic-dense-form'
+        ? 'careficient-inspired-authorized-v1'
+        : theme === 'synthetic-banded'
+          ? 'alayacare-inspired-public-v1'
+          : theme === 'synthetic-sidebar'
+            ? 'wellsky-inspired-public-v1'
+            : 'generic-post-acute-v1',
     fidelityLevel: theme === 'generic-clinical' ? 'generic-industry' : 'vendor-inspired',
     syntheticPreviewTheme: theme,
     syntheticPreviewDisclosure:
       theme === 'generic-clinical'
         ? 'Generic controlled presentation.'
-        : 'Synthetic preview theme for visual differentiation; not evidence of vendor appearance.',
+        : theme === 'synthetic-dense-form'
+          ? 'Evidence-informed synthetic preview; not vendor-compatible or pixel-accurate.'
+          : 'Synthetic preview theme for visual differentiation; not evidence of vendor appearance.',
+    ...(theme === 'synthetic-dense-form'
+      ? ({ layoutPattern: 'dense-monochrome-form' } as const)
+      : {}),
     fidelityLabel:
       theme === 'generic-clinical'
         ? 'Generic industry profile'
         : 'Vendor-inspired from public evidence; not vendor-compatible',
     eyebrow:
-      theme === 'synthetic-banded'
-        ? 'AlayaCare-inspired Home Care Record'
-        : theme === 'synthetic-sidebar'
-          ? 'WellSky-inspired Home Health Record'
-          : 'Generic Post-Acute Record',
+      theme === 'synthetic-dense-form'
+        ? 'Careficient-inspired Home Health Record'
+        : theme === 'synthetic-banded'
+          ? 'AlayaCare-inspired Home Care Record'
+          : theme === 'synthetic-sidebar'
+            ? 'WellSky-inspired Home Health Record'
+            : 'Generic Post-Acute Record',
     patientBannerFieldOrder: [
       'patientId',
       'episodeId',
@@ -88,7 +97,7 @@ function presentation(theme: SyntheticPreviewTheme): VendorDocumentPresentation 
       signedAt: 'Signed',
     },
     sectionOrder: ['Allergy Profile'],
-    accentColor: '#1e5b74',
+    accentColor: theme === 'synthetic-dense-form' ? '#bfbfbf' : '#1e5b74',
     evidenceClaimIds: [],
     unresolvedPropertyPaths: [],
     documentType: document.documentType,
@@ -99,9 +108,14 @@ function presentation(theme: SyntheticPreviewTheme): VendorDocumentPresentation 
 afterEach(async () => rm(outputRoot, { recursive: true, force: true }));
 
 describe('controlled synthetic preview themes', () => {
-  it('renders three visibly distinct PDFs without claiming vendor appearance', async () => {
+  it('renders four visibly distinct PDFs without claiming compatibility', async () => {
     const renderer = new PlaywrightPdfRenderProvider(30_000);
-    const themes = ['generic-clinical', 'synthetic-banded', 'synthetic-sidebar'] as const;
+    const themes = [
+      'generic-clinical',
+      'synthetic-banded',
+      'synthetic-sidebar',
+      'synthetic-dense-form',
+    ] as const;
     const results = await Promise.all(
       themes.map((theme) =>
         renderer.render({
@@ -112,9 +126,11 @@ describe('controlled synthetic preview themes', () => {
       ),
     );
 
-    expect(new Set(results.map((result) => result.contentHash)).size).toBe(3);
+    expect(new Set(results.map((result) => result.contentHash)).size).toBe(4);
     for (const result of results.slice(1)) {
-      expect(result.extractedText.toLowerCase()).toContain('not evidence of vendor appearance');
+      expect(result.extractedText.toLowerCase()).toMatch(
+        /not evidence of vendor appearance|not vendor-compatible or pixel-accurate/,
+      );
       expect(result.layoutWithinBounds).toBe(true);
     }
   }, 60_000);

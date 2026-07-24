@@ -103,9 +103,10 @@ obligations, so an order for twice-weekly visits for three weeks followed by wee
 weeks produces eleven notes. Explicit scenario occurrences override the profile schedule. A narrow
 compatibility adapter recognizes that phased schedule in previously saved nursing-order text.
 document-presentation selector is independent of the patient definition and lists the generic
-profile plus clearly labeled evidence-backed vendor-inspired synthetic previews. Candidate PDFs use
-distinct controlled comparison themes and state on the document that the theme is not evidence of
-vendor appearance; actual evidence-backed properties remain separate from those synthetic themes. Creating
+profile plus clearly labeled public- or authorized-evidence-backed vendor-inspired synthetic
+previews. Candidate PDFs state their qualification on the document. The Careficient-inspired
+candidate uses an evidence-backed dense monochrome form token without copying proprietary form
+content; other comparison-only themes remain application-owned synthetic styling. Creating
 or editing those profiles remains repository-managed under `catalogs/vendor-profiles` and
 `vendor-evidence/evidence-sets`; compatibility claims still require publication and legal review.
 The targeted-variant assistant can suggest only the controlled failure supported by the selected

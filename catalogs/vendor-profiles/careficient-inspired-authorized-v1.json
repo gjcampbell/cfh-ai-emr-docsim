@@ -1,0 +1,127 @@
+{
+  "catalogType": "vendor-profile",
+  "id": "careficient-inspired-authorized-v1",
+  "version": "1.0.0",
+  "vendor": "Careficient",
+  "product": "Careficient user-supplied-evidence-inspired presentation",
+  "observedDate": "2026-07-23",
+  "careSettings": ["home-health"],
+  "fidelityLevel": "vendor-inspired",
+  "syntheticPreviewTheme": "synthetic-dense-form",
+  "evidenceConfidence": "high",
+  "legalReviewStatus": "pending-independent-legal-review",
+  "publicationStatus": "candidate-authorized-evidence",
+  "allowedUse": "synthetic-test-artifacts-only",
+  "restrictions": [
+    "No vendor-compatible or pixel-accurate claim",
+    "No logos, screenshots, proprietary form schema, source pages, or raw source bytes",
+    "Clinical labels and values remain projections of the typed synthetic document AST",
+    "Unknown presentation properties use generic industry fallbacks"
+  ],
+  "watermark": "SYNTHETIC - NOT FOR CLINICAL USE",
+  "evidenceSetId": "evidence-set-careficient-inspired-authorized-v1-2026-07-23",
+  "properties": [
+    {
+      "propertyPath": "/presentation/eyebrow",
+      "status": "evidenced",
+      "value": "Careficient-inspired Home Health Record",
+      "evidenceClaimIds": ["claim-careficient-qualified-eyebrow"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/presentation/patientBannerFieldOrder",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The supplied exports do not establish a safe mapping from their patient identifiers to the repository's six synthetic banner metadata fields."
+    },
+    {
+      "propertyPath": "/presentation/patientBannerLabels",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The supplied exports do not establish safe printed labels for the repository's synthetic banner metadata."
+    },
+    {
+      "propertyPath": "/presentation/sectionOrder/rn-visit-note",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The proprietary routine-visit form sections are not copied into the semantic AST; repository-owned section order remains authoritative."
+    },
+    {
+      "propertyPath": "/presentation/accentColor",
+      "status": "evidenced",
+      "value": "#bfbfbf",
+      "evidenceClaimIds": ["claim-careficient-accent-color"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/presentation/layoutPattern",
+      "status": "evidenced",
+      "value": "dense-monochrome-form",
+      "evidenceClaimIds": ["claim-careficient-layout-pattern"],
+      "unknownReason": null
+    },
+    {
+      "propertyPath": "/presentation/logo",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "Vendor logos are prohibited and are not retained or rendered."
+    },
+    {
+      "propertyPath": "/workflow/navigationGroups",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "Printed form exports do not establish the application's navigation model."
+    },
+    {
+      "propertyPath": "/workflow/statusVocabulary",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The supplied exports do not establish a complete workflow status vocabulary."
+    },
+    {
+      "propertyPath": "/exports/structuredMappings",
+      "status": "unknown",
+      "value": null,
+      "evidenceClaimIds": [],
+      "unknownReason": "The supplied PDFs do not establish a structured export specification."
+    }
+  ],
+  "knownUnknowns": [
+    "/exports/structuredMappings",
+    "/presentation/logo",
+    "/presentation/patientBannerFieldOrder",
+    "/presentation/patientBannerLabels",
+    "/presentation/sectionOrder/rn-visit-note",
+    "/workflow/navigationGroups",
+    "/workflow/statusVocabulary"
+  ],
+  "sourceProvenance": [
+    {
+      "sourceId": "source-careficient-rn-soc-oasis-user-supplied-2026-07-23",
+      "sourceType": "user-supplied-official-document",
+      "location": "vendor-evidence/evidence-sets/careficient-inspired-authorized-v1.json",
+      "retrievedAt": "2026-07-23",
+      "licenseNote": "Customer-authorized confidential evidence; metadata, hash, locators, and paraphrased claims only."
+    },
+    {
+      "sourceId": "source-careficient-rn-oasis-recertification-user-supplied-2026-07-23",
+      "sourceType": "user-supplied-official-document",
+      "location": "vendor-evidence/evidence-sets/careficient-inspired-authorized-v1.json",
+      "retrievedAt": "2026-07-23",
+      "licenseNote": "Customer-authorized confidential evidence; metadata, hash, locators, and paraphrased claims only."
+    },
+    {
+      "sourceId": "source-careficient-rn-routine-visit-user-supplied-2026-07-23",
+      "sourceType": "user-supplied-official-document",
+      "location": "vendor-evidence/evidence-sets/careficient-inspired-authorized-v1.json",
+      "retrievedAt": "2026-07-23",
+      "licenseNote": "Customer-authorized confidential evidence; metadata, hash, locators, and paraphrased claims only."
+    }
+  ]
+}

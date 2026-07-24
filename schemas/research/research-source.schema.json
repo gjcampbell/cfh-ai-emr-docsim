@@ -20,7 +20,10 @@
   "properties": {
     "schemaVersion": { "const": "1.0" },
     "sourceId": { "type": "string", "pattern": "^source-" },
-    "canonicalUrl": { "type": "string", "pattern": "^(https://|repository://)" },
+    "canonicalUrl": {
+      "type": "string",
+      "pattern": "^(https://|repository://|user-supplied://)"
+    },
     "publisher": { "type": "string", "minLength": 1 },
     "sourceType": {
       "enum": [
@@ -28,10 +31,13 @@
         "official-ehi-documentation",
         "official-help-training",
         "official-product-documentation",
-        "repository-design-authority"
+        "repository-design-authority",
+        "user-supplied-official-document"
       ]
     },
-    "officialDomain": { "type": "string", "pattern": "^[a-z0-9.-]+$" },
+    "officialDomain": {
+      "oneOf": [{ "type": "string", "pattern": "^[a-z0-9.-]+$" }, { "type": "null" }]
+    },
     "retrievedAt": { "type": "string", "format": "date-time" },
     "licenseNote": { "type": "string", "minLength": 1 },
     "redistributionPolicy": { "const": "metadata-and-hash-only" },

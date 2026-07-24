@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-f3712092534b",
+  "artifactType": "research-source",
+  "createdAt": "2026-07-24T02:30:00.000Z",
+  "contentHash": "82c018d01406fcdb66496f0d5508ff89dcaf8c7cd27eafca24136071429456d6",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": [],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-careficient-user-supplied-forms-2026-07-23"
+  },
+  "dataClassification": "customer-authorized-confidential",
+  "data": {
+    "schemaVersion": "1.0",
+    "sourceId": "source-careficient-rn-routine-visit-user-supplied-2026-07-23",
+    "canonicalUrl": "user-supplied://careficient/rn-routine-visit.pdf",
+    "publisher": "Careficient",
+    "sourceType": "user-supplied-official-document",
+    "officialDomain": null,
+    "retrievedAt": "2026-07-24T02:30:00.000Z",
+    "licenseNote": "User supplied directly from the vendor for authorized internal comparison; retain metadata, byte hash, page locators, and paraphrased layout claims only. Do not redistribute source bytes, screenshots, logos, personal names, or form content.",
+    "redistributionPolicy": "metadata-and-hash-only",
+    "accessStatus": "captured",
+    "snapshot": {
+      "snapshotId": "snapshot-afe8b634b074",
+      "contentHash": "afe8b634b074a13a2d56decd7c49451c4c9459e2095f0f2c75053b95fddfbfc4",
+      "mediaType": "application/pdf",
+      "byteLength": 8070266,
+      "contentStored": false
+    }
+  }
+}

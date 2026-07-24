@@ -1,5 +1,5 @@
 {
-  "purpose": "Project validated DocumentAst artifacts into generic post-acute PDFs using Playwright.",
+  "purpose": "Project validated DocumentAst artifacts into generic and evidence-qualified synthetic PDFs using Playwright.",
   "boundedContext": "rendering",
   "ownedAggregates": ["RenderedArtifact", "VisualValidationReport"],
   "publicEntryPoints": ["src/index.ts"],
@@ -19,7 +19,7 @@
   "providersImplemented": ["PdfRenderProvider"],
   "testCommands": ["pnpm --filter @synthetic-emr/render-playwright test"],
   "knownDecisionsAndLimitations": [
-    "The generic profile and two controlled synthetic comparison themes use no vendor assets; candidate themes disclose that they are not evidence of vendor appearance.",
+    "The generic profile and three qualified candidate themes use no vendor assets; the Careficient-inspired dense form theme is constrained by hash-locked layout evidence and does not copy proprietary form content.",
     "Narrative sections may flow across pages, while headings, table rows, and non-narrative sections retain print break controls."
   ]
 }

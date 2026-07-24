@@ -299,7 +299,7 @@ export function GeneratePanel({
     ? 'No patient profile is selected. Choose a maintained starting template below.'
     : `${selectedProfile.name} is ready to use. Its clinical setup is managed automatically and will stay connected to this scenario.`;
   const vendorStatus = selectedVendorProfile
-    ? `${selectedVendorProfile.product} · ${label(selectedVendorProfile.fidelityLevel)} · ${label(selectedVendorProfile.publicationStatus)}. Preview theme: ${label(selectedVendorProfile.syntheticPreviewTheme)}.${selectedVendorProfile.publicationStatus === 'candidate-public-evidence' ? ' Synthetic preview only; this is not a vendor-compatible claim.' : ''} ${selectedVendorProfile.restrictions.join(' ')}`
+    ? `${selectedVendorProfile.product} · ${label(selectedVendorProfile.fidelityLevel)} · ${label(selectedVendorProfile.publicationStatus)}. Preview theme: ${label(selectedVendorProfile.syntheticPreviewTheme)}.${selectedVendorProfile.publicationStatus === 'candidate-public-evidence' || selectedVendorProfile.publicationStatus === 'candidate-authorized-evidence' ? ' Synthetic preview only; this is not a vendor-compatible claim.' : ''} ${selectedVendorProfile.restrictions.join(' ')}`
     : 'No presentation profile is available.';
   const ready =
     Boolean(scenario) &&
@@ -363,7 +363,8 @@ export function GeneratePanel({
               {vendorProfiles.map((profile) => {
                 const available = vendorProfileAvailable(profile);
                 const preview =
-                  profile.publicationStatus === 'candidate-public-evidence'
+                  profile.publicationStatus === 'candidate-public-evidence' ||
+                  profile.publicationStatus === 'candidate-authorized-evidence'
                     ? ' · synthetic preview'
                     : '';
                 return (
@@ -377,9 +378,9 @@ export function GeneratePanel({
             </select>
             <div className="selection-help">
               Controls document layout and presentation only. It never changes the patient or
-              clinical facts. Evidence-backed properties are applied; when public evidence does not
-              establish printed styling, candidate profiles use visibly distinct, labeled synthetic
-              comparison themes rather than claims of vendor appearance.
+              clinical facts. Evidence-backed properties are applied; candidates based on public or
+              user-authorized evidence remain visibly labeled synthetic previews and never imply
+              vendor compatibility.
             </div>
           </div>
           <div className="selection-help">{vendorStatus}</div>

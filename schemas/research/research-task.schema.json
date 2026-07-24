@@ -10,6 +10,7 @@
     "requestedAt",
     "purpose",
     "networkPolicy",
+    "dataClassification",
     "allowedDomains",
     "patientDataIncluded",
     "sources"
@@ -18,11 +19,15 @@
     "schemaVersion": { "const": "1.0" },
     "taskId": { "type": "string", "pattern": "^research-task-" },
     "requestedAt": { "type": "string", "format": "date-time" },
-    "purpose": { "const": "vendor-profile-public-evidence" },
-    "networkPolicy": { "const": "research-allowlist" },
+    "purpose": {
+      "enum": ["vendor-profile-public-evidence", "vendor-profile-user-supplied-evidence"]
+    },
+    "networkPolicy": { "enum": ["research-allowlist", "offline-user-supplied"] },
+    "dataClassification": {
+      "enum": ["public-evidence", "customer-authorized-confidential"]
+    },
     "allowedDomains": {
       "type": "array",
-      "minItems": 1,
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^[a-z0-9.-]+$" }
     },
@@ -40,7 +45,10 @@
       "required": ["sourceId", "url", "publisher", "sourceType", "licenseNote"],
       "properties": {
         "sourceId": { "type": "string", "pattern": "^source-" },
-        "url": { "type": "string", "pattern": "^(https://|repository://)" },
+        "url": {
+          "type": "string",
+          "pattern": "^(https://|repository://|user-supplied://)"
+        },
         "publisher": { "type": "string", "minLength": 1 },
         "sourceType": {
           "enum": [
@@ -48,7 +56,8 @@
             "official-ehi-documentation",
             "official-help-training",
             "official-product-documentation",
-            "repository-design-authority"
+            "repository-design-authority",
+            "user-supplied-official-document"
           ]
         },
         "licenseNote": { "type": "string", "minLength": 1 }

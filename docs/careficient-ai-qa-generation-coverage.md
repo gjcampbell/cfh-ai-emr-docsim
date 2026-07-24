@@ -7,9 +7,11 @@ This crosswalk records how the controlled repository uses the review concepts de
 - `Careficient AI QA Rule Table.xlsx`
 - `AI QA Review Careficient.docx`
 
-Those files are design inputs, not evidence of product compatibility. This repository does not
-reproduce proprietary forms, logos, screenshots, or vendor schemas and does not claim that its
-generic or candidate presentation profiles match a Careficient product version.
+Those files are design inputs, not evidence of product compatibility. Separately, three
+user-authorized Careficient PDF exports support a qualified presentation candidate through hash-only
+confidential evidence metadata. The renderer approximates their dense monochrome form hierarchy but
+does not reproduce proprietary forms, labels, logos, screenshots, identities, or vendor schemas and
+does not claim compatibility with a Careficient product version.
 
 ## Governing consistency model
 

@@ -98,6 +98,11 @@ describe('evidence-gated vendor profiles', () => {
       fixture('alayacare-inspired-public-v1', [
         'vendor-evidence/sources/source-alayacare-platform-functionality-2026-07-16/snapshot-ae3b75ef2b018b48.json',
       ]),
+      fixture('careficient-inspired-authorized-v1', [
+        'vendor-evidence/sources/source-careficient-rn-soc-oasis-user-supplied-2026-07-23/snapshot-340180aabd47.json',
+        'vendor-evidence/sources/source-careficient-rn-oasis-recertification-user-supplied-2026-07-23/snapshot-1c8f2b1dc565.json',
+        'vendor-evidence/sources/source-careficient-rn-routine-visit-user-supplied-2026-07-23/snapshot-afe8b634b074.json',
+      ]),
     ]);
     for (const item of fixtures) {
       expect(() => service.validate(item.profile, item.evidence, item.sources)).not.toThrow();
@@ -160,5 +165,40 @@ describe('evidence-gated vendor profiles', () => {
         wellsky.sources,
       ),
     ).toThrow(/approved legal review/);
+  });
+
+  it('applies the evidence-backed dense form layout without copying source content', async () => {
+    const schemas = await SchemaRegistry.load(root);
+    const service = new VendorProfileService(schemas);
+    const careficient = await fixture('careficient-inspired-authorized-v1', [
+      'vendor-evidence/sources/source-careficient-rn-soc-oasis-user-supplied-2026-07-23/snapshot-340180aabd47.json',
+      'vendor-evidence/sources/source-careficient-rn-oasis-recertification-user-supplied-2026-07-23/snapshot-1c8f2b1dc565.json',
+      'vendor-evidence/sources/source-careficient-rn-routine-visit-user-supplied-2026-07-23/snapshot-afe8b634b074.json',
+    ]);
+
+    const presentation = service.presentationFor(
+      careficient.profile,
+      careficient.evidence,
+      careficient.sources,
+      careficient.lock,
+      document,
+    );
+
+    expect(presentation).toMatchObject({
+      profileId: 'careficient-inspired-authorized-v1',
+      syntheticPreviewTheme: 'synthetic-dense-form',
+      layoutPattern: 'dense-monochrome-form',
+      accentColor: '#bfbfbf',
+    });
+    expect(presentation.syntheticPreviewDisclosure).toContain(
+      'not vendor-compatible or pixel-accurate',
+    );
+    expect(presentation.evidenceClaimIds).toEqual(
+      expect.arrayContaining([
+        'claim-careficient-accent-color',
+        'claim-careficient-layout-pattern',
+      ]),
+    );
+    expect(JSON.stringify(document)).not.toContain('RN Routine Visit.pdf');
   });
 });

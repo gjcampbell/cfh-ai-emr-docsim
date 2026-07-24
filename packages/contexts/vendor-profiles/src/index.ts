@@ -2,6 +2,7 @@ import type {
   DocumentAst,
   EvidenceIndex,
   JsonValue,
+  PresentationLayoutPattern,
   ProfileEvidenceSet,
   ResearchSource,
   VendorConformanceReport,
@@ -24,6 +25,8 @@ const requiredPropertyPaths = [
   '/workflow/navigationGroups',
   '/workflow/statusVocabulary',
 ] as const;
+
+const supportedPropertyPaths = [...requiredPropertyPaths, '/presentation/layoutPattern'] as const;
 
 const bannerKeys = [
   'patientId',
@@ -52,9 +55,13 @@ const syntheticPreviewDisclosure =
   'Synthetic preview theme for visual differentiation; not evidence of vendor appearance.';
 
 function previewDisclosure(profile: VendorProfile): string {
-  return profile.syntheticPreviewTheme === 'generic-clinical'
-    ? 'Generic controlled presentation.'
-    : syntheticPreviewDisclosure;
+  if (profile.syntheticPreviewTheme === 'generic-clinical') {
+    return 'Generic controlled presentation.';
+  }
+  if (profile.syntheticPreviewTheme === 'synthetic-dense-form') {
+    return 'Evidence-informed synthetic preview; not vendor-compatible or pixel-accurate.';
+  }
+  return syntheticPreviewDisclosure;
 }
 
 function mapping(profile: VendorProfile, propertyPath: string) {
@@ -89,6 +96,12 @@ function stringRecord(
   return Object.fromEntries(entries) as Record<string, string>;
 }
 
+function layoutPattern(value: JsonValue | undefined): PresentationLayoutPattern | undefined {
+  if (value === undefined) return undefined;
+  if (value === 'standard-clinical' || value === 'dense-monochrome-form') return value;
+  throw new Error('Layout pattern must be one constrained presentation token.');
+}
+
 export class VendorProfileService {
   public constructor(private readonly schemas: SchemaRegistry) {}
 
@@ -113,7 +126,7 @@ export class VendorProfileService {
     const missing = requiredPropertyPaths.filter((propertyPath) => !paths.includes(propertyPath));
     const unsupported = paths.filter(
       (propertyPath) =>
-        !requiredPropertyPaths.includes(propertyPath as (typeof requiredPropertyPaths)[number]),
+        !supportedPropertyPaths.includes(propertyPath as (typeof supportedPropertyPaths)[number]),
     );
     if (missing.length || unsupported.length) {
       throw new Error(
@@ -158,6 +171,21 @@ export class VendorProfileService {
       );
     }
     if (
+      profile.publicationStatus === 'candidate-authorized-evidence' &&
+      (evidenceSet.reviewStatus !== 'repository-reviewed-user-supplied-evidence' ||
+        sources.some((source) => source.sourceType !== 'user-supplied-official-document'))
+    ) {
+      throw new Error(
+        'Authorized-evidence candidates require reviewed user-supplied evidence and sources.',
+      );
+    }
+    if (
+      profile.publicationStatus === 'candidate-public-evidence' &&
+      evidenceSet.reviewStatus !== 'repository-reviewed-public-evidence'
+    ) {
+      throw new Error('Public-evidence candidates require a public-evidence review status.');
+    }
+    if (
       (profile.fidelityLevel === 'generic-industry') !==
       (profile.syntheticPreviewTheme === 'generic-clinical')
     ) {
@@ -180,6 +208,17 @@ export class VendorProfileService {
     ) {
       throw new Error(
         'Patient banner field order must be an exact permutation of supported fields.',
+      );
+    }
+    const constrainedLayoutPattern = layoutPattern(
+      evidencedValue(profile, '/presentation/layoutPattern'),
+    );
+    if (
+      profile.syntheticPreviewTheme === 'synthetic-dense-form' &&
+      constrainedLayoutPattern !== 'dense-monochrome-form'
+    ) {
+      throw new Error(
+        'The synthetic dense-form theme requires an evidenced dense-monochrome-form layout.',
       );
     }
   }
@@ -270,6 +309,9 @@ export class VendorProfileService {
       'sectionOrder',
     );
     const accent = evidencedValue(profile, '/presentation/accentColor');
+    const constrainedLayoutPattern = layoutPattern(
+      evidencedValue(profile, '/presentation/layoutPattern'),
+    );
     const evidenceClaimIds = profile.properties
       .filter((property) => property.status === 'evidenced')
       .flatMap((property) => property.evidenceClaimIds);
@@ -278,11 +320,14 @@ export class VendorProfileService {
       profileId: profile.id,
       fidelityLevel: profile.fidelityLevel,
       syntheticPreviewTheme: profile.syntheticPreviewTheme,
+      ...(constrainedLayoutPattern ? { layoutPattern: constrainedLayoutPattern } : {}),
       syntheticPreviewDisclosure: previewDisclosure(profile),
       fidelityLabel:
         profile.fidelityLevel === 'generic-industry'
           ? 'Generic industry profile'
-          : 'Vendor-inspired from public evidence; not vendor-compatible',
+          : profile.publicationStatus === 'candidate-authorized-evidence'
+            ? 'Vendor-inspired from user-authorized evidence; not vendor-compatible'
+            : 'Vendor-inspired from public evidence; not vendor-compatible',
       eyebrow: typeof eyebrow === 'string' ? eyebrow : genericPresentation.eyebrow,
       patientBannerFieldOrder: (order ??
         genericPresentation.patientBannerFieldOrder) as VendorDocumentPresentation['patientBannerFieldOrder'],
@@ -308,6 +353,9 @@ export class VendorProfileService {
     presentation: VendorDocumentPresentation,
   ): VendorConformanceReport {
     const errors: string[] = [];
+    const expectedLayoutPattern = layoutPattern(
+      evidencedValue(profile, '/presentation/layoutPattern'),
+    );
     try {
       this.validate(profile, evidenceSet, sources);
     } catch (error) {
@@ -324,7 +372,8 @@ export class VendorProfileService {
       (presentation.documentId !== undefined && presentation.documentId !== document.documentId) ||
       !presentation.syntheticWatermarkRequired ||
       presentation.syntheticPreviewTheme !== profile.syntheticPreviewTheme ||
-      presentation.syntheticPreviewDisclosure !== previewDisclosure(profile)
+      presentation.syntheticPreviewDisclosure !== previewDisclosure(profile) ||
+      presentation.layoutPattern !== expectedLayoutPattern
     ) {
       errors.push(
         'Applied presentation changed document identity, watermark policy, or controlled synthetic preview theme.',
@@ -349,9 +398,14 @@ export class VendorProfileService {
       legalFidelityValid,
       layoutTokensConstrained:
         /^#[0-9a-fA-F]{6}$/.test(presentation.accentColor) &&
-        ['generic-clinical', 'synthetic-banded', 'synthetic-sidebar'].includes(
-          presentation.syntheticPreviewTheme,
-        ),
+        [
+          'generic-clinical',
+          'synthetic-banded',
+          'synthetic-sidebar',
+          'synthetic-dense-form',
+        ].includes(presentation.syntheticPreviewTheme) &&
+        (presentation.layoutPattern === undefined ||
+          ['standard-clinical', 'dense-monochrome-form'].includes(presentation.layoutPattern)),
       clinicalSemanticsPreserved: true,
       unknownPropertiesUseGenericFallback: unknownsUseFallback,
       errors,
@@ -359,4 +413,4 @@ export class VendorProfileService {
   }
 }
 
-export { requiredPropertyPaths };
+export { requiredPropertyPaths, supportedPropertyPaths };

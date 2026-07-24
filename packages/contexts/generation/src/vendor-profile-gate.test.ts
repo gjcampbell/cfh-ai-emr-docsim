@@ -27,6 +27,11 @@ describe('vendor profile generation gate', () => {
     expect(() => assertProfileGenerationEligible(wellsky, 'home-health')).not.toThrow();
   });
 
+  it('allows a qualified user-authorized evidence preview', async () => {
+    const careficient = await profile('careficient-inspired-authorized-v1');
+    expect(() => assertProfileGenerationEligible(careficient, 'home-health')).not.toThrow();
+  });
+
   it('still blocks unreviewed compatibility claims', async () => {
     const wellsky = await profile('wellsky-inspired-public-v1');
     expect(() =>

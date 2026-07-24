@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-688c7adc752f",
+  "artifactType": "vendor-profile-lock",
+  "createdAt": "2026-07-24T02:30:00.000Z",
+  "contentHash": "019187067ef0a350211aa873e1fa7f06cd178ddb599fa70ecf30d7e470a1ac72",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": [
+    "syn-research-artifact-105a0b5e3dca",
+    "syn-research-artifact-644922148654",
+    "syn-research-artifact-f3712092534b",
+    "syn-research-artifact-87e61156f052"
+  ],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-careficient-user-supplied-forms-2026-07-23"
+  },
+  "dataClassification": "customer-authorized-confidential",
+  "data": {
+    "schemaVersion": "1.0",
+    "lockId": "profile-lock-c13a6e8c0ea9",
+    "profileId": "careficient-inspired-authorized-v1",
+    "profileVersion": "1.0.0",
+    "profileContentHash": "012f9bf3f6ed61a42aaf514b6111900008c1ceccbe9052ef5dca1b52c4a5a394",
+    "evidenceSetId": "evidence-set-careficient-inspired-authorized-v1-2026-07-23",
+    "evidenceSetContentHash": "b21e0c67e1976bde50f22422b5eade35050dd0a020309eb0d1207629bb53a07a",
+    "sourceSnapshots": [
+      {
+        "sourceId": "source-careficient-rn-oasis-recertification-user-supplied-2026-07-23",
+        "snapshotId": "snapshot-1c8f2b1dc565",
+        "contentHash": "1c8f2b1dc5659f472e5325ffefc96fae690b3e87d28155112c8ed2853669d926"
+      },
+      {
+        "sourceId": "source-careficient-rn-routine-visit-user-supplied-2026-07-23",
+        "snapshotId": "snapshot-afe8b634b074",
+        "contentHash": "afe8b634b074a13a2d56decd7c49451c4c9459e2095f0f2c75053b95fddfbfc4"
+      },
+      {
+        "sourceId": "source-careficient-rn-soc-oasis-user-supplied-2026-07-23",
+        "snapshotId": "snapshot-340180aabd47",
+        "contentHash": "340180aabd47f78e7190ed8421fcb5e3bb3b8988a6f94c5fb7a4e2ed79db8d38"
+      }
+    ],
+    "fidelityLevel": "vendor-inspired",
+    "legalReviewStatus": "pending-independent-legal-review",
+    "publicationStatus": "candidate-authorized-evidence",
+    "lockedAt": "2026-07-24T02:30:00.000Z"
+  }
+}

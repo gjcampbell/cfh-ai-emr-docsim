@@ -32,7 +32,8 @@
     "adr/0009-immutable-image-projections-and-nondiagnostic-dicom.md",
     "adr/0010-scoped-service-state-and-completed-bundle-publication.md",
     "adr/0011-immutable-base-and-requested-targeted-variants.md",
-    "adr/0012-profile-bound-ledgers-and-qualified-presentation-previews.md"
+    "adr/0012-profile-bound-ledgers-and-qualified-presentation-previews.md",
+    "adr/0013-user-supplied-vendor-evidence-and-qualified-form-previews.md"
   ],
   "forbiddenDependencyClasses": [
     "provider-to-domain-reversal",

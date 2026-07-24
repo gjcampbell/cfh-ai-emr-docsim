@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-105a0b5e3dca",
+  "artifactType": "profile-evidence-set",
+  "createdAt": "2026-07-24T02:30:00.000Z",
+  "contentHash": "b21e0c67e1976bde50f22422b5eade35050dd0a020309eb0d1207629bb53a07a",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": [
+    "syn-research-artifact-87e61156f052",
+    "syn-research-artifact-644922148654",
+    "syn-research-artifact-f3712092534b"
+  ],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-careficient-user-supplied-forms-2026-07-23"
+  },
+  "dataClassification": "customer-authorized-confidential",
+  "data": {
+    "schemaVersion": "1.0",
+    "evidenceSetId": "evidence-set-careficient-inspired-authorized-v1-2026-07-23",
+    "profileId": "careficient-inspired-authorized-v1",
+    "profileVersion": "1.0.0",
+    "createdAt": "2026-07-24T02:30:00.000Z",
+    "reviewStatus": "repository-reviewed-user-supplied-evidence",
+    "sourceIds": [
+      "source-careficient-rn-soc-oasis-user-supplied-2026-07-23",
+      "source-careficient-rn-oasis-recertification-user-supplied-2026-07-23",
+      "source-careficient-rn-routine-visit-user-supplied-2026-07-23"
+    ],
+    "claims": [
+      {
+        "claimId": "claim-careficient-qualified-eyebrow",
+        "propertyPath": "/presentation/eyebrow",
+        "statement": "A qualified Careficient-inspired label identifies the authorized evidence shaping this synthetic preview without claiming compatibility or pixel accuracy.",
+        "classification": "interpretation",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-careficient-rn-routine-visit-user-supplied-2026-07-23",
+            "snapshotId": "snapshot-afe8b634b074",
+            "locator": "RN Routine Visit, page 1 footer attribution"
+          }
+        ]
+      },
+      {
+        "claimId": "claim-careficient-accent-color",
+        "propertyPath": "/presentation/accentColor",
+        "statement": "The routine-visit form uses neutral grayscale section bands sampled as #bfbfbf, while the OASIS exports use related thin grayscale rules.",
+        "classification": "user-supplied-evidence",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-careficient-rn-routine-visit-user-supplied-2026-07-23",
+            "snapshotId": "snapshot-afe8b634b074",
+            "locator": "RN Routine Visit, pages 1 and 49 section bands"
+          },
+          {
+            "sourceId": "source-careficient-rn-soc-oasis-user-supplied-2026-07-23",
+            "snapshotId": "snapshot-340180aabd47",
+            "locator": "RN SOC OASIS, pages 1-57 section separators"
+          },
+          {
+            "sourceId": "source-careficient-rn-oasis-recertification-user-supplied-2026-07-23",
+            "snapshotId": "snapshot-1c8f2b1dc565",
+            "locator": "RN OASIS Recertification, pages 1-41 section separators"
+          }
+        ]
+      },
+      {
+        "claimId": "claim-careficient-layout-pattern",
+        "propertyPath": "/presentation/layoutPattern",
+        "statement": "Across the three Letter-size exports, the presentation is a dense monochrome form with narrow margins, small sans-serif text, centered titles, compact label-value alignment, thin field boxes or rules, section bands, and page-number footers; the synthetic renderer preserves this layout family without copying form content.",
+        "classification": "user-supplied-evidence",
+        "confidence": "high",
+        "citations": [
+          {
+            "sourceId": "source-careficient-rn-soc-oasis-user-supplied-2026-07-23",
+            "snapshotId": "snapshot-340180aabd47",
+            "locator": "RN SOC OASIS, pages 1-57"
+          },
+          {
+            "sourceId": "source-careficient-rn-oasis-recertification-user-supplied-2026-07-23",
+            "snapshotId": "snapshot-1c8f2b1dc565",
+            "locator": "RN OASIS Recertification, pages 1-41"
+          },
+          {
+            "sourceId": "source-careficient-rn-routine-visit-user-supplied-2026-07-23",
+            "snapshotId": "snapshot-afe8b634b074",
+            "locator": "RN Routine Visit, pages 1-49"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { ProfileEvidenceSet, ResearchSource, ResearchTask } from '@synthetic-emr/contracts';
 
-import { assertEvidenceSet, assertResearchTaskPolicy, changedSourceIds } from './index.js';
+import {
+  assertEvidenceSet,
+  assertResearchTaskPolicy,
+  changedSourceIds,
+  researchEnvelope,
+} from './index.js';
 
 const task: ResearchTask = {
   schemaVersion: '1.0',
@@ -10,6 +15,7 @@ const task: ResearchTask = {
   requestedAt: '2026-07-16T00:00:00.000Z',
   purpose: 'vendor-profile-public-evidence',
   networkPolicy: 'research-allowlist',
+  dataClassification: 'public-evidence',
   allowedDomains: ['docs.example.test'],
   patientDataIncluded: false,
   sources: [
@@ -90,5 +96,33 @@ describe('research evidence', () => {
         sources: [{ ...task.sources[0]!, url: 'https://untrusted.example.test/public' }],
       }),
     ).toThrow(/allowlisted/);
+  });
+
+  it('accepts offline user-supplied vendor documents and preserves confidential classification', () => {
+    const userSuppliedTask: ResearchTask = {
+      ...task,
+      taskId: 'research-task-user-supplied-example',
+      purpose: 'vendor-profile-user-supplied-evidence',
+      networkPolicy: 'offline-user-supplied',
+      dataClassification: 'customer-authorized-confidential',
+      allowedDomains: [],
+      sources: [
+        {
+          sourceId: 'source-user-supplied-example',
+          url: 'user-supplied://vendor.example/reference.pdf',
+          publisher: 'Example Vendor',
+          sourceType: 'user-supplied-official-document',
+          licenseNote: 'User-authorized metadata and hash only; source bytes are not retained.',
+        },
+      ],
+    };
+
+    expect(() => assertResearchTaskPolicy(userSuppliedTask)).not.toThrow();
+    expect(
+      researchEnvelope(userSuppliedTask, 'example', { retained: false }, 'c'.repeat(64)),
+    ).toMatchObject({
+      dataClassification: 'customer-authorized-confidential',
+      scope: { researchTaskId: userSuppliedTask.taskId },
+    });
   });
 });

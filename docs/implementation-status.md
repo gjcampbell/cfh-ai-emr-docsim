@@ -63,19 +63,21 @@ qualified clinical reviewer and visual reviewer approve them.
 - Strict research source, evidence set, vendor profile, profile lock, applied presentation,
   evidence index, and conformance schemas.
 - Property-level evidence mapping with a mandatory structured `unknown` alternative.
-- One published generic profile and two official-public-source-backed vendor-inspired candidates:
-  WellSky Home Health and AlayaCare Cloud.
+- One published generic profile, two official-public-source-backed vendor-inspired candidates
+  (WellSky Home Health and AlayaCare Cloud), and one customer-authorized-confidential-evidence
+  Careficient-inspired candidate.
 - Metamorphic profile tests preserve the clinical AST; unknown vendor properties use generic
-  fallbacks. Candidate PDFs additionally use distinct controlled synthetic comparison themes with
-  an explicit not-vendor-appearance disclosure.
+  fallbacks. Candidate PDFs use qualified controlled themes. The Careficient-inspired preview adds
+  an evidence-backed dense monochrome form layout and grayscale section treatment without copying
+  source questions, form schemas, screenshots, logos, or identities.
 - Profile locks, evidence indexes, applied presentations, conformance reports, and separate
   presentation hashes are included in new generation bundles.
 - The profile-lock hash participates in run-ID derivation.
 
-The two vendor-inspired profiles intentionally remain `candidate-public-evidence` with
-`pending-independent-legal-review`. They may be used only for clearly qualified synthetic previews.
-They do not claim vendor compatibility, pixel accuracy, endorsement, use of proprietary assets, or
-that their controlled comparison themes reproduce vendor appearance.
+The public-evidence profiles remain `candidate-public-evidence`, and the Careficient-inspired profile
+remains `candidate-authorized-evidence`; all retain `pending-independent-legal-review`. They may be
+used only for clearly qualified synthetic previews. They do not claim vendor compatibility, pixel
+accuracy, endorsement, regulatory-form fidelity, or use of proprietary assets.
 
 ## Phase 4 — complete
 

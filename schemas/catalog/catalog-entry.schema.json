@@ -234,7 +234,8 @@
           "enum": [
             "generic-post-acute-v1",
             "alayacare-inspired-public-v1",
-            "wellsky-inspired-public-v1"
+            "wellsky-inspired-public-v1",
+            "careficient-inspired-authorized-v1"
           ]
         },
         "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
@@ -251,14 +252,24 @@
           "enum": ["generic-industry", "vendor-inspired", "vendor-compatible", "pixel-accurate"]
         },
         "syntheticPreviewTheme": {
-          "enum": ["generic-clinical", "synthetic-banded", "synthetic-sidebar"]
+          "enum": [
+            "generic-clinical",
+            "synthetic-banded",
+            "synthetic-sidebar",
+            "synthetic-dense-form"
+          ]
         },
         "evidenceConfidence": { "enum": ["deterministic", "high", "medium", "low"] },
         "legalReviewStatus": {
           "enum": ["not-required-generic", "pending-independent-legal-review", "approved"]
         },
         "publicationStatus": {
-          "enum": ["published-generic", "candidate-public-evidence", "published"]
+          "enum": [
+            "published-generic",
+            "candidate-public-evidence",
+            "candidate-authorized-evidence",
+            "published"
+          ]
         },
         "allowedUse": { "const": "synthetic-test-artifacts-only" },
         "restrictions": { "$ref": "#/definitions/stringList" },

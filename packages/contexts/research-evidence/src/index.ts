@@ -9,23 +9,58 @@ import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
 
 export function assertResearchTaskPolicy(task: ResearchTask): void {
   if (task.patientDataIncluded) throw new Error('Research tasks must not contain patient data.');
-  const allowed = new Set(task.allowedDomains.map((domain) => domain.toLowerCase()));
-  for (const source of task.sources) {
-    const url = new URL(source.url);
-    if (url.protocol === 'repository:') {
-      if (source.sourceType !== 'repository-design-authority') {
+  if (task.purpose === 'vendor-profile-user-supplied-evidence') {
+    if (
+      task.networkPolicy !== 'offline-user-supplied' ||
+      task.dataClassification !== 'customer-authorized-confidential' ||
+      task.allowedDomains.length !== 0
+    ) {
+      throw new Error(
+        'User-supplied evidence tasks must be offline, confidential, and have no network allowlist.',
+      );
+    }
+    for (const source of task.sources) {
+      const url = new URL(source.url);
+      if (
+        url.protocol !== 'user-supplied:' ||
+        source.sourceType !== 'user-supplied-official-document'
+      ) {
         throw new Error(
-          `Only repository design authorities may use repository URLs: ${source.sourceId}`,
+          `User-supplied evidence must use a user-supplied locator and source type: ${source.sourceId}`,
         );
       }
-    } else if (url.protocol !== 'https:') {
-      throw new Error(`Research source must use HTTPS or a repository locator: ${source.url}`);
+      if (url.username || url.password) {
+        throw new Error(`Research source URL must not contain credentials: ${source.sourceId}`);
+      }
     }
-    if (!allowed.has(url.hostname.toLowerCase())) {
-      throw new Error(`Research source domain is not explicitly allowlisted: ${url.hostname}`);
+  } else {
+    if (
+      task.networkPolicy !== 'research-allowlist' ||
+      task.dataClassification !== 'public-evidence' ||
+      task.allowedDomains.length === 0
+    ) {
+      throw new Error(
+        'Public-evidence tasks must use the network allowlist and public-evidence classification.',
+      );
     }
-    if (url.username || url.password) {
-      throw new Error(`Research source URL must not contain credentials: ${source.sourceId}`);
+    const allowed = new Set(task.allowedDomains.map((domain) => domain.toLowerCase()));
+    for (const source of task.sources) {
+      const url = new URL(source.url);
+      if (url.protocol === 'repository:') {
+        if (source.sourceType !== 'repository-design-authority') {
+          throw new Error(
+            `Only repository design authorities may use repository URLs: ${source.sourceId}`,
+          );
+        }
+      } else if (url.protocol !== 'https:') {
+        throw new Error(`Research source must use HTTPS or a repository locator: ${source.url}`);
+      }
+      if (!allowed.has(url.hostname.toLowerCase())) {
+        throw new Error(`Research source domain is not explicitly allowlisted: ${url.hostname}`);
+      }
+      if (url.username || url.password) {
+        throw new Error(`Research source URL must not contain credentials: ${source.sourceId}`);
+      }
     }
   }
   const sourceIds = task.sources.map((source) => source.sourceId);
@@ -46,9 +81,22 @@ export function assertEvidenceSet(
   if (new Set(evidenceSet.sourceIds).size !== evidenceSet.sourceIds.length) {
     throw new Error('Evidence-set source IDs must be unique.');
   }
+  const userSupplied = evidenceSet.reviewStatus === 'repository-reviewed-user-supplied-evidence';
+  if (
+    evidenceSet.claims.some(
+      (claim) =>
+        claim.classification !== 'interpretation' &&
+        (claim.classification === 'user-supplied-evidence') !== userSupplied,
+    )
+  ) {
+    throw new Error('Evidence claim classification does not match the evidence-set review status.');
+  }
   for (const sourceId of evidenceSet.sourceIds) {
-    if (!sourceById.has(sourceId))
-      throw new Error(`Evidence set references unknown source ${sourceId}.`);
+    const source = sourceById.get(sourceId);
+    if (!source) throw new Error(`Evidence set references unknown source ${sourceId}.`);
+    if ((source.sourceType === 'user-supplied-official-document') !== userSupplied) {
+      throw new Error('Evidence source type does not match the evidence-set review status.');
+    }
   }
   for (const claim of evidenceSet.claims) {
     for (const citation of claim.citations) {
@@ -105,7 +153,7 @@ export function researchEnvelope<T>(
     sourceArtifactIds,
     configurationHash,
     scope: { kind: 'research', researchTaskId: task.taskId },
-    dataClassification: 'public-evidence',
+    dataClassification: task.dataClassification,
     data,
   };
 }

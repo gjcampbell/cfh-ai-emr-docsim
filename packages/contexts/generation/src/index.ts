@@ -29,7 +29,8 @@ export function assertProfileGenerationEligible(
 ): void {
   const evidenceBackedPreview =
     profile.fidelityLevel === 'vendor-inspired' &&
-    profile.publicationStatus === 'candidate-public-evidence' &&
+    (profile.publicationStatus === 'candidate-public-evidence' ||
+      profile.publicationStatus === 'candidate-authorized-evidence') &&
     profile.allowedUse === 'synthetic-test-artifacts-only';
   if (
     profile.publicationStatus !== 'published-generic' &&

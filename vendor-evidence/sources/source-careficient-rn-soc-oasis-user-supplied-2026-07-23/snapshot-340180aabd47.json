@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "2.0",
+  "artifactId": "syn-research-artifact-87e61156f052",
+  "artifactType": "research-source",
+  "createdAt": "2026-07-24T02:30:00.000Z",
+  "contentHash": "9af7d47efbf2c1cfee0ba7da440ad03bdaf18351e24443b3100d739f44042175",
+  "producer": "synthetic-emr-factory-research",
+  "producerVersion": "0.3.0",
+  "sourceArtifactIds": [],
+  "configurationHash": "54624a82e49d72356f03e87d2c055b0964c83396e215d143b62e5126d1f23f5c",
+  "scope": {
+    "kind": "research",
+    "researchTaskId": "research-task-careficient-user-supplied-forms-2026-07-23"
+  },
+  "dataClassification": "customer-authorized-confidential",
+  "data": {
+    "schemaVersion": "1.0",
+    "sourceId": "source-careficient-rn-soc-oasis-user-supplied-2026-07-23",
+    "canonicalUrl": "user-supplied://careficient/rn-soc-oasis.pdf",
+    "publisher": "Careficient",
+    "sourceType": "user-supplied-official-document",
+    "officialDomain": null,
+    "retrievedAt": "2026-07-24T02:30:00.000Z",
+    "licenseNote": "User supplied directly from the vendor for authorized internal comparison; retain metadata, byte hash, page locators, and paraphrased layout claims only. Do not redistribute source bytes, screenshots, logos, personal names, or form content.",
+    "redistributionPolicy": "metadata-and-hash-only",
+    "accessStatus": "captured",
+    "snapshot": {
+      "snapshotId": "snapshot-340180aabd47",
+      "contentHash": "340180aabd47f78e7190ed8421fcb5e3bb3b8988a6f94c5fb7a4e2ed79db8d38",
+      "mediaType": "application/pdf",
+      "byteLength": 14775362,
+      "contentStored": false
+    }
+  }
+}
