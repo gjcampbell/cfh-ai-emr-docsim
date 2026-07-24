@@ -24,8 +24,8 @@ local_resource(
 )
 
 local_resource('generator-api',
-    cmd='',
-    serve_cmd='pnpm service:api',
+    cmd='pnpm --filter @synthetic-emr/generator-web build:client',
+    serve_cmd=['node', '--import', 'tsx', 'apps/generator-api/src/main.ts'],
     deps=[
         'apps/generator-api/package.json',
         'apps/generator-api/src',
@@ -57,7 +57,7 @@ local_resource('generator-api',
 
 local_resource('generator-worker',
     cmd='',
-    serve_cmd='pnpm service:worker',
+    serve_cmd=['node', '--import', 'tsx', 'apps/generator-worker/src/main.ts'],
     deps=[
         'apps/generator-cli/package.json',
         'apps/generator-cli/src',

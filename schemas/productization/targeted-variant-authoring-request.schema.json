@@ -6,6 +6,12 @@
   "required": ["schemaVersion", "instruction"],
   "properties": {
     "schemaVersion": { "const": "1.0" },
-    "instruction": { "type": "string", "minLength": 10, "maxLength": 2000 }
+    "instruction": { "type": "string", "minLength": 10, "maxLength": 2000 },
+    "triggerDocumentId": { "type": "string", "pattern": "^syn-document-" },
+    "comparisonDocumentId": { "type": "string", "pattern": "^syn-document-" }
+  },
+  "dependencies": {
+    "triggerDocumentId": ["comparisonDocumentId"],
+    "comparisonDocumentId": ["triggerDocumentId"]
   }
 }

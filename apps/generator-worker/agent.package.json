@@ -21,6 +21,7 @@
     "A leased targeted-variant request generates exactly that immutable variant from its retained base scenario snapshot.",
     "A worker resumes at whole-run granularity from an immutable scenario snapshot; partial local bundles are never published.",
     "Local filesystem publication writes validated service bundles into the same configured output repository used by direct CLI generation.",
+    "Tilt launches the TypeScript worker runtime as its directly owned argv process so resource updates and shutdown terminate the host worker without leaving an orphaned process tree.",
     "The initial hosted composition consumes the configured default tenant/workspace scope; additional scope discovery requires an explicit tenant registry.",
     "A completion marker is written by the publisher only after strict local bundle validation succeeds."
   ]

@@ -59,8 +59,10 @@ export interface Campaign {
 
 export interface TargetedVariantRequest {
   readonly baseRunId: string;
+  readonly comparisonDocumentId?: string;
   readonly explanation: string;
   readonly name: string;
+  readonly triggerDocumentId?: string;
   readonly variantId: string;
 }
 
@@ -238,6 +240,86 @@ export const ruleTargetDocuments: Readonly<Record<string, readonly string[]>> = 
   'TMP-001': ['recertification'],
 };
 
+interface RuleDocumentPair {
+  readonly triggerDocumentType: string;
+  readonly comparisonDocumentType: string;
+}
+
+export const ruleDocumentPairs: Readonly<Record<string, RuleDocumentPair>> = {
+  'ALL-001': {
+    triggerDocumentType: 'rn-visit-note',
+    comparisonDocumentType: 'allergy-profile',
+  },
+  'DIS-001': {
+    triggerDocumentType: 'plan-of-care',
+    comparisonDocumentType: 'discharge-summary',
+  },
+  'IDT-001': {
+    triggerDocumentType: 'medical-social-work-note',
+    comparisonDocumentType: 'idt-care-plan',
+  },
+  'MED-001': {
+    triggerDocumentType: 'rn-visit-note',
+    comparisonDocumentType: 'medication-profile',
+  },
+  'ORD-001': {
+    triggerDocumentType: 'rn-visit-note',
+    comparisonDocumentType: 'active-orders',
+  },
+  'POC-001': {
+    triggerDocumentType: 'rn-visit-note',
+    comparisonDocumentType: 'plan-of-care',
+  },
+  'SIG-001': {
+    triggerDocumentType: 'rn-visit-note',
+    comparisonDocumentType: 'visit-signature-log',
+  },
+  'TMP-001': {
+    triggerDocumentType: 'start-of-care-assessment',
+    comparisonDocumentType: 'recertification',
+  },
+};
+
+export interface TargetedVariantDocumentPair {
+  readonly comparisonDocumentId: string;
+  readonly relatedDocument: BrowserDocument;
+  readonly ruleId: string;
+  readonly triggerDocumentId: string;
+}
+
+export function targetedVariantDocumentPairs(
+  selectedDocument: BrowserDocument,
+  documents: readonly BrowserDocument[],
+): TargetedVariantDocumentPair[] {
+  return documents.flatMap((relatedDocument) => {
+    if (relatedDocument.documentId === selectedDocument.documentId) return [];
+    const match = Object.entries(ruleDocumentPairs).find(([, pair]) => {
+      const selectedIsTrigger =
+        selectedDocument.documentType === pair.triggerDocumentType &&
+        relatedDocument.documentType === pair.comparisonDocumentType;
+      const selectedIsComparison =
+        selectedDocument.documentType === pair.comparisonDocumentType &&
+        relatedDocument.documentType === pair.triggerDocumentType;
+      return selectedIsTrigger || selectedIsComparison;
+    });
+    if (!match) return [];
+    const [ruleId, pair] = match;
+    const selectedIsTrigger = selectedDocument.documentType === pair.triggerDocumentType;
+    return [
+      {
+        ruleId,
+        relatedDocument,
+        triggerDocumentId: selectedIsTrigger
+          ? selectedDocument.documentId
+          : relatedDocument.documentId,
+        comparisonDocumentId: selectedIsTrigger
+          ? relatedDocument.documentId
+          : selectedDocument.documentId,
+      },
+    ];
+  });
+}
+
 const formatLabels: Readonly<Record<string, string>> = {
   pdf: 'Rendered PDF',
   'document-ast': 'Canonical document JSON',
@@ -310,6 +392,17 @@ export function orderedDocuments(bundle: BrowserBundle): BrowserDocument[] {
       Date.parse(left.canonicalOccurrenceAt) - Date.parse(right.canonicalOccurrenceAt) ||
       (left.occurrenceSequence ?? 0) - (right.occurrenceSequence ?? 0) ||
       left.title.localeCompare(right.title),
+  );
+}
+
+export function preferredDocumentFormat(
+  document: BrowserDocument,
+  artifactType: string,
+): DocumentFormat | undefined {
+  return (
+    document.formats.find((format) => format.artifactType === artifactType) ??
+    document.formats.find((format) => format.artifactType === 'pdf') ??
+    document.formats[0]
   );
 }
 

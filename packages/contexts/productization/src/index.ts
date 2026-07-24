@@ -510,10 +510,15 @@ export function createTargetedVariantRequest(input: {
   readonly explanation: string;
   readonly baseGenerationRunRecordId: string;
   readonly baseRunId: string;
+  readonly triggerDocumentId?: string;
+  readonly comparisonDocumentId?: string;
   readonly targetRuleIds: TargetedVariantRequest['targetRuleIds'];
   readonly requestedBy: string;
   readonly requestedAt: string;
 }): TargetedVariantRequest {
+  if (Boolean(input.triggerDocumentId) !== Boolean(input.comparisonDocumentId)) {
+    throw new Error('Trigger and comparison document IDs must be supplied together.');
+  }
   const name = input.name.trim();
   const explanation = input.explanation.trim();
   const targetRuleIds = [...new Set(input.targetRuleIds)].sort();
@@ -528,6 +533,12 @@ export function createTargetedVariantRequest(input: {
     explanation,
     baseGenerationRunRecordId: input.baseGenerationRunRecordId,
     baseRunId: input.baseRunId,
+    ...(input.triggerDocumentId && input.comparisonDocumentId
+      ? {
+          triggerDocumentId: input.triggerDocumentId,
+          comparisonDocumentId: input.comparisonDocumentId,
+        }
+      : {}),
     targetRuleIds,
     requestedBy: input.requestedBy,
     requestedAt: input.requestedAt,
@@ -540,6 +551,12 @@ export function createTargetedVariantRequest(input: {
     explanation,
     baseGenerationRunRecordId: input.baseGenerationRunRecordId,
     baseRunId: input.baseRunId,
+    ...(input.triggerDocumentId && input.comparisonDocumentId
+      ? {
+          triggerDocumentId: input.triggerDocumentId,
+          comparisonDocumentId: input.comparisonDocumentId,
+        }
+      : {}),
     targetRuleIds,
     requestedBy: input.requestedBy,
     requestedAt: input.requestedAt,
@@ -951,6 +968,13 @@ export class CampaignPlanningService {
             explanation: request.targetedVariantRequest.explanation,
             baseGenerationRunRecordId: request.targetedVariantRequest.baseGenerationRunRecordId,
             baseRunId: request.targetedVariantRequest.baseRunId,
+            ...(request.targetedVariantRequest.triggerDocumentId &&
+            request.targetedVariantRequest.comparisonDocumentId
+              ? {
+                  triggerDocumentId: request.targetedVariantRequest.triggerDocumentId,
+                  comparisonDocumentId: request.targetedVariantRequest.comparisonDocumentId,
+                }
+              : {}),
             targetRuleIds: request.targetedVariantRequest.targetRuleIds,
             requestedBy: request.targetedVariantRequest.requestedBy,
           }

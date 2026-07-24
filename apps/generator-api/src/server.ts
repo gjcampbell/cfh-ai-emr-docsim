@@ -18,6 +18,7 @@ import type {
   PatientProfileRecord,
   ProfileScenarioAuthoringRequest,
   RetentionArtifactDescriptor,
+  RunBundleManifest,
   ScenarioAuthoringRequest,
   ScenarioSpecification,
   ServiceOutputFormat,
@@ -54,8 +55,13 @@ import type {
 } from '@synthetic-emr/provider-contracts';
 import { SchemaIds, SchemaRegistry } from '@synthetic-emr/schema-registry';
 import { generationStudioHtml } from '@synthetic-emr/generator-web';
+import {
+  deriveTargetedVariantScenario,
+  targetedVariantCapabilityForPair,
+} from '@synthetic-emr/scenarios';
 
 import type { LocalStudioSession } from './studio-session.js';
+import { createZipArchive } from './zip-archive.js';
 
 const monacoVsDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.resolve('monaco-editor'))),
@@ -332,11 +338,12 @@ function bytes(
   value: Uint8Array,
   contentType: string,
   fileName: string,
+  disposition: 'attachment' | 'inline' = 'inline',
 ): void {
   applySecurityHeaders(response);
   response.statusCode = 200;
   response.setHeader('Content-Type', contentType);
-  response.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+  response.setHeader('Content-Disposition', `${disposition}; filename="${fileName}"`);
   response.setHeader('Content-Length', String(value.byteLength));
   response.end(Buffer.from(value));
 }
@@ -449,6 +456,7 @@ async function completedBaseContext(
   baseGenerationRunRecordId: string,
 ): Promise<{
   readonly baseRun: GenerationRunRecord;
+  readonly baseDocuments: readonly DocumentAst[];
   readonly baseRunId: string;
   readonly baseScenario: ScenarioSpecification;
 }> {
@@ -457,14 +465,47 @@ async function completedBaseContext(
   if (baseRun.status !== 'completed') {
     throw new HttpError(409, 'The immutable base must complete before deriving a variant.');
   }
-  const baseRunIds: string[] = [];
+  const baseBundles: Array<{
+    readonly locator: GenerationRunRecord['bundleLocators'][number];
+    readonly manifest: ArtifactEnvelope<RunBundleManifest>;
+  }> = [];
   for (const locator of baseRun.bundleLocators) {
     const manifest = await options.bundleReader.readManifest({ ...scope, locator });
-    if (manifest.data.variant === 'base') baseRunIds.push(locator.runId);
+    options.schemas.assert(SchemaIds.artifactEnvelope, manifest);
+    options.schemas.assert(SchemaIds.runBundleManifest, manifest.data);
+    if (manifest.data.variant === 'base') baseBundles.push({ locator, manifest });
   }
-  if (baseRunIds.length !== 1) {
+  if (baseBundles.length !== 1) {
     throw new HttpError(409, 'A targeted variant requires exactly one immutable base bundle.');
   }
+  const baseBundle = baseBundles[0]!;
+  const canonicalArtifact = baseBundle.manifest.data.artifacts.find(
+    (artifact) => artifact.artifactType === 'canonical-json',
+  );
+  if (!canonicalArtifact) {
+    throw new HttpError(409, 'The immutable base has no canonical document export.');
+  }
+  const canonicalRead = await options.bundleReader.readArtifact({
+    ...scope,
+    locator: baseBundle.locator,
+    artifactId: canonicalArtifact.artifactId,
+  });
+  const canonicalEnvelope = JSON.parse(
+    Buffer.from(canonicalRead.bytes).toString('utf8'),
+  ) as ArtifactEnvelope<{ readonly documents?: readonly unknown[] }>;
+  options.schemas.assert(SchemaIds.artifactEnvelope, canonicalEnvelope);
+  if (
+    canonicalEnvelope.artifactId !== canonicalArtifact.artifactId ||
+    canonicalEnvelope.artifactType !== 'canonical-json' ||
+    canonicalEnvelope.contentHash !== canonicalArtifact.contentHash ||
+    !Array.isArray(canonicalEnvelope.data.documents)
+  ) {
+    throw new HttpError(409, 'The immutable base canonical document export is invalid.');
+  }
+  const baseDocuments = canonicalEnvelope.data.documents.map((value) => {
+    options.schemas.assert(SchemaIds.documentAst, value);
+    return value as DocumentAst;
+  });
   const campaign = await options.providers.campaigns.get(scope, baseRun.campaignId);
   const baseScenario = campaign?.scenarios.find(
     (item) =>
@@ -475,7 +516,46 @@ async function completedBaseContext(
   if (!baseScenario) {
     throw new HttpError(409, 'The immutable base scenario snapshot is unavailable.');
   }
-  return { baseRun, baseRunId: baseRunIds[0]!, baseScenario };
+  return {
+    baseRun,
+    baseDocuments,
+    baseRunId: baseBundle.locator.runId,
+    baseScenario,
+  };
+}
+
+function targetedFailureForDocumentPair(
+  context: Awaited<ReturnType<typeof completedBaseContext>>,
+  triggerDocumentId: string | undefined,
+  comparisonDocumentId: string | undefined,
+) {
+  if (!triggerDocumentId && !comparisonDocumentId) return undefined;
+  if (!triggerDocumentId || !comparisonDocumentId) {
+    throw new HttpError(400, 'Trigger and comparison document IDs must be supplied together.');
+  }
+  if (triggerDocumentId === comparisonDocumentId) {
+    throw new HttpError(422, 'Choose two different base documents for a targeted failure.');
+  }
+  const triggerDocument = context.baseDocuments.find(
+    (document) => document.documentId === triggerDocumentId,
+  );
+  const comparisonDocument = context.baseDocuments.find(
+    (document) => document.documentId === comparisonDocumentId,
+  );
+  if (!triggerDocument || !comparisonDocument) {
+    throw new HttpError(422, 'The selected document pair is not in the immutable base bundle.');
+  }
+  const capability = targetedVariantCapabilityForPair(
+    triggerDocument.documentType,
+    comparisonDocument.documentType,
+  );
+  if (!capability) {
+    throw new HttpError(
+      422,
+      `No controlled failure compares ${triggerDocument.documentType} with ${comparisonDocument.documentType}.`,
+    );
+  }
+  return capability;
 }
 
 export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
@@ -743,10 +823,17 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
           scope,
           targetedVariantSuggestionParts[0]!,
         );
-        const availableFailures = context.baseScenario.mistakes.map((mistake) => ({
-          ruleId: mistake.targetRule,
-          mutation: mistake.mutation,
-        }));
+        const pairFailure = targetedFailureForDocumentPair(
+          context,
+          value.triggerDocumentId,
+          value.comparisonDocumentId,
+        );
+        const availableFailures = pairFailure
+          ? [{ ruleId: pairFailure.ruleId, mutation: pairFailure.mutation }]
+          : context.baseScenario.mistakes.map((mistake) => ({
+              ruleId: mistake.targetRule,
+              mutation: mistake.mutation,
+            }));
         json(
           response,
           200,
@@ -768,7 +855,14 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
         if (!value || typeof value !== 'object' || Array.isArray(value)) {
           throw new HttpError(400, 'Targeted variant request must be an object.');
         }
-        const allowedKeys = new Set(['name', 'explanation', 'targetRuleIds', 'requestedBy']);
+        const allowedKeys = new Set([
+          'name',
+          'explanation',
+          'targetRuleIds',
+          'triggerDocumentId',
+          'comparisonDocumentId',
+          'requestedBy',
+        ]);
         if (Object.keys(value).some((key) => !allowedKeys.has(key))) {
           throw new HttpError(400, 'Targeted variant request contains unsupported fields.');
         }
@@ -776,6 +870,8 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
           readonly name?: unknown;
           readonly explanation?: unknown;
           readonly targetRuleIds?: unknown;
+          readonly triggerDocumentId?: unknown;
+          readonly comparisonDocumentId?: unknown;
           readonly requestedBy?: unknown;
         };
         if (
@@ -783,9 +879,33 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
           typeof candidate.explanation !== 'string' ||
           !Array.isArray(candidate.targetRuleIds) ||
           !candidate.targetRuleIds.every((ruleId) => typeof ruleId === 'string') ||
+          (candidate.triggerDocumentId !== undefined &&
+            typeof candidate.triggerDocumentId !== 'string') ||
+          (candidate.comparisonDocumentId !== undefined &&
+            typeof candidate.comparisonDocumentId !== 'string') ||
           typeof candidate.requestedBy !== 'string'
         ) {
           throw new HttpError(400, 'Targeted variant request fields are invalid.');
+        }
+        const pairFailure = targetedFailureForDocumentPair(
+          context,
+          candidate.triggerDocumentId as string | undefined,
+          candidate.comparisonDocumentId as string | undefined,
+        );
+        const availableRules = new Set(
+          pairFailure
+            ? [pairFailure.ruleId]
+            : baseScenario.mistakes.map((mistake) => mistake.targetRule),
+        );
+        const unavailableRules = candidate.targetRuleIds.filter(
+          (ruleId) =>
+            !availableRules.has(ruleId as TargetedVariantRequest['targetRuleIds'][number]),
+        );
+        if (unavailableRules.length) {
+          throw new HttpError(
+            422,
+            `The selected document pair does not support: ${unavailableRules.join(', ')}.`,
+          );
         }
         const requestedAt = options.now();
         const targetedVariantRequest = createTargetedVariantRequest({
@@ -793,6 +913,12 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
           explanation: candidate.explanation,
           baseGenerationRunRecordId: baseRun.generationRunRecordId,
           baseRunId: context.baseRunId,
+          ...(candidate.triggerDocumentId && candidate.comparisonDocumentId
+            ? {
+                triggerDocumentId: candidate.triggerDocumentId as string,
+                comparisonDocumentId: candidate.comparisonDocumentId as string,
+              }
+            : {}),
           targetRuleIds: candidate.targetRuleIds as TargetedVariantRequest['targetRuleIds'],
           requestedBy: candidate.requestedBy,
           requestedAt,
@@ -805,12 +931,16 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
           json(response, 422, validation);
           return;
         }
-        options.compileScenario(baseScenario);
+        const targetedScenario = deriveTargetedVariantScenario(
+          baseScenario,
+          targetedVariantRequest.targetRuleIds,
+        );
+        options.compileScenario(targetedScenario);
         let plan;
         try {
           plan = await campaignPlanning.planAndEnqueue({
             policy: policy(scope, options),
-            scenarios: [baseScenario],
+            scenarios: [targetedScenario],
             createdBy: targetedVariantRequest.requestedBy,
             createdAt: requestedAt,
             idempotencyKey,
@@ -925,6 +1055,62 @@ export function createGeneratorApiServer(options: GeneratorApiOptions): Server {
         };
         options.schemas.assert(SchemaIds.documentBrowserIndex, index);
         json(response, 200, index);
+        return;
+      }
+      const documentArchiveParts = routeParts(
+        url.pathname,
+        /^\/v1\/generation-runs\/([^/]+)\/bundles\/([^/]+)\/documents\.zip$/,
+      );
+      if (request.method === 'GET' && documentArchiveParts) {
+        const [generationRunRecordId, runId] = documentArchiveParts;
+        const requestedArtifactType = url.searchParams.get('artifactType');
+        const artifactType = requestedArtifactType
+          ? previewArtifactType(requestedArtifactType)
+          : undefined;
+        if (!artifactType) {
+          throw new HttpError(400, 'A supported document artifactType is required.');
+        }
+        const run = await options.providers.runs.get(scope, generationRunRecordId!);
+        if (!run) throw new HttpError(404, 'Generation run not found.');
+        if (run.status !== 'completed') throw new HttpError(409, 'Generation bundle is not ready.');
+        const locator = run.bundleLocators.find((candidate) => candidate.runId === runId);
+        if (!locator) throw new HttpError(404, 'Published run bundle not found.');
+        const manifest = await options.bundleReader.readManifest({ ...scope, locator });
+        options.schemas.assert(SchemaIds.artifactEnvelope, manifest);
+        options.schemas.assert(SchemaIds.runBundleManifest, manifest.data);
+        const selectedArtifacts = manifest.data.artifacts.filter(
+          (artifact) =>
+            artifact.artifactType === artifactType && documentArtifactStem(artifact) !== null,
+        );
+        if (!selectedArtifacts.length) {
+          throw new HttpError(404, `This bundle has no documents in ${artifactType} format.`);
+        }
+        const archiveEntries = await Promise.all(
+          selectedArtifacts.map(async (artifact) => {
+            const read = await options.bundleReader.readArtifact({
+              ...scope,
+              locator,
+              artifactId: artifact.artifactId,
+            });
+            if (
+              read.artifactId !== artifact.artifactId ||
+              read.relativePath !== artifact.relativePath ||
+              read.contentHash !== artifact.contentHash
+            ) {
+              throw new Error(
+                `Document artifact ${artifact.artifactId} does not match its bundle manifest.`,
+              );
+            }
+            return { name: artifact.relativePath, bytes: read.bytes };
+          }),
+        );
+        bytes(
+          response,
+          createZipArchive(archiveEntries),
+          'application/zip',
+          `synthetic-${runId}-${artifactType}.zip`,
+          'attachment',
+        );
         return;
       }
       const revealDocumentsParts = routeParts(

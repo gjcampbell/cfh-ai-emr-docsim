@@ -28,6 +28,8 @@ export interface TargetedVariantRequest {
   readonly explanation: string;
   readonly baseGenerationRunRecordId: string;
   readonly baseRunId: string;
+  readonly triggerDocumentId?: string;
+  readonly comparisonDocumentId?: string;
   readonly targetRuleIds: readonly TargetRuleId[];
   readonly requestedBy: string;
   readonly requestedAt: string;

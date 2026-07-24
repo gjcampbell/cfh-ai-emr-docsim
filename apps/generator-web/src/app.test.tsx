@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DocumentsPanel } from './documents-panel.js';
 import { generationStudioHtml } from './index.js';
-import { buildDocumentLibrary, dateTime } from './model.js';
+import { buildDocumentLibrary, dateTime, preferredDocumentFormat } from './model.js';
 import type {
   BrowserBundle,
   GenerationRun,
@@ -67,6 +67,20 @@ const entry: LibraryEntry = {
   variants: { base: bundle },
 };
 
+const medicationDocument = {
+  canonicalOccurrenceAt: '2026-07-21T12:05:00.000Z',
+  documentId: 'syn-document-medication-profile-test',
+  documentType: 'medication-profile',
+  formats: [
+    {
+      artifactId: 'syn-document-medication-profile-test-pdf',
+      artifactType: 'pdf',
+      contentType: 'application/pdf',
+    },
+  ],
+  title: 'Synthetic Medication Profile',
+};
+
 const unusedApiClient: StudioApiClient = {
   api: async <T,>(): Promise<T> => {
     throw new Error('API calls are not expected during static rendering.');
@@ -101,7 +115,6 @@ describe('Generation Studio React client', () => {
     const html = renderToStaticMarkup(
       <DocumentsPanel
         apiClient={unusedApiClient}
-        canOpenBundleFolders
         library={[entry]}
         loading={false}
         onCreateCompleteBase={() => undefined}
@@ -122,7 +135,13 @@ describe('Generation Studio React client', () => {
     );
     expect(html).toContain('Patient profile');
     expect(html).toContain('Synthetic Recovery');
-    expect(html).toContain('data-testid="open-variant-folder"');
+    expect(html).toContain('data-testid="download-variant-documents"');
+    expect(html).toContain(
+      'aria-label="Download all Rendered PDF documents in this variant as a ZIP"',
+    );
+    expect(html).toContain('class="variant-download-icon"');
+    expect(html).not.toContain('Download Rendered PDF ZIP');
+    expect(html).not.toContain('Open folder');
     expect(html).toContain('Create a complete base bundle');
     expect(html).toContain('they cannot add missing routine documents');
     expect(html).not.toContain('Create immutable variant');
@@ -134,17 +153,49 @@ describe('Generation Studio React client', () => {
     expect(styles).toMatch(
       /\.bundle-document-count,\s*\.bundle-created-at\s*\{[^}]*text-align:\s*right;/s,
     );
+    expect(styles).toMatch(/\.variant-download\s*\{[^}]*width:\s*34px;[^}]*height:\s*34px;/s);
+    expect(
+      preferredDocumentFormat(
+        {
+          ...bundle.documents['syn-document-test']!,
+          formats: [
+            ...bundle.documents['syn-document-test']!.formats,
+            {
+              artifactId: 'syn-document-test-json',
+              artifactType: 'document-ast',
+              contentType: 'application/json',
+            },
+          ],
+        },
+        'document-ast',
+      )?.artifactType,
+    ).toBe('document-ast');
+    const panelSource = await readFile(
+      path.join(import.meta.dirname, 'documents-panel.tsx'),
+      'utf8',
+    );
+    expect(panelSource).toContain('/documents.zip?artifactType=');
+    expect(panelSource).toContain('previewFormat(selectedBundle, selectedDocument, format, true)');
   });
 
-  it('offers failure-variant controls only when the scenario declares targetable failures', () => {
-    const scenario = {
-      mistakes: [{ targetRule: 'MED-001' }],
-    } as ScenarioSpecification;
+  it('offers a controlled failure variant from a pair of clean base documents', () => {
+    const pairedBundle: BrowserBundle = {
+      ...bundle,
+      documents: {
+        ...bundle.documents,
+        [medicationDocument.documentId]: medicationDocument,
+      },
+    };
     const html = renderToStaticMarkup(
       <DocumentsPanel
         apiClient={unusedApiClient}
-        canOpenBundleFolders={false}
-        library={[{ ...entry, scenario }]}
+        library={[
+          {
+            ...entry,
+            documentTypes: ['medication-profile', 'rn-visit-note'],
+            variants: { base: pairedBundle },
+          },
+        ]}
         loading={false}
         onCreateCompleteBase={() => undefined}
         onQueuedVariant={async () => undefined}
@@ -155,9 +206,23 @@ describe('Generation Studio React client', () => {
     );
 
     expect(html).toContain('Create a targeted failure variant');
+    expect(html).toContain('Compare with another document');
+    expect(html).toContain('Synthetic Medication Profile');
     expect(html).toContain('Create immutable variant');
     expect(html).toContain('MED-001');
-    expect(html).not.toContain('Create a complete base bundle');
+    expect(html).toContain('Create complete base bundle instead');
+  });
+
+  it('gives the Documents workspace full-width, independently scrolling panes and a tall preview', async () => {
+    const styles = await readFile(path.join(import.meta.dirname, 'styles.css'), 'utf8');
+
+    expect(styles).toMatch(/\.shell\s*\{[^}]*max-width:\s*none;/s);
+    expect(styles).toMatch(
+      /\.documents-layout\s*\{[^}]*grid-template-columns:\s*minmax\([^;]+minmax\(0,\s*1fr\);/s,
+    );
+    expect(styles).toMatch(/\.viewer-card\s*\{[^}]*height:\s*calc\(100vh - 98px\);/s);
+    expect(styles).toMatch(/\.viewer-card\s*\{[^}]*overflow-y:\s*auto;/s);
+    expect(styles).toMatch(/\.preview-container\s*\{[^}]*height:\s*90vh;/s);
   });
 
   it('orders document bundles by creation time descending', () => {
@@ -263,5 +328,14 @@ describe('Generation Studio React client', () => {
     expect(tiltFile).toContain(
       "link('http://127.0.0.1:4310/generation-studio', 'Open Generation Studio')",
     );
+    expect(tiltFile).toContain("cmd='pnpm --filter @synthetic-emr/generator-web build:client'");
+    expect(tiltFile).toContain(
+      "serve_cmd=['node', '--import', 'tsx', 'apps/generator-api/src/main.ts']",
+    );
+    expect(tiltFile).toContain(
+      "serve_cmd=['node', '--import', 'tsx', 'apps/generator-worker/src/main.ts']",
+    );
+    expect(tiltFile).not.toContain("serve_cmd='pnpm service:api'");
+    expect(tiltFile).not.toContain("serve_cmd='pnpm service:worker'");
   });
 });

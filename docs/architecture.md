@@ -37,8 +37,11 @@ Phase 2 widens the first four-document slice into four longitudinal archetypes, 
 document types, eight controlled QA-rule families, actor-knowledge asymmetry, and temporal
 obligations. Normal generation produces exactly one valid immutable base. A separate explicit
 request may derive exactly one immutable custom targeted-failure variant from that base, with a
-human name, explanation, and selected rule IDs retained in its manifest. Clinical facts continue to
-flow through the same ledger, record-state, mutation, evidence, AST, PDF, and bundle contracts.
+human name and explanation retained in its manifest. A clean base can author the request by choosing
+an exact trigger/comparison document pair from its canonical export. The controlled scenario catalog
+maps that pair to one rule and derives a new target scenario snapshot with the canonical mutation
+configuration; the original scenario and bundle remain immutable. Clinical facts continue to flow
+through the same ledger, record-state, mutation, evidence, AST, PDF, and bundle contracts.
 Legacy six-way bundles remain readable but are not emitted by maintained scenarios.
 
 Document multiplicity is explicit rather than inferred from a document type. `documents.include`

@@ -23,28 +23,139 @@ const verticalSliceDocuments: readonly InitialDocumentType[] = [
 const requiredVariants: readonly ScenarioVariant[] = ['base'];
 
 const verticalSliceRules: readonly TargetRuleId[] = ['MED-001', 'ORD-001', 'POC-001'];
-const ruleDocumentRequirements: Readonly<Record<TargetRuleId, readonly InitialDocumentType[]>> = {
-  'ALL-001': ['allergy-profile'],
-  'DIS-001': ['discharge-summary'],
-  'IDT-001': ['idt-care-plan'],
-  'MED-001': ['medication-profile'],
-  'ORD-001': ['active-orders'],
-  'POC-001': ['plan-of-care'],
-  'SIG-001': ['visit-signature-log'],
-  'TMP-001': ['recertification'],
-};
-const mutationByRule: Readonly<
-  Record<TargetRuleId, ScenarioSpecification['mistakes'][number]['mutation']>
-> = {
-  'MED-001': 'omit-active-medication-from-profile',
-  'ORD-001': 'document-treatment-without-active-order',
-  'POC-001': 'omit-new-symptom-from-care-plan',
-  'ALL-001': 'omit-allergy-status-from-profile',
-  'DIS-001': 'omit-unresolved-goal-from-discharge-summary',
-  'IDT-001': 'omit-discipline-concern-from-idt-plan',
-  'SIG-001': 'omit-visit-authentication',
-  'TMP-001': 'omit-timely-recertification',
-};
+
+export interface TargetedVariantCapability {
+  readonly ruleId: TargetRuleId;
+  readonly mutation: ScenarioSpecification['mistakes'][number]['mutation'];
+  readonly triggerDocumentType: InitialDocumentType;
+  readonly comparisonDocumentType: InitialDocumentType;
+  readonly repairAfterHours: number;
+}
+
+export const targetedVariantCapabilities: readonly TargetedVariantCapability[] = [
+  {
+    ruleId: 'ALL-001',
+    mutation: 'omit-allergy-status-from-profile',
+    triggerDocumentType: 'rn-visit-note',
+    comparisonDocumentType: 'allergy-profile',
+    repairAfterHours: 24,
+  },
+  {
+    ruleId: 'DIS-001',
+    mutation: 'omit-unresolved-goal-from-discharge-summary',
+    triggerDocumentType: 'plan-of-care',
+    comparisonDocumentType: 'discharge-summary',
+    repairAfterHours: 48,
+  },
+  {
+    ruleId: 'IDT-001',
+    mutation: 'omit-discipline-concern-from-idt-plan',
+    triggerDocumentType: 'medical-social-work-note',
+    comparisonDocumentType: 'idt-care-plan',
+    repairAfterHours: 48,
+  },
+  {
+    ruleId: 'MED-001',
+    mutation: 'omit-active-medication-from-profile',
+    triggerDocumentType: 'rn-visit-note',
+    comparisonDocumentType: 'medication-profile',
+    repairAfterHours: 30,
+  },
+  {
+    ruleId: 'ORD-001',
+    mutation: 'document-treatment-without-active-order',
+    triggerDocumentType: 'rn-visit-note',
+    comparisonDocumentType: 'active-orders',
+    repairAfterHours: 30,
+  },
+  {
+    ruleId: 'POC-001',
+    mutation: 'omit-new-symptom-from-care-plan',
+    triggerDocumentType: 'rn-visit-note',
+    comparisonDocumentType: 'plan-of-care',
+    repairAfterHours: 30,
+  },
+  {
+    ruleId: 'SIG-001',
+    mutation: 'omit-visit-authentication',
+    triggerDocumentType: 'rn-visit-note',
+    comparisonDocumentType: 'visit-signature-log',
+    repairAfterHours: 12,
+  },
+  {
+    ruleId: 'TMP-001',
+    mutation: 'omit-timely-recertification',
+    triggerDocumentType: 'start-of-care-assessment',
+    comparisonDocumentType: 'recertification',
+    repairAfterHours: 72,
+  },
+];
+
+const targetedVariantCapabilityByRule = new Map(
+  targetedVariantCapabilities.map((capability) => [capability.ruleId, capability]),
+);
+
+export function targetedVariantCapabilitiesForDocuments(
+  documentTypes: readonly InitialDocumentType[],
+): TargetedVariantCapability[] {
+  const selected = new Set(documentTypes);
+  return targetedVariantCapabilities.filter(
+    (capability) =>
+      selected.has(capability.triggerDocumentType) &&
+      selected.has(capability.comparisonDocumentType),
+  );
+}
+
+export function targetedVariantCapabilityForPair(
+  triggerDocumentType: string,
+  comparisonDocumentType: string,
+): TargetedVariantCapability | undefined {
+  return targetedVariantCapabilities.find(
+    (capability) =>
+      capability.triggerDocumentType === triggerDocumentType &&
+      capability.comparisonDocumentType === comparisonDocumentType,
+  );
+}
+
+export function deriveTargetedVariantScenario(
+  baseScenario: ScenarioSpecification,
+  targetRuleIds: readonly TargetRuleId[],
+): ScenarioSpecification {
+  const uniqueRuleIds = [...new Set(targetRuleIds)].sort();
+  const capabilities = uniqueRuleIds.map((ruleId) => {
+    const capability = targetedVariantCapabilityByRule.get(ruleId);
+    if (!capability) throw new Error(`Targeted failure ${ruleId} is not controlled.`);
+    const missingDocuments = [
+      capability.triggerDocumentType,
+      capability.comparisonDocumentType,
+    ].filter((documentType) => !baseScenario.documents.include.includes(documentType));
+    if (missingDocuments.length) {
+      throw new Error(
+        `${ruleId} is unavailable because the base omits ${missingDocuments.join(', ')}.`,
+      );
+    }
+    return capability;
+  });
+  const existingRules = new Set(baseScenario.mistakes.map((mistake) => mistake.targetRule));
+  return {
+    ...baseScenario,
+    mistakes: [
+      ...baseScenario.mistakes,
+      ...capabilities
+        .filter((capability) => !existingRules.has(capability.ruleId))
+        .map((capability) => ({
+          targetRule: capability.ruleId,
+          mutation: capability.mutation,
+          introducedAt: dateAt(
+            baseScenario.episode.startDate,
+            introductionOffset(capability.ruleId, baseScenario.episode.durationDays),
+            '10:00:00',
+          ),
+          repairAfterHours: capability.repairAfterHours,
+        })),
+    ],
+  };
+}
 const stages = [
   'scenario-validate',
   'catalog-resolve',
@@ -480,17 +591,19 @@ export class ScenarioCompiler {
 
     assertOccurrenceSchedule(scenario);
     for (const mistake of scenario.mistakes) {
-      const missingDocuments = ruleDocumentRequirements[mistake.targetRule].filter(
-        (documentType) => !scenario.documents.include.includes(documentType),
-      );
+      const capability = targetedVariantCapabilityByRule.get(mistake.targetRule)!;
+      const missingDocuments = [
+        capability.triggerDocumentType,
+        capability.comparisonDocumentType,
+      ].filter((documentType) => !scenario.documents.include.includes(documentType));
       if (missingDocuments.length) {
         throw new Error(
           `${mistake.targetRule} is unavailable because documents.include omits ${missingDocuments.join(', ')}.`,
         );
       }
-      if (mistake.mutation !== mutationByRule[mistake.targetRule]) {
+      if (mistake.mutation !== capability.mutation) {
         throw new Error(
-          `${mistake.targetRule} requires mutation ${mutationByRule[mistake.targetRule]}, not ${mistake.mutation}.`,
+          `${mistake.targetRule} requires mutation ${capability.mutation}, not ${mistake.mutation}.`,
         );
       }
       const expectedIntroduction = dateAt(

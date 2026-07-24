@@ -17,7 +17,9 @@ import {
   label,
   orderedDocuments,
   orderedVariants,
+  preferredDocumentFormat,
   ruleDefinitions,
+  targetedVariantDocumentPairs,
   variantExplanation,
   variantName,
 } from './model.js';
@@ -37,7 +39,6 @@ interface Selection {
 
 interface DocumentsPanelProps {
   readonly apiClient: StudioApiClient;
-  readonly canOpenBundleFolders: boolean;
   readonly library: readonly LibraryEntry[];
   readonly loading: boolean;
   readonly onCreateCompleteBase: (profileId: string | undefined) => void;
@@ -54,14 +55,15 @@ function Status({ message }: { readonly message: StatusMessage }): React.JSX.Ele
 function initialSelection(library: readonly LibraryEntry[]): Selection | null {
   const first = library[0];
   const firstVariant = first ? orderedVariants(first)[0] : undefined;
+  const firstBundle = firstVariant ? first?.variants[firstVariant] : undefined;
+  const firstDocument = firstBundle ? orderedDocuments(firstBundle)[0] : undefined;
   return first && firstVariant
-    ? { caseKey: first.key, variant: firstVariant, documentId: null }
+    ? { caseKey: first.key, variant: firstVariant, documentId: firstDocument?.documentId ?? null }
     : null;
 }
 
 export function DocumentsPanel({
   apiClient,
-  canOpenBundleFolders,
   library,
   loading,
   onCreateCompleteBase,
@@ -73,15 +75,18 @@ export function DocumentsPanel({
   const [selection, setSelection] = useState<Selection | null>(() => initialSelection(library));
   const [expandedVariants, setExpandedVariants] = useState<ReadonlySet<string>>(new Set());
   const [selectedFormatId, setSelectedFormatId] = useState('');
+  const [selectedArtifactType, setSelectedArtifactType] = useState('pdf');
+  const selectedArtifactTypeRef = useRef('pdf');
   const [preview, setPreview] = useState<PreviewState>({ kind: 'empty' });
   const previewUrlRef = useRef<string | null>(null);
-  const [folderOpening, setFolderOpening] = useState<string | null>(null);
+  const previewAnchorRef = useRef<HTMLDivElement | null>(null);
+  const [bundleDownloading, setBundleDownloading] = useState<string | null>(null);
   const [targetIntent, setTargetIntent] = useState('');
   const [targetName, setTargetName] = useState('');
   const [targetExplanation, setTargetExplanation] = useState('');
-  const [targetRuleIds, setTargetRuleIds] = useState<ReadonlySet<string>>(new Set());
+  const [relatedDocumentId, setRelatedDocumentId] = useState('');
   const [targetStatus, setTargetStatus] = useState<StatusMessage>({
-    text: 'Select one or more precise failures.',
+    text: 'Choose a comparison document, then name the controlled variant.',
   });
   const [targetBusy, setTargetBusy] = useState(false);
 
@@ -91,6 +96,16 @@ export function DocumentsPanel({
   );
   const selectedBundle = selectedEntry?.variants[selection?.variant ?? ''];
   const selectedDocument = selectedBundle?.documents[selection?.documentId ?? ''];
+  const documentPairOptions = useMemo(
+    () =>
+      selectedBundle && selectedDocument
+        ? targetedVariantDocumentPairs(selectedDocument, orderedDocuments(selectedBundle))
+        : [],
+    [selectedBundle, selectedDocument],
+  );
+  const selectedDocumentPair =
+    documentPairOptions.find((option) => option.relatedDocument.documentId === relatedDocumentId) ??
+    documentPairOptions[0];
 
   const clearPreviewUrl = useCallback(() => {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
@@ -98,7 +113,12 @@ export function DocumentsPanel({
   }, []);
 
   const previewFormat = useCallback(
-    async (bundle: BrowserBundle, document: BrowserDocument, format: DocumentFormat) => {
+    async (
+      bundle: BrowserBundle,
+      document: BrowserDocument,
+      format: DocumentFormat,
+      rememberArtifactType = false,
+    ) => {
       clearPreviewUrl();
       const target = `${bundle.base}/artifacts/${encodeURIComponent(format.artifactId)}`;
       if (format.contentType.startsWith('application/json')) {
@@ -117,6 +137,10 @@ export function DocumentsPanel({
         });
       }
       setSelectedFormatId(format.artifactId);
+      if (rememberArtifactType) {
+        selectedArtifactTypeRef.current = format.artifactType;
+        setSelectedArtifactType(format.artifactType);
+      }
     },
     [apiClient, clearPreviewUrl],
   );
@@ -125,10 +149,10 @@ export function DocumentsPanel({
     async (entry: LibraryEntry, variant: string, document: BrowserDocument) => {
       const bundle = entry.variants[variant];
       if (!bundle) throw new Error('That variant is not available.');
-      const preferred =
-        document.formats.find((format) => format.artifactType === 'pdf') ?? document.formats[0];
+      const preferred = preferredDocumentFormat(document, selectedArtifactTypeRef.current);
       if (!preferred) throw new Error('That document has no previewable formats.');
       setSelection({ caseKey: entry.key, variant, documentId: document.documentId });
+      setRelatedDocumentId('');
       await previewFormat(bundle, document, preferred);
     },
     [previewFormat],
@@ -164,8 +188,8 @@ export function DocumentsPanel({
     setTargetIntent('');
     setTargetName('');
     setTargetExplanation('');
-    setTargetRuleIds(new Set());
-    setTargetStatus({ text: 'Select one or more precise failures.' });
+    setRelatedDocumentId('');
+    setTargetStatus({ text: 'Choose a comparison document, then name the controlled variant.' });
   };
 
   const toggleVariant = (entry: LibraryEntry, variant: string): void => {
@@ -179,19 +203,40 @@ export function DocumentsPanel({
     if (!expandedVariants.has(key)) selectVariant(entry, variant);
   };
 
-  const openVariantFolder = async (bundle: BrowserBundle): Promise<void> => {
-    setFolderOpening(bundle.manifest.runId);
+  const downloadVariantDocuments = async (bundle: BrowserBundle): Promise<void> => {
+    setBundleDownloading(bundle.manifest.runId);
     try {
-      await apiClient.api<void>(`${bundle.base}/reveal-documents`, { method: 'POST' });
-      setStatus({ text: 'Opened the variant document folder.', kind: 'success' });
+      const blob = await apiClient.blob(
+        `${bundle.base}/documents.zip?artifactType=${encodeURIComponent(selectedArtifactType)}`,
+      );
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `synthetic-${bundle.manifest.runId}-${selectedArtifactType}.zip`;
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+      setStatus({
+        text: `Downloaded all ${formatLabel({
+          artifactId: '',
+          artifactType: selectedArtifactType,
+          contentType: '',
+        }).toLowerCase()} documents in this variant.`,
+        kind: 'success',
+      });
     } finally {
-      setFolderOpening(null);
+      setBundleDownloading(null);
     }
   };
 
   const suggestTargetedVariant = async (): Promise<void> => {
     if (!selectedEntry || !selectedBundle || selection?.variant !== 'base') {
       setTargetStatus({ text: 'Select an immutable base bundle first.', kind: 'error' });
+      return;
+    }
+    if (!selectedDocumentPair) {
+      setTargetStatus({ text: 'Choose a compatible comparison document first.', kind: 'error' });
       return;
     }
     setTargetBusy(true);
@@ -204,12 +249,16 @@ export function DocumentsPanel({
         `/v1/generation-runs/${encodeURIComponent(selectedBundle.generationRunRecordId)}/targeted-variant-suggestion`,
         {
           method: 'POST',
-          body: JSON.stringify({ schemaVersion: '1.0', instruction: targetIntent.trim() }),
+          body: JSON.stringify({
+            schemaVersion: '1.0',
+            instruction: targetIntent.trim(),
+            triggerDocumentId: selectedDocumentPair.triggerDocumentId,
+            comparisonDocumentId: selectedDocumentPair.comparisonDocumentId,
+          }),
         },
       );
       setTargetName(suggestion.name);
       setTargetExplanation(suggestion.explanation);
-      setTargetRuleIds(new Set(suggestion.targetRuleIds));
       setTargetStatus({
         text: 'Suggestion ready. Review it, then explicitly create the immutable variant.',
         kind: 'success',
@@ -230,8 +279,8 @@ export function DocumentsPanel({
       setTargetStatus({ text: 'Select an immutable base bundle first.', kind: 'error' });
       return;
     }
-    if (targetRuleIds.size === 0) {
-      setTargetStatus({ text: 'Select at least one targeted failure.', kind: 'error' });
+    if (!selectedDocumentPair) {
+      setTargetStatus({ text: 'Choose a compatible comparison document first.', kind: 'error' });
       return;
     }
     setTargetBusy(true);
@@ -247,7 +296,9 @@ export function DocumentsPanel({
           body: JSON.stringify({
             name: targetName.trim(),
             explanation: targetExplanation.trim(),
-            targetRuleIds: [...targetRuleIds],
+            targetRuleIds: [selectedDocumentPair.ruleId],
+            triggerDocumentId: selectedDocumentPair.triggerDocumentId,
+            comparisonDocumentId: selectedDocumentPair.comparisonDocumentId,
             requestedBy: 'syn-user-generation-studio',
           }),
         },
@@ -291,14 +342,12 @@ export function DocumentsPanel({
           }
         : { text: 'No browsable documents loaded.' };
 
-  const availableRules = [
-    ...new Set((selectedEntry?.scenario?.mistakes ?? []).map((mistake) => mistake.targetRule)),
-  ].sort();
+  const availableRules = selectedDocumentPair ? [selectedDocumentPair.ruleId] : [];
   const issues = selectedBundle ? expectedIssues(selectedBundle) : [];
 
   return (
     <section className="panel active" id="panel-documents">
-      <div className="layout">
+      <div className="layout documents-layout">
         <div className="card library-card">
           <div className="toolbar">
             <div>
@@ -375,25 +424,46 @@ export function DocumentsPanel({
                               </span>
                               <span className="variant-bundle">{bundle.manifest.runId}</span>
                             </button>
-                            {canOpenBundleFolders ? (
-                              <button
-                                className="variant-folder"
-                                type="button"
-                                data-testid="open-variant-folder"
-                                title="Open this variant document folder in the operating system file browser"
-                                disabled={folderOpening === bundle.manifest.runId}
-                                onClick={() =>
-                                  void openVariantFolder(bundle).catch((error: unknown) =>
-                                    setStatus({
-                                      text: error instanceof Error ? error.message : String(error),
-                                      kind: 'error',
-                                    }),
-                                  )
-                                }
+                            <button
+                              className="variant-download"
+                              type="button"
+                              data-testid="download-variant-documents"
+                              aria-label={`Download all ${formatLabel({
+                                artifactId: '',
+                                artifactType: selectedArtifactType,
+                                contentType: '',
+                              })} documents in this variant as a ZIP`}
+                              title={`Download all ${formatLabel({
+                                artifactId: '',
+                                artifactType: selectedArtifactType,
+                                contentType: '',
+                              })} documents in this variant as a ZIP`}
+                              disabled={
+                                bundleDownloading === bundle.manifest.runId ||
+                                !documents.some((document) =>
+                                  document.formats.some(
+                                    (format) => format.artifactType === selectedArtifactType,
+                                  ),
+                                )
+                              }
+                              onClick={() =>
+                                void downloadVariantDocuments(bundle).catch((error: unknown) =>
+                                  setStatus({
+                                    text: error instanceof Error ? error.message : String(error),
+                                    kind: 'error',
+                                  }),
+                                )
+                              }
+                            >
+                              <svg
+                                aria-hidden="true"
+                                className="variant-download-icon"
+                                focusable="false"
+                                viewBox="0 0 24 24"
                               >
-                                Open folder
-                              </button>
-                            ) : null}
+                                <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
+                              </svg>
+                            </button>
                           </div>
                           {expanded ? (
                             <div className="tree-files">
@@ -458,33 +528,48 @@ export function DocumentsPanel({
                 : 'Expand a variant to see its documents and expected QA outcomes.'}
           </div>
           {selectedDocument && selectedBundle ? (
-            <div className="document-format-control">
-              <label htmlFor="document-format">Preview format</label>
-              <select
-                id="document-format"
-                aria-label="Document preview format"
-                value={selectedFormatId}
-                onChange={(event) => {
-                  const format = selectedDocument.formats.find(
-                    (candidate) => candidate.artifactId === event.currentTarget.value,
-                  );
-                  if (format) {
-                    void previewFormat(selectedBundle, selectedDocument, format).catch(
-                      (error: unknown) =>
-                        setStatus({
-                          text: error instanceof Error ? error.message : String(error),
-                          kind: 'error',
-                        }),
+            <div className="document-preview-controls">
+              <div className="document-format-control">
+                <label htmlFor="document-format">Preview format</label>
+                <select
+                  id="document-format"
+                  aria-label="Document preview format"
+                  value={selectedFormatId}
+                  onChange={(event) => {
+                    const format = selectedDocument.formats.find(
+                      (candidate) => candidate.artifactId === event.currentTarget.value,
                     );
-                  }
+                    if (format) {
+                      void previewFormat(selectedBundle, selectedDocument, format, true).catch(
+                        (error: unknown) =>
+                          setStatus({
+                            text: error instanceof Error ? error.message : String(error),
+                            kind: 'error',
+                          }),
+                      );
+                    }
+                  }}
+                >
+                  {selectedDocument.formats.map((format) => (
+                    <option key={format.artifactId} value={format.artifactId}>
+                      {formatLabel(format)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                className="button secondary preview-jump"
+                type="button"
+                onClick={() => {
+                  previewAnchorRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start',
+                  });
+                  previewAnchorRef.current?.focus({ preventScroll: true });
                 }}
               >
-                {selectedDocument.formats.map((format) => (
-                  <option key={format.artifactId} value={format.artifactId}>
-                    {formatLabel(format)}
-                  </option>
-                ))}
-              </select>
+                Jump to document preview
+              </button>
             </div>
           ) : null}
           {selectedBundle && selectedEntry && selection ? (
@@ -530,6 +615,36 @@ export function DocumentsPanel({
                       className="targeted-form"
                       onSubmit={(event) => void createTargetedVariant(event)}
                     >
+                      <div className="field">
+                        <label htmlFor="targeted-variant-related-document">
+                          Compare with another document
+                        </label>
+                        <select
+                          id="targeted-variant-related-document"
+                          value={selectedDocumentPair?.relatedDocument.documentId ?? ''}
+                          onChange={(event) => {
+                            setRelatedDocumentId(event.currentTarget.value);
+                            setTargetStatus({
+                              text: 'Review the controlled failure for this document pair.',
+                            });
+                          }}
+                        >
+                          {documentPairOptions.map((option) => (
+                            <option
+                              key={`${option.ruleId}-${option.relatedDocument.documentId}`}
+                              value={option.relatedDocument.documentId}
+                            >
+                              {option.relatedDocument.title} ·{' '}
+                              {dateOnly(option.relatedDocument.canonicalOccurrenceAt)} ·{' '}
+                              {option.ruleId}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="meta">
+                          The selected {selectedDocument?.title} remains the starting document. The
+                          pair determines which controlled failure can be generated.
+                        </p>
+                      </div>
                       <div className="assistant-box">
                         <h3>Ask the assistant</h3>
                         <p className="meta">
@@ -590,31 +705,30 @@ export function DocumentsPanel({
                         <div className="fact-label">Targeted failures</div>
                         <div className="rule-options">
                           {availableRules.map((ruleId) => (
-                            <label className="rule-option" key={ruleId}>
-                              <input
-                                type="checkbox"
-                                checked={targetRuleIds.has(ruleId)}
-                                onChange={(event) => {
-                                  setTargetRuleIds((current) => {
-                                    const next = new Set(current);
-                                    if (event.currentTarget.checked) next.add(ruleId);
-                                    else next.delete(ruleId);
-                                    return next;
-                                  });
-                                }}
-                              />
+                            <div className="rule-option controlled-rule-option" key={ruleId}>
                               <span>
                                 <strong>{ruleId}</strong> ·{' '}
                                 {ruleDefinitions[ruleId] ??
                                   'Controlled targeted documentation failure.'}
                               </span>
-                            </label>
+                            </div>
                           ))}
                         </div>
                       </div>
-                      <button className="button" type="submit" disabled={targetBusy}>
-                        Create immutable variant
-                      </button>
+                      <div className="targeted-actions">
+                        <button className="button" type="submit" disabled={targetBusy}>
+                          Create immutable variant
+                        </button>
+                        <button
+                          className="button secondary"
+                          type="button"
+                          onClick={() =>
+                            onCreateCompleteBase(selectedEntry.scenario?.sourceProfile?.profileId)
+                          }
+                        >
+                          Create complete base bundle instead
+                        </button>
+                      </div>
                       <Status message={targetStatus} />
                     </form>
                   </details>
@@ -625,8 +739,10 @@ export function DocumentsPanel({
                   >
                     <h3>Create a complete base bundle</h3>
                     <p>
-                      No targeted failures are declared for this scenario. Failure variants model
-                      intentional QA defects; they cannot add missing routine documents.
+                      Select a document with a supported comparison document to create a controlled
+                      failure variant. This base does not have a targetable document pair for the
+                      current selection. Failure variants model intentional QA defects; they cannot
+                      add missing routine documents.
                     </p>
                     <button
                       className="button secondary"
@@ -642,39 +758,46 @@ export function DocumentsPanel({
               ) : null}
             </section>
           ) : null}
-          {preview.kind === 'empty' ? (
-            <div className="empty">
-              Document formats are fetched through the authenticated API and verified against
-              completed bundle manifests.
-            </div>
-          ) : null}
-          {preview.kind === 'json' ? (
-            <MonacoEditor
-              ariaLabel="Synthetic JSON document preview"
-              className="viewer monaco-viewer"
-              readOnly
-              value={preview.text ?? ''}
-            />
-          ) : null}
-          {preview.kind === 'xml' ? (
-            <pre className="viewer text-viewer" aria-label="Synthetic XML document preview">
-              {preview.text}
-            </pre>
-          ) : null}
-          {preview.kind === 'image' ? (
-            <img
-              className="viewer image-viewer"
-              src={preview.url}
-              alt={`${selectedDocument?.title ?? 'Synthetic document'} — preview`}
-            />
-          ) : null}
-          {preview.kind === 'object' ? (
-            <iframe
-              className="viewer"
-              src={preview.url}
-              title={`${selectedDocument?.title ?? 'Synthetic document'} — preview`}
-            />
-          ) : null}
+          <div
+            aria-label="Document preview container"
+            className="preview-container"
+            ref={previewAnchorRef}
+            tabIndex={-1}
+          >
+            {preview.kind === 'empty' ? (
+              <div className="empty preview-empty">
+                Document formats are fetched through the authenticated API and verified against
+                completed bundle manifests.
+              </div>
+            ) : null}
+            {preview.kind === 'json' ? (
+              <MonacoEditor
+                ariaLabel="Synthetic JSON document preview"
+                className="viewer monaco-viewer"
+                readOnly
+                value={preview.text ?? ''}
+              />
+            ) : null}
+            {preview.kind === 'xml' ? (
+              <pre className="viewer text-viewer" aria-label="Synthetic XML document preview">
+                {preview.text}
+              </pre>
+            ) : null}
+            {preview.kind === 'image' ? (
+              <img
+                className="viewer image-viewer"
+                src={preview.url}
+                alt={`${selectedDocument?.title ?? 'Synthetic document'} — preview`}
+              />
+            ) : null}
+            {preview.kind === 'object' ? (
+              <iframe
+                className="viewer"
+                src={preview.url}
+                title={`${selectedDocument?.title ?? 'Synthetic document'} — preview`}
+              />
+            ) : null}
+          </div>
         </div>
       </div>
     </section>

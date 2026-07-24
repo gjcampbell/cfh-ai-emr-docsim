@@ -30,6 +30,8 @@
       "pattern": "^syn-generation-run-record-"
     },
     "baseRunId": { "type": "string", "pattern": "^syn-run-" },
+    "triggerDocumentId": { "type": "string", "pattern": "^syn-document-" },
+    "comparisonDocumentId": { "type": "string", "pattern": "^syn-document-" },
     "targetRuleIds": {
       "type": "array",
       "minItems": 1,
@@ -51,5 +53,9 @@
     "requestedBy": { "type": "string", "pattern": "^syn-user-[a-z0-9-]+$" },
     "requestedAt": { "type": "string", "format": "date-time" },
     "immutable": { "const": true }
+  },
+  "dependencies": {
+    "triggerDocumentId": ["comparisonDocumentId"],
+    "comparisonDocumentId": ["triggerDocumentId"]
   }
 }

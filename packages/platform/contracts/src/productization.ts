@@ -302,6 +302,8 @@ export interface ProfileScenarioAuthoringRequest {
 export interface TargetedVariantAuthoringRequest {
   readonly schemaVersion: '1.0';
   readonly instruction: string;
+  readonly triggerDocumentId?: string;
+  readonly comparisonDocumentId?: string;
 }
 
 export interface TargetedVariantAuthoringSuggestion {

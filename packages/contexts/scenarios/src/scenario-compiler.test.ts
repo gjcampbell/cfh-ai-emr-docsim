@@ -7,7 +7,11 @@ import { describe, expect, it } from 'vitest';
 import { sha256 } from '@synthetic-emr/domain-kernel';
 import { SchemaRegistry } from '@synthetic-emr/schema-registry';
 
-import { ScenarioCompiler } from './scenario-compiler.js';
+import {
+  deriveTargetedVariantScenario,
+  ScenarioCompiler,
+  targetedVariantCapabilitiesForDocuments,
+} from './scenario-compiler.js';
 
 const repositoryRoot = path.resolve(import.meta.dirname, '../../../..');
 
@@ -33,6 +37,33 @@ describe('ScenarioCompiler', () => {
       ),
     };
     expect(() => compiler.compile(invalidMapping)).toThrow('MED-001 requires mutation');
+  });
+
+  it('derives a controlled failure configuration from a clean scenario without mutating it', async () => {
+    const fixture = parseYaml(
+      await readFile(path.join(repositoryRoot, 'fixtures/cases/hh-heart-failure.yaml'), 'utf8'),
+    );
+    const cleanScenario = { ...fixture, mistakes: [] };
+    const compiler = new ScenarioCompiler(await SchemaRegistry.load(repositoryRoot));
+
+    expect(
+      targetedVariantCapabilitiesForDocuments(cleanScenario.documents.include).map(
+        (capability) => capability.ruleId,
+      ),
+    ).toEqual(['MED-001', 'ORD-001', 'POC-001']);
+
+    const targetedScenario = deriveTargetedVariantScenario(cleanScenario, ['MED-001']);
+
+    expect(cleanScenario.mistakes).toEqual([]);
+    expect(targetedScenario.mistakes).toEqual([
+      {
+        targetRule: 'MED-001',
+        mutation: 'omit-active-medication-from-profile',
+        introducedAt: '2026-06-10T10:00:00-05:00',
+        repairAfterHours: 30,
+      },
+    ]);
+    expect(() => compiler.compile(targetedScenario)).not.toThrow();
   });
 
   it('expands a controlled occurrence schedule without changing unscheduled defaults', async () => {

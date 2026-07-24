@@ -160,10 +160,14 @@ certification claim.
   duplicate publications of the same bundle set while retaining distinct historical generation
   snapshots and showing their pipeline and bundle identifiers. Each explained variant drills into
   its own documents in canonical occurrence-date order, displays each date, and shows expected issues
-  from the hash-verified expected-QA ledger. Its authenticated right pane switches among PDF, JSON,
-  FHIR R4, available C-CDA, and image projections. The filesystem-backed loopback profile asks the
-  host API to reveal the twice-validated variant PDF directory without returning a raw storage
-  locator. Workspace generation history remains a separate view alongside controlled
+  from the hash-verified expected-QA ledger. The desktop Documents workspace fills the available
+  width with independently scrollable viewport-height panes; its authenticated right pane has a
+  90vh preview container, an explicit jump-to-preview control, and switches among PDF, JSON, FHIR R4,
+  available C-CDA, and image projections. The selected format persists while moving between
+  documents, and each variant can download a verified ZIP containing all manifest artifacts of that
+  format. A clean base can create a targeted variant by pairing the selected document with a
+  compatible comparison document; the pair determines and records the controlled rule. Workspace
+  generation history remains a separate view alongside controlled
   schema/compiler-gated language-model scenario suggestions, available-rule-only targeted-variant
   suggestions, and immediately usable patient profiles. Profile creation asks only for a memorable
   name and optional everyday description; Codex fills in a complete new typed clinical definition,

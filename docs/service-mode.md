@@ -21,7 +21,9 @@ pnpm ui
 This runs Tilt, which initializes local secrets, starts PostgreSQL, OpenTelemetry Collector, and
 Jaeger through Compose, waits for that infrastructure, and runs the API and worker on the host. The
 Tilt dashboard links to `http://127.0.0.1:4310/generation-studio`. `pnpm dev` is an alias for this
-command. Use `pnpm ui:status`, `pnpm ui:logs`, and `pnpm ui:stop` for routine operation.
+command. Tilt owns the API and worker Node processes directly (without a nested package-manager
+process tree), so a resource update or shutdown releases the API port before its replacement starts.
+Use `pnpm ui:status`, `pnpm ui:logs`, and `pnpm ui:stop` for routine operation.
 
 The equivalent direct Tilt command is:
 
@@ -62,10 +64,13 @@ Studio opens on a document-centric library. It collapses duplicate publications 
 set while preserving distinct historical generation snapshots, groups documents under the patient
 archetype and scenario, and lists the valid base plus any explicitly requested custom targeted
 variants with their author-supplied explanations. A base detail pane can submit one custom variant
-request by selecting the exact rule failures to impose; this does not alter the base or create a
-generic variant matrix. When a scenario declares no targetable failures, the failure-only form is
-not shown; the detail pane instead routes the user to create a new complete base bundle from the
-saved profile. Adding missing routine documents is valid-base authoring, not a defect variant.
+request from the currently selected document by choosing a compatible comparison document. That
+exact canonical document pair determines the controlled rule, is retained in the immutable request,
+and does not alter the base or create a generic variant matrix. A clean scenario does not have to
+predeclare mistakes: the API validates both document IDs against the completed base and derives a
+new target-only scenario snapshot with the canonical mutation configuration. Unsupported pairs are
+not offered and are rejected by the API. Creating a new complete base bundle remains available;
+adding missing routine documents is valid-base authoring, not a defect variant.
 Older six-way bundle sets remain browseable as legacy history.
 The scenario card shows the producing pipeline version and every variant shows its immutable bundle
 run identifier, so older snapshots remain distinguishable. Expanding a variant lists its documents
@@ -102,21 +107,22 @@ profile plus clearly labeled evidence-backed vendor-inspired synthetic previews.
 distinct controlled comparison themes and state on the document that the theme is not evidence of
 vendor appearance; actual evidence-backed properties remain separate from those synthetic themes. Creating
 or editing those profiles remains repository-managed under `catalogs/vendor-profiles` and
-`vendor-evidence/evidence-sets`; compatibility claims still require publication and legal review. The targeted-variant assistant can suggest only the rule failures already
-declared by the completed base scenario. Both actions populate reviewable UI state and never enqueue
-generation. Bundle bytes are proxied through the authenticated API: raw
+`vendor-evidence/evidence-sets`; compatibility claims still require publication and legal review.
+The targeted-variant assistant can suggest only the controlled failure supported by the selected
+base-document pair (or, for historical clients, failures already declared by the completed base
+scenario). Suggestions populate reviewable UI state and never enqueue generation. Bundle bytes are
+proxied through the authenticated API: raw
 filesystem and MinIO locators are never exposed as directly navigable document URLs, and artifact
 hashes are checked before preview. Binary documents, XML, and images use exact byte hashes. Wrapped JSON
 artifacts, including the canonical document export and expected-QA ledger, validate envelope identity plus the canonical data hash
 recorded by the manifest.
 
-When the loopback Service profile uses filesystem publication, each variant item also offers an
-`Open folder` action. The server revalidates the fixed-scope local Studio session, completed-bundle
-locator, manifest, and manifest-declared PDF directory. In the local Tilt profile the host API asks
-the operating system to reveal that validated directory directly. Explicitly containerized
-profiles can still delegate the validated relative path to the authenticated host companion. The
-action is omitted for MinIO, hosted authentication, and bearer-only Studio sessions; the filesystem
-path is never returned to browser JavaScript.
+Each variant item offers a ZIP download containing every document in the currently selected preview
+format. The format preference persists while moving between documents and falls back only when a
+document does not provide that projection. The authenticated API accepts only the closed preview
+artifact-type set, revalidates the completed bundle manifest and each selected artifact's identity,
+and creates ZIP entries from safe manifest-relative paths. This works for filesystem and MinIO
+publication without returning either provider's storage locator to browser JavaScript.
 
 Local Tilt processes access the same host `output/runs` directory. Service-worker bundles are stored
 as `tenant/workspace/run`; direct CLI bundles remain `scenario/run`. The filesystem index

@@ -189,6 +189,8 @@ for (const marker of [
   "docker_compose('compose.yaml', project_name='synthetic-emr-factory', wait=True)",
   "local_resource('generator-api'",
   "local_resource('generator-worker'",
+  "serve_cmd=['node', '--import', 'tsx', 'apps/generator-api/src/main.ts']",
+  "serve_cmd=['node', '--import', 'tsx', 'apps/generator-worker/src/main.ts']",
   "SYNTHETICEMR__ENVIRONMENT': 'Tilt'",
   "SYNTHETICEMR__AI__PROVIDER': 'recorded'",
 ]) {

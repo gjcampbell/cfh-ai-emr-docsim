@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "release": "0.18.1-profile-visit-schedules",
+  "release": "0.18.2-document-pair-variants",
   "status": "phase-7-automated-slice-complete-external-certification-and-human-gates-pending",
   "implemented": [
     "strict-versioned-contracts-and-artifact-envelopes",
@@ -63,6 +63,7 @@
     "persisted-legal-hold-aware-dry-run-retention-evaluations",
     "one-hundred-scenario-campaign-performance-smoke-test",
     "tilt-orchestrated-host-api-worker-with-containerized-third-party-local-infrastructure",
+    "tilt-directly-owned-host-api-and-worker-process-lifecycle",
     "typed-comprehensive-home-health-assessment-facts",
     "dense-home-health-document-specific-projections",
     "home-health-richness-v1-density-gates",
@@ -93,7 +94,9 @@
     "validated-read-through-cli-bundle-index-without-copy-or-import",
     "collapsed-by-default-expected-issues-disclosure",
     "immutable-base-linked-targeted-variant-authoring",
-    "failure-variant-controls-only-for-scenarios-with-declared-target-rules",
+    "document-pair-constrained-failure-variant-authoring-from-clean-base-bundles",
+    "full-width-independent-scroll-documents-panes-with-near-viewport-preview",
+    "sticky-preview-format-and-verified-selected-format-document-zip-downloads",
     "documents-to-complete-base-bundle-workflow",
     "schema-and-compiler-gated-language-model-scenario-authoring-suggestions",
     "profile-linked-language-model-scenario-drafts-bound-to-embedded-canonical-clinical-definitions",

@@ -300,7 +300,6 @@ export function App({ bootstrap }: AppProps): React.JSX.Element {
       <div className={activePanel === 'documents' ? '' : 'hidden'}>
         <DocumentsPanel
           apiClient={apiClient}
-          canOpenBundleFolders={bootstrap.canOpenBundleFolders}
           library={library}
           loading={libraryLoading}
           onCreateCompleteBase={(profileId) => {

@@ -452,12 +452,13 @@ describe('generator service API', () => {
       401,
     );
 
-    const firstResponse = await submitCampaign();
+    const cleanScenario = { ...scenario, mistakes: [] };
+    const firstResponse = await submitCampaign(cleanScenario);
     expect(firstResponse.status).toBe(202);
     const first = (await firstResponse.json()) as CampaignPlan;
     schemas.assert(SchemaIds.campaignPlan, first);
 
-    const repeatedResponse = await submitCampaign();
+    const repeatedResponse = await submitCampaign(cleanScenario);
     expect(repeatedResponse.status).toBe(202);
     const repeated = (await repeatedResponse.json()) as CampaignPlan;
     expect(repeated).toEqual(first);
@@ -528,12 +529,22 @@ describe('generator service API', () => {
       'exports/ccda/rn-visit-note--rn-visit-01.json',
       'exports/ccda/rn-visit-note--rn-visit-01.xml',
     ] as const;
-    const previewArtifacts = Array.from({ length: 10 }, (_, index) => ({
-      artifactId: `syn-artifact-api-preview-${index + 1}`,
-      artifactType: previewArtifactTypes[index] ?? 'canonical-json',
-      relativePath: previewArtifactPaths[index] ?? `canonical/artifact-${index + 1}.json`,
-      contentHash: String((index % 9) + 1).repeat(64),
-    }));
+    const previewArtifacts: Array<RunBundleManifest['artifacts'][number]> = Array.from(
+      { length: 10 },
+      (_, index) => ({
+        artifactId: `syn-artifact-api-preview-${index + 1}`,
+        artifactType: previewArtifactTypes[index] ?? 'canonical-json',
+        relativePath: previewArtifactPaths[index] ?? `canonical/artifact-${index + 1}.json`,
+        contentHash: String((index % 9) + 1).repeat(64),
+      }),
+    );
+    const medicationAstArtifact = {
+      artifactId: 'syn-artifact-api-medication-profile-ast',
+      artifactType: 'document-ast',
+      relativePath: 'documents/ast/medication-profile--medication-profile-01.json',
+      contentHash: 'd'.repeat(64),
+    };
+    previewArtifacts.push(medicationAstArtifact);
     const manifestData = {
       runId: 'syn-run-service-test',
       scenarioId: scenario.scenarioId,
@@ -629,6 +640,16 @@ describe('generator service API', () => {
       ],
       addenda: [],
     } satisfies DocumentAst;
+    const medicationDocumentData = {
+      ...documentData,
+      documentId: 'syn-document-api-medication-profile',
+      documentType: 'medication-profile',
+      occurrenceId: 'medication-profile-01',
+      eventType: 'profile-update',
+      title: 'Medication Profile',
+      authoredAt: '2026-07-10T10:10:00-05:00',
+      signedAt: '2026-07-10T10:15:00-05:00',
+    } satisfies DocumentAst;
     const documentEnvelope = {
       schemaVersion: '1.0',
       artifactId: previewArtifacts[1]!.artifactId,
@@ -660,7 +681,7 @@ describe('generator service API', () => {
       contentHash: canonicalArtifact.contentHash,
       data: {
         caseLedger: {},
-        documents: [documentData],
+        documents: [documentData, medicationDocumentData],
         expectedQa: {},
         variantRecord: {},
       },
@@ -721,6 +742,16 @@ describe('generator service API', () => {
             expect.objectContaining({ artifactType: 'ccda-document-export' }),
           ],
         },
+        {
+          documentId: medicationDocumentData.documentId,
+          documentType: medicationDocumentData.documentType,
+          occurrenceId: medicationDocumentData.occurrenceId,
+          occurrenceSequence: medicationDocumentData.occurrenceSequence,
+          eventType: medicationDocumentData.eventType,
+          title: medicationDocumentData.title,
+          canonicalOccurrenceAt: medicationDocumentData.authoredAt,
+          formats: [expect.objectContaining({ artifactType: 'document-ast' })],
+        },
       ],
     });
     const preview = await fetch(
@@ -729,6 +760,18 @@ describe('generator service API', () => {
     );
     expect(preview.headers.get('content-type')).toBe('application/pdf');
     expect(Buffer.from(await preview.arrayBuffer())).toEqual(bundleReader.artifact.bytes);
+    const archive = await fetch(
+      `${baseUrl}/v1/generation-runs/${completed.generationRunRecordId}/bundles/syn-run-service-test/documents.zip?artifactType=pdf`,
+      { headers: headers() },
+    );
+    const archiveBytes = Buffer.from(await archive.arrayBuffer());
+    expect(archive.status).toBe(200);
+    expect(archive.headers.get('content-type')).toBe('application/zip');
+    expect(archive.headers.get('content-disposition')).toBe(
+      'attachment; filename="synthetic-syn-run-service-test-pdf.zip"',
+    );
+    expect(archiveBytes.readUInt32LE(0)).toBe(0x04034b50);
+    expect(archiveBytes.includes(Buffer.from(previewArtifacts[0]!.relativePath))).toBe(true);
 
     const revealPath = `${baseUrl}/v1/generation-runs/${completed.generationRunRecordId}/bundles/syn-run-service-test/reveal-documents`;
     const bearerReveal = await fetch(revealPath, { method: 'POST', headers: headers() });
@@ -765,6 +808,8 @@ describe('generator service API', () => {
         body: JSON.stringify({
           schemaVersion: '1.0',
           instruction: 'Create a medication reconciliation omission for QA.',
+          triggerDocumentId: documentData.documentId,
+          comparisonDocumentId: medicationDocumentData.documentId,
         }),
       },
     );
@@ -782,6 +827,8 @@ describe('generator service API', () => {
           name: 'Medication profile gap',
           explanation: 'Omit only the active medication from the profile for this QA case.',
           targetRuleIds: ['MED-001'],
+          triggerDocumentId: documentData.documentId,
+          comparisonDocumentId: medicationDocumentData.documentId,
           requestedBy: 'syn-user-variant-author',
         }),
       },
@@ -793,6 +840,8 @@ describe('generator service API', () => {
       name: 'Medication profile gap',
       baseGenerationRunRecordId: completed.generationRunRecordId,
       baseRunId: 'syn-run-service-test',
+      triggerDocumentId: documentData.documentId,
+      comparisonDocumentId: medicationDocumentData.documentId,
       targetRuleIds: ['MED-001'],
       immutable: true,
     });
@@ -802,6 +851,13 @@ describe('generator service API', () => {
     const targetedItems = await providers.queue.list(scope, targetedRun.campaignId);
     expect(targetedItems).toHaveLength(1);
     expect(targetedItems[0]?.scenario.variants).toEqual(['base']);
+    expect(targetedItems[0]?.scenario.mistakes).toMatchObject([
+      {
+        targetRule: 'MED-001',
+        mutation: 'omit-active-medication-from-profile',
+      },
+    ]);
+    expect(cleanScenario.mistakes).toEqual([]);
     expect(targetedItems[0]?.targetedVariantRequest).toEqual(targetedRun.targetedVariantRequest);
     expect(providers.telemetry.events().some((event) => event.operation === 'work-recovered')).toBe(
       true,
