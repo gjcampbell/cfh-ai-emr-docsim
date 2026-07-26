@@ -18,18 +18,19 @@ pnpm install
 pnpm ui
 ```
 
-This runs Tilt, which initializes local secrets, starts PostgreSQL, OpenTelemetry Collector, and
-Jaeger through Compose, waits for that infrastructure, and runs the API and worker on the host. The
-Tilt dashboard links to `http://127.0.0.1:4310/generation-studio`. `pnpm dev` is an alias for this
-command. Tilt owns the API and worker Node processes directly (without a nested package-manager
-process tree), so a resource update or shutdown releases the API port before its replacement starts.
-Use `pnpm ui:status`, `pnpm ui:logs`, and `pnpm ui:stop` for routine operation.
+This runs Tilt on `http://localhost:10351`, which initializes local secrets, starts PostgreSQL,
+OpenTelemetry Collector, and Jaeger through Compose, waits for that infrastructure, and runs the API
+and worker on the host. The Tilt dashboard links to
+`http://127.0.0.1:4310/generation-studio`. `pnpm dev` is an alias for this command. Tilt owns the API
+and worker Node processes directly (without a nested package-manager process tree), so a resource
+update or shutdown releases the API port before its replacement starts. Use `pnpm ui:status`,
+`pnpm ui:logs`, and `pnpm ui:stop` for routine operation.
 
 The equivalent direct Tilt command is:
 
 ```text
 pnpm install
-tilt up
+tilt up --port 10351
 ```
 
 `service:init` creates random development credentials under the ignored

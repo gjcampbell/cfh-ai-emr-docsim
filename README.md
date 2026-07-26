@@ -171,7 +171,7 @@ automated tests are offline and use the deterministic recorded language-model pr
 To run the same Tilt profile without the pnpm alias:
 
 ```text
-tilt up
+tilt up --port 10351
 pnpm service:test:integration
 ```
 

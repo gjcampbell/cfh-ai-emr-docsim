@@ -320,10 +320,12 @@ describe('Generation Studio React client', () => {
     expect(viteConfig).toContain("entryFileNames: 'app.js'");
     expect(client).toContain("import { createRoot } from 'react-dom/client'");
     expect(client).toContain('createRoot(rootElement).render(<App');
-    expect(rootPackage.scripts.ui).toBe('tilt up');
+    expect(rootPackage.scripts.ui).toBe('tilt up --port 10351');
     expect(rootPackage.scripts.dev).toBe(rootPackage.scripts.ui);
-    expect(rootPackage.scripts['ui:logs']).toBe('tilt logs -f generator-api generator-worker');
-    expect(rootPackage.scripts['ui:status']).toBe('tilt get uiresources');
+    expect(rootPackage.scripts['ui:logs']).toBe(
+      'tilt logs -f --port 10351 generator-api generator-worker',
+    );
+    expect(rootPackage.scripts['ui:status']).toBe('tilt get --port 10351 uiresources');
     expect(rootPackage.scripts['ui:stop']).toBe('tilt down');
     expect(tiltFile).toContain(
       "link('http://127.0.0.1:4310/generation-studio', 'Open Generation Studio')",
